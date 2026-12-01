@@ -21,10 +21,10 @@ describe('PrimaryButton', () => {
     expect(screen.getByText('Confirmer B-3', { includeHiddenElements: true })).toHaveStyle({ opacity: 0 });
   });
 
-  it('is signage yellow with ink text and an ink border', async () => {
+  it('uses a rounded teal surface and a white label', async () => {
     await render(<PrimaryButton label="Ouvrir la barrière de sortie" onPress={() => undefined} />);
 
-    expect(screen.getByRole('button', { name: 'Ouvrir la barrière de sortie' })).toHaveStyle({ backgroundColor: '#F5C400', borderColor: '#191C1A', borderWidth: 3 });
-    expect(screen.getByText('Ouvrir la barrière de sortie')).toHaveStyle({ color: '#191C1A' });
+    expect(screen.getByRole('button', { name: 'Ouvrir la barrière de sortie' })).toHaveStyle({ backgroundColor: '#006C70', borderRadius: 16 });
+    expect(screen.getByText('Ouvrir la barrière de sortie')).toHaveStyle({ color: '#FFFFFF' });
   });
 });

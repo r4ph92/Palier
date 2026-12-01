@@ -1,5 +1,6 @@
 export interface ColorTokens {
   readonly canvas: string;
+  readonly surface: string;
   readonly sunken: string;
   readonly ink: string;
   readonly muted: string;
@@ -8,39 +9,41 @@ export interface ColorTokens {
   readonly danger: string;
   // Under a quarter of the lot free, on the occupancy gauge: a fill, never text.
   readonly low: string;
-  // Text on an ink fill: the dashboard's buttons, which mirror these tokens.
+  // Foreground for controls with an ink background.
   readonly onInk: string;
-  // Signage yellow: primary button, spot panel, selected tab and header mark. A background, never text color.
+  // Used for primary actions, links and the assigned parking spot.
   readonly accent: string;
   readonly onAccent: string;
 }
 
 export const lightColors: ColorTokens = {
-  canvas: '#F8F9F6',
-  sunken: '#E4E6E0',
-  ink: '#191C1A',
+  canvas: '#F1F5F5',
+  surface: '#FFFFFF',
+  sunken: '#DEE9E9',
+  ink: '#142D32',
   muted: '#4B534D',
-  line: '#D2D6CE',
+  line: '#CDDADA',
   free: '#2E7D4F',
   danger: '#9C3A2A',
   low: '#B45F06',
   onInk: '#F8F9F6',
-  accent: '#F5C400',
-  onAccent: '#191C1A',
+  accent: '#006C70',
+  onAccent: '#FFFFFF',
 };
 
 export const darkColors: ColorTokens = {
-  canvas: '#121513',
-  sunken: '#242925',
+  canvas: '#101A1D',
+  surface: '#19272B',
+  sunken: '#293B3F',
   ink: '#E7EAE4',
   muted: '#AEB6AE',
-  line: '#2C322D',
+  line: '#405358',
   free: '#63B487',
   danger: '#D9705E',
   low: '#E09A3E',
   onInk: '#121513',
-  accent: '#F5C400',
-  onAccent: '#191C1A',
+  accent: '#86DECF',
+  onAccent: '#103630',
 };
 
 export const fontFamilies = {

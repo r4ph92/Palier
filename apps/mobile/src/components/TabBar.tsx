@@ -24,7 +24,7 @@ interface TabBarProps {
 export function TabBar({ selected, onSelect, labels = {} }: TabBarProps) {
   const colors = useColors();
   return (
-    <SafeAreaView edges={['bottom']} style={[styles.bar, { backgroundColor: colors.canvas, borderTopColor: colors.ink }]}>
+    <SafeAreaView edges={['bottom']} style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.line }]}>
       <View accessibilityRole="tablist" style={styles.row}>
         {TABS.map((tab) => (
           <TabButton key={tab} label={labels[tab] ?? i18n.t(`tabs.${tab}`)} isSelected={tab === selected} onPress={() => onSelect(tab)} />
@@ -37,13 +37,13 @@ export function TabBar({ selected, onSelect, labels = {} }: TabBarProps) {
 function TabButton({ label, isSelected, onPress }: { readonly label: string; readonly isSelected: boolean; readonly onPress: () => void }) {
   const colors = useColors();
   return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: isSelected }} onPress={onPress} style={styles.tab}>
-      {isSelected ? <View testID="selected-tab-mark" style={[styles.mark, { backgroundColor: colors.accent }]} /> : null}
+    <Pressable accessibilityLabel={label} accessibilityRole="tab" accessibilityState={{ selected: isSelected }} onPress={onPress} style={styles.tab}>
+      {isSelected ? <View testID="selected-tab-mark" style={[styles.mark, { backgroundColor: colors.sunken }]} /> : null}
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
         maxFontSizeMultiplier={TAB_LABEL_MAX_FONT_SCALE}
-        style={[typography.button, isSelected ? styles.selected : null, { color: isSelected ? colors.ink : colors.muted }]}
+        style={[typography.button, isSelected ? styles.selected : null, { color: isSelected ? colors.accent : colors.muted }]}
       >
         {label}
       </Text>
@@ -52,10 +52,9 @@ function TabButton({ label, isSelected, onPress }: { readonly label: string; rea
 }
 
 const styles = StyleSheet.create({
-  bar: { borderTopWidth: 2 },
-  row: { flexDirection: 'row' },
+  bar: { borderTopWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', padding: 6, gap: 4 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: MINIMUM_TOUCH_TARGET, paddingHorizontal: TAB_SIDE_PADDING },
-  selected: { textDecorationLine: 'underline' },
-  // A yellow bar over the 2 pt top rule, in the middle of the selected tab, like a lane marking.
-  mark: { position: 'absolute', top: -2, left: '20%', right: '20%', height: 4 },
+  selected: { fontWeight: '600' },
+  mark: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 15 },
 });
