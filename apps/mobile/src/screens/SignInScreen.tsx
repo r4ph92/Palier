@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { PalierStatusError } from '../api/LotsClient';
 import { BiometricUnlock } from '../auth/BiometricUnlock';
 import type { IdentityProviderName } from '../auth/ProviderSignIn';
@@ -46,12 +46,14 @@ function Monogram() {
 // Apple comes first: App Store rule 4.8 requires it beside any other third-party sign-in.
 function ProviderButtons({ onContinueWith }: { readonly onContinueWith: SignInScreenProps['onContinueWith'] }) {
   const { runningKey, failure, continueWith } = useContinueWith(onContinueWith);
+  const appleStyle = useColorScheme() === 'dark' ? AppleAuthenticationButtonStyle.WHITE : AppleAuthenticationButtonStyle.BLACK;
   return (
     <View style={styles.providers}>
       <View pointerEvents={runningKey ? 'none' : 'auto'} style={styles.providersGroup}>
-        <AppleAuthenticationButton accessibilityRole="button" accessibilityLabel={i18n.t('signIn.apple')}
+        {/* The key remounts the native button: it does not redraw when only its style changes. */}
+        <AppleAuthenticationButton key={appleStyle} accessibilityRole="button" accessibilityLabel={i18n.t('signIn.apple')}
           accessibilityState={{ disabled: runningKey !== null, busy: runningKey === 'apple' }}
-          buttonType={AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthenticationButtonStyle.BLACK}
+          buttonType={AppleAuthenticationButtonType.CONTINUE} buttonStyle={appleStyle}
           cornerRadius={8} style={styles.providerButton} onPress={() => continueWith('apple')} />
         <GoogleButton disabled={runningKey !== null} busy={runningKey === 'google'} onPress={() => continueWith('google')} />
       </View>
