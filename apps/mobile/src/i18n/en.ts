@@ -5,6 +5,20 @@ import { scanEn } from './scanEn';
 import { spotHoldEn } from './spotHoldEn';
 
 export const en: Translations = {
+  arrival: {
+    unlock: 'Unlock with biometrics',
+    close: 'Close scanner',
+    camera: 'Allow camera',
+    manual: 'Enter code manually',
+    rescan: 'Scan another code',
+    search: 'Search garages',
+    recent: 'Recent transactions',
+    empty: 'No garages found',
+    back: 'Back',
+    closeMap: 'Close',
+    openMap: 'Open map',
+    cameraFailed: 'Camera unavailable. You can enter the code manually.',
+  },
   app: {
     crashed: 'Something unexpected went wrong.',
     crashedHint: 'Close and reopen Palier.',
