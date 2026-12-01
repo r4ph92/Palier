@@ -1,3 +1,4 @@
+import { closeStartupScanner } from './closeStartupScanner';
 import { act, screen, userEvent, within } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { PalierUnreachableError } from '../src/api/LotsClient';
@@ -43,6 +44,7 @@ describe('the current session after a relaunch', () => {
 
   it('stays on the lots and offers the scanner when Julie has no session', async () => {
     await relaunchAsJulie(new FakeParkingSessionClient(null));
+    await closeStartupScanner();
     await screen.findByText('Parking Démo');
     const user = userEvent.setup();
 
@@ -186,6 +188,7 @@ describe('the current session while signed in', () => {
   it('switches to the session only once: a session found later relabels the tab without moving Julie', async () => {
     const parkingSession = new FakeParkingSessionClient(null);
     await relaunchAsJulie(parkingSession);
+    await closeStartupScanner();
     await screen.findByText('Parking Démo');
     parkingSession.session = julieAtParkingDemo();
 
@@ -198,6 +201,7 @@ describe('the current session while signed in', () => {
   it('stops reading the session once Julie signs out', async () => {
     const parkingSession = new FakeParkingSessionClient(null);
     await relaunchAsJulie(parkingSession);
+    await closeStartupScanner();
     await screen.findByText('Parking Démo');
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync });
     await user.press(screen.getByRole('tab', { name: 'Compte' }));
