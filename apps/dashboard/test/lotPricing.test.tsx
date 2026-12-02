@@ -130,6 +130,20 @@ describe('the pricing of a lot', () => {
     expect(screen.queryByRole('status')?.textContent).toBe('');
   });
 
+  it('shows the too-many-changes refusal in French, then in English', async () => {
+    const refusal = { status: 429, body: { statusCode: 429, error: 'TOO_MANY_PRICING_CHANGES', message: '' } };
+    installFakeApi({ signedInAs: pierre, answers: { [`PUT /lots/${garageRoy.id}/pricing`]: refusal } });
+    renderDashboard({ path: `/lots/${garageRoy.id}` });
+    await screen.findByRole('heading', { level: 1, name: 'Garage Roy' });
+
+    await enterPricing(royPricing);
+    expect(await screen.findByText('Trop de modifications de tarif en peu de temps. Réessayez dans quelques minutes.')).toBeDefined();
+
+    await userEvent.click(screen.getByRole('button', { name: 'English' }));
+    expect(screen.getByText('Too many pricing changes in a short time. Try again in a few minutes.')).toBeDefined();
+    expect(screen.queryByText(/Trop de modifications/)).toBeNull();
+  });
+
   it('says Daily cap is required in English', async () => {
     await openGarageRoy();
     await userEvent.click(screen.getByRole('button', { name: 'English' }));
