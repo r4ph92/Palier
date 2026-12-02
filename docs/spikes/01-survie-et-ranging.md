@@ -15,7 +15,7 @@
 - Allée la plus proche : la balise du major 1 de plus petite distance estimée ; une balise de proximité inconnue ou de distance négative est ignorée (`nearestAisle.ts`). Aucun lissage : le spike mesure le signal brut.
 - Verdicts calculés par l'écran et repris en tête de l'export :
   - **Survie** (`survivalVerdict.ts`) : session d'au moins 3 min, plus grand écart entre deux rappels ≤ 10 s, en comptant le début de session jusqu'au premier rappel et le dernier rappel jusqu'à l'arrêt.
-  - **Passages** (`walkVerdict.ts`) : l'allée la plus proche devient le minor 2 dans les 5 s suivant « Ligne du milieu », en partant d'une autre allée, et aucune autre allée (voie de sortie comprise) n'apparaît ensuite avant « Fin du passage » ; critère atteint à 10 passages ou plus, dont au moins 90 % réussis. Un rappel sans balise utilisable ne compte pas comme un retour.
+  - **Passages** (`walkVerdict.ts`) : la dernière allée vue avant « Ligne du milieu » est le minor 1, l'allée la plus proche devient le minor 2 dans les 5 s suivantes, et aucune autre allée (voie de sortie comprise) n'apparaît ensuite avant « Fin du passage » ; critère atteint à 10 passages ou plus, dont au moins 90 % réussis. Un rappel sans balise utilisable ne compte pas comme un retour.
   - Au-delà de 4000 lignes (environ une heure), l'export tronque les plus anciennes et le dit en tête ; les verdicts comptent toute la session.
 
 ## Installer le build
@@ -92,6 +92,8 @@ _À remplir après les mesures_ : « go », ou « fallback : notification diffé
 ## Si une mesure échoue
 
 _À remplir seulement en cas de fallback_ : quelles stories changent et comment.
+
+Chef d'équipe informé le : _à remplir_ (avant tout travail sur #18, #19, #20 et #25 ; #15 est déjà fermée).
 
 | Story | Changement |
 |---|---|
