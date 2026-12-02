@@ -6,15 +6,17 @@
 
 ## Outil
 
-- Module Swift de diagnostic : `apps/mobile/modules/palier-beacon-diagnostic/`, chargé en build de développement seulement. Il ne remplace pas le module natif du contrat (`docs/pont-natif.md`, #19).
+- Module Swift de diagnostic : `apps/mobile/modules/palier-beacon-diagnostic/`. Seul le JavaScript de développement l'appelle, mais l'autolinking d'Expo l'inclut dans tout binaire iOS, release compris : #19 ne doit pas le croire absent. Il ne remplace pas le module natif du contrat (`docs/pont-natif.md`, #19).
   - Ranging de la contrainte UUID de la plateforme + major 1, surveillance de la même région.
   - Mises à jour de localisation en arrière-plan (`allowsBackgroundLocationUpdates`, pause automatique désactivée) pour garder l'app vivante écran verrouillé.
-  - Chaque rappel de ranging est horodaté par l'appareil, avec, pour chaque balise : major, minor, proximité, distance estimée et RSSI. Le journal note aussi l'autorisation de localisation, l'état de la région, l'arrière-plan, le verrouillage et le déverrouillage de l'écran.
+  - Si le ranging démarre avant la réponse à la demande de localisation, il est relancé dès que l'accès est accordé.
+  - Chaque rappel de ranging est horodaté par l'appareil, avec, pour chaque balise : major, minor, proximité, distance estimée et RSSI. Le journal note aussi l'autorisation de localisation, l'état de la région, l'arrière-plan, le verrouillage et le déverrouillage de l'écran. « Écran verrouillé » n'apparaît que si l'iPhone a un code, et une dizaine de secondes après le verrouillage réel.
 - Écran : **Compte > Développeur > Diagnostic balises**. Boutons « Démarrer » / « Arrêter », « Ligne du milieu », « Fin du passage », « Exporter le journal » (feuille de partage iOS).
 - Allée la plus proche : la balise du major 1 de plus petite distance estimée ; une balise de proximité inconnue ou de distance négative est ignorée (`nearestAisle.ts`). Aucun lissage : le spike mesure le signal brut.
 - Verdicts calculés par l'écran et repris en tête de l'export :
   - **Survie** (`survivalVerdict.ts`) : session d'au moins 3 min, plus grand écart entre deux rappels ≤ 10 s, en comptant le début de session jusqu'au premier rappel et le dernier rappel jusqu'à l'arrêt.
-  - **Passages** (`walkVerdict.ts`) : l'allée la plus proche change dans les 5 s suivant « Ligne du milieu » et ne revient pas à l'allée de départ avant « Fin du passage » ; critère atteint à 10 passages ou plus, dont au moins 90 % réussis. Un rappel sans balise utilisable ne compte pas comme un retour.
+  - **Passages** (`walkVerdict.ts`) : l'allée la plus proche devient le minor 2 dans les 5 s suivant « Ligne du milieu », en partant d'une autre allée, et aucune autre allée (voie de sortie comprise) n'apparaît ensuite avant « Fin du passage » ; critère atteint à 10 passages ou plus, dont au moins 90 % réussis. Un rappel sans balise utilisable ne compte pas comme un retour.
+  - Au-delà de 4000 lignes (environ une heure), l'export tronque les plus anciennes et le dit en tête ; les verdicts comptent toute la session.
 
 ## Installer le build
 
@@ -31,14 +33,14 @@ npx expo run:ios --device
 
 ### Mesure 1 — survie écran verrouillé (5 essais)
 
-1. Les trois balises émettent l'UUID de la plateforme, major 1, minors 1, 2 et 0, à portée du téléphone.
-2. « Démarrer », vérifier un premier rappel dans le journal, verrouiller l'écran.
-3. Attendre au moins 3 min, déverrouiller, « Arrêter », « Exporter le journal ».
+1. Les trois balises émettent l'UUID de la plateforme, major 1, minors 1, 2 et 0, à portée du téléphone. L'iPhone a un code de verrouillage.
+2. « Démarrer », vérifier un premier rappel dans le journal, verrouiller l'écran aussitôt.
+3. Attendre au moins 3 min 30 s, déverrouiller, « Arrêter », « Exporter le journal ». Le verdict de survie compte depuis « Démarrer » : vérifier aussi dans l'export qu'au moins 3 min séparent « Écran verrouillé » de « Écran déverrouillé », sans écart de plus de 10 s entre deux rappels dans cet intervalle.
 4. Recommencer 5 fois. Joindre les 5 exports.
 
 ### Mesure 2 — deux allées voisines (10 passages)
 
-1. Balises minor 1 et minor 2 dans deux allées voisines ; marquer la ligne du milieu au sol.
+1. Balises minor 1 et minor 2 dans deux allées voisines ; marquer la ligne du milieu au sol. Éteindre ou éloigner la balise minor 0 : vue pendant un passage, elle le fait échouer.
 2. « Démarrer », se tenir dans l'allée 1 jusqu'à ce que l'écran affiche « minor 1 ».
 3. Marcher vers l'allée 2, toucher « Ligne du milieu » en franchissant la ligne, rester environ 15 s dans l'allée 2, toucher « Fin du passage », revenir dans l'allée 1.
 4. Recommencer jusqu'à 10 passages, « Arrêter », « Exporter le journal ».
