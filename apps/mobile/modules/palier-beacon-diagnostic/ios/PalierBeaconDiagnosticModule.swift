@@ -21,8 +21,9 @@ public class PalierBeaconDiagnosticModule: Module {
         throw InvalidBeaconMajorException(major)
       }
       self.ranger?.stop()
-      let ranger = BeaconRanger(uuid: proximityUUID, major: beaconMajor) { [weak self] name, body in
-        self?.sendEvent(name, body)
+      weak let module = self
+      let ranger = BeaconRanger(uuid: proximityUUID, major: beaconMajor) { name, body in
+        module?.sendEvent(name, body)
       }
       self.ranger = ranger
       ranger.start()
@@ -42,13 +43,13 @@ public class PalierBeaconDiagnosticModule: Module {
   }
 }
 
-final class InvalidBeaconUUIDException: GenericException<String> {
+final class InvalidBeaconUUIDException: GenericException<String>, @unchecked Sendable {
   override var reason: String {
     "Invalid beacon UUID: \(param)"
   }
 }
 
-final class InvalidBeaconMajorException: GenericException<Int> {
+final class InvalidBeaconMajorException: GenericException<Int>, @unchecked Sendable {
   override var reason: String {
     "Beacon major must be between 0 and 65535, got \(param)"
   }
@@ -60,6 +61,7 @@ final class BeaconRanger: NSObject, CLLocationManagerDelegate {
   private let region: CLBeaconRegion
   private let send: (String, [String: Any]) -> Void
   private var observers: [NSObjectProtocol] = []
+  private var isStarted = false
 
   init(uuid: UUID, major: CLBeaconMajorValue, send: @escaping (String, [String: Any]) -> Void) {
     constraint = CLBeaconIdentityConstraint(uuid: uuid, major: major)
@@ -84,11 +86,13 @@ final class BeaconRanger: NSObject, CLLocationManagerDelegate {
       status("Surveillance de région indisponible sur cet appareil")
     }
     manager.startRangingBeacons(satisfying: constraint)
+    isStarted = true
     observeAppState()
     status("Ranging démarré")
   }
 
   func stop() {
+    isStarted = false
     manager.stopRangingBeacons(satisfying: constraint)
     manager.stopMonitoring(for: region)
     manager.stopUpdatingLocation()
@@ -117,7 +121,13 @@ final class BeaconRanger: NSObject, CLLocationManagerDelegate {
   }
 
   func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-    status("Autorisation de localisation : \(authorizationName(manager.authorizationStatus))")
+    let authorization = manager.authorizationStatus
+    status("Autorisation de localisation : \(authorizationName(authorization))")
+    // On the first launch, ranging started before the person answered the prompt; start it again once they grant access.
+    if isStarted && (authorization == .authorizedAlways || authorization == .authorizedWhenInUse) {
+      manager.startUpdatingLocation()
+      manager.startRangingBeacons(satisfying: constraint)
+    }
   }
 
   func locationManager(_ manager: CLLocationManager, didDetermineState state: CLRegionState, for region: CLRegion) {
