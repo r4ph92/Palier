@@ -19,7 +19,8 @@ export interface SimulatedToolkitOptions {
 }
 
 function shareReport(report: string): void {
-  void Share.share({ message: report });
+  // A share sheet that fails to open leaves the report on screen; nothing else to do in a diagnostic.
+  Share.share({ message: report }).catch(() => undefined);
 }
 
 export function createSimulatedToolkit(now: () => number, options: SimulatedToolkitOptions = {}): DeveloperToolkit {
