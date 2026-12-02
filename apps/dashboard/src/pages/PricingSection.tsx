@@ -1,17 +1,12 @@
 import type { LotPricingSettings } from '@palier/shared-types';
-import { formatMoney, NO_BREAK_SPACE } from '@palier/shared-types/money';
+import { formatMoney } from '@palier/shared-types/money';
 import { Fact } from '../components/Fact.tsx';
 import { StateMark } from '../components/StateMark.tsx';
-import { interpolate } from '../i18n/interpolate.ts';
 import { useLanguage, useText } from '../i18n/LanguageContext.tsx';
 import { pluralOf } from '../i18n/plural.ts';
+import { rateOf } from '../lotSetup/pricingText.ts';
 import type { PricingFormTarget } from '../lotSetup/usePricingForm.ts';
 import { PricingForm } from './PricingForm.tsx';
-
-// The minute symbol reads the same in both languages, kept with its number on one line.
-function durationOf(minutes: number): string {
-  return `${minutes}${NO_BREAK_SPACE}min`;
-}
 
 export function PricingSection(target: PricingFormTarget) {
   const text = useText();
@@ -37,7 +32,7 @@ function NoPricing() {
 
 function PricingFacts({ pricing }: { readonly pricing: LotPricingSettings }) {
   const { text, language } = useLanguage();
-  const rate = interpolate(text.pricing.rate, { amount: formatMoney(pricing.incrementCents, language), duration: durationOf(pricing.incrementMinutes) });
+  const rate = rateOf(pricing, text, language);
   return (
     <dl className="facts">
       <Fact label={text.pricing.rateLabel} numeric>{rate}</Fact>

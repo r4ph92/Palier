@@ -55,3 +55,8 @@ export function formatCalendarDay(day: string, language: Language): string {
 export function formatClockTimeWithSeconds(moment: Date, language: Language): string {
   return new Intl.DateTimeFormat(dateLocaleOf(language), { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(moment);
 }
+
+// The year stays: a pricing dispute may come months after the change.
+export function formatDateTime(moment: Date, language: Language): string {
+  return new Intl.DateTimeFormat(dateLocaleOf(language), { dateStyle: 'medium', timeStyle: 'short' }).format(moment);
+}

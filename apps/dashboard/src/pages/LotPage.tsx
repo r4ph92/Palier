@@ -1,5 +1,5 @@
 import type { DashboardLotDetails } from '@palier/shared-types';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { dashboardClient } from '../api/dashboardClient.ts';
 import { useResource } from '../api/useResource.ts';
 import { AppLink } from '../components/AppLink.tsx';
@@ -12,6 +12,7 @@ import type { Dictionary } from '../i18n/fr.ts';
 import { useLanguage, useText } from '../i18n/LanguageContext.tsx';
 import { equipmentPath, exitsPath, gatesPath, HOME_PATH, mapPath, occupancyPath, publicationPath, sessionsPath, spotsToCheckPath, staleSessionsPath } from '../navigation/routes.ts';
 import { NotFoundPage } from './NotFoundPage.tsx';
+import { PricingHistorySection } from './PricingHistorySection.tsx';
 import { PricingSection } from './PricingSection.tsx';
 
 const MISSING = '—';
@@ -50,12 +51,18 @@ interface LotDetailsProps {
 
 function LotDetails({ lot, onPricingSaved }: LotDetailsProps) {
   const text = useText();
+  const [historyRevision, setHistoryRevision] = useState(0);
+  const pricingSaved = () => {
+    onPricingSaved();
+    setHistoryRevision((revision) => revision + 1);
+  };
   return (
     <>
       <PageHeader eyebrow={text.lot.eyebrow} title={lot.name} />
       <LotFacts lot={lot} />
       <LotLinks lotId={lot.id} />
-      <PricingSection lotId={lot.id} pricing={lot.pricing} onSaved={onPricingSaved} />
+      <PricingSection lotId={lot.id} pricing={lot.pricing} onSaved={pricingSaved} />
+      <PricingHistorySection key={historyRevision} lotId={lot.id} />
       <AppLink href={HOME_PATH} className="text-link">
         {text.lot.back}
       </AppLink>

@@ -1,4 +1,4 @@
-import type { DashboardLot, DashboardLotDetails, DashboardLotEquipment, DashboardLotMap, DashboardLotOccupancy, DashboardMeResponse, DashboardOperator, DashboardSpotToCheck, DashboardStaleSession, DashboardUser, LotExitShares, LotPricingSettings, LotPublication } from '@palier/shared-types';
+import type { DashboardLot, DashboardLotDetails, DashboardLotEquipment, DashboardLotMap, DashboardLotOccupancy, DashboardMeResponse, DashboardOperator, DashboardSpotToCheck, DashboardStaleSession, DashboardUser, LotExitShares, LotPricingChange, LotPricingSettings, LotPublication } from '@palier/shared-types';
 import type { FakeGate } from './fakeGateData.ts';
 import type { FakeVisit } from './fakeSessionData.ts';
 import type { FakeSpot } from './fakeSpotData.ts';
@@ -82,6 +82,8 @@ export interface FakeApiState {
   readonly gates: Map<string, FakeGate[]>;
   // By lot id, the go-live checklist; putting online and attestations change this copy.
   readonly publication: Map<string, LotPublication>;
+  // By lot id, newest first; every pricing save that changes a value adds a line. Empty at the start of each test.
+  readonly pricingHistory: Map<string, LotPricingChange[]>;
 }
 
 const operatorsByUser = new Map<string, DashboardOperator>([[sophie.id, lavoie], [pierre.id, roy]]);
