@@ -110,6 +110,19 @@ describe('creating a lot', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Trop de stationnements créés en peu de temps. Réessayez dans une heure.');
   });
 
+  it('tells Pierre lot creation is unavailable when no beacon number is left, in French then in English', async () => {
+    const refusal = { status: 503, body: { statusCode: 503, error: 'BEACON_MAJORS_EXHAUSTED', message: '' } };
+    installFakeApi({ signedInAs: pierre, answers: { 'POST /lots': refusal } });
+    renderDashboard({ path: '/lots/new' });
+    await fillGarageRoyNord();
+
+    await userEvent.click(createButton());
+
+    expect((await screen.findByRole('alert')).textContent).toBe('La création de stationnements est momentanément indisponible. Réessayez plus tard.');
+    await userEvent.click(screen.getByRole('button', { name: 'English' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Lot creation is temporarily unavailable. Try again later.');
+  });
+
   it('sends one request for three presses in the same instant', async () => {
     const api = installFakeApi({ signedInAs: pierre, answers: { 'POST /lots': 'pending' } });
     renderDashboard({ path: '/lots/new' });
