@@ -10,6 +10,14 @@ import { ScriptedSql } from './fakes/scriptedSql.ts';
 const garageRoyNord = { name: 'Garage Roy Nord', address: '8000, boulevard Saint-Laurent, Montréal', latitude: 45.54, longitude: -73.62, capacity: 40 };
 const SEQUENCE_GENERATOR_LIMIT_EXCEEDED = { code: '2200H', message: 'nextval: reached maximum value of sequence' };
 const REFUSALS_IN_A_ROW = 12;
+
+// The time, pid and host change from run to run; a lot's capacity of 40 must not be found inside a timestamp.
+const LOG_METADATA = new Set(['time', 'pid', 'hostname']);
+
+function withoutLogMetadata(line: string): string {
+  const fields = Object.entries(JSON.parse(line) as Record<string, unknown>);
+  return JSON.stringify(Object.fromEntries(fields.filter(([name]) => !LOG_METADATA.has(name))));
+}
 const SERVICE_UNAVAILABLE = 503;
 
 describe('lot creation at the beacon major ceiling', () => {
@@ -75,7 +83,7 @@ describe('lot creation at the beacon major ceiling', () => {
 
     const refusalLines = lines.filter((line) => line.includes('BEACON_MAJORS_EXHAUSTED'));
     expect(refusalLines).toHaveLength(1);
-    const logged = refusalLines.join('');
+    const logged = refusalLines.map(withoutLogMetadata).join('');
     for (const secret of ['insert into', 'Garage Roy Nord', 'Saint-Laurent', '45.54', '-73.62', ...(scripted.statement('insert-lot')?.params.map(String) ?? [])]) {
       expect(logged).not.toContain(secret);
     }
