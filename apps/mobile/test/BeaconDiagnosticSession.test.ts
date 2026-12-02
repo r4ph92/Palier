@@ -143,8 +143,8 @@ describe('BeaconDiagnosticSession', () => {
       'Palier — diagnostic balises (#14)',
       `UUID ${PLATFORM_BEACON_UUID}, major 1`,
       'Survie : échouée, 2 rappels en 9,0 s, plus grand écart 6,0 s',
-      'Passages réussis : 1 sur 1',
-      '  Passage 1 : réussi, minor 1 → voie de sortie, 1,0 s après la ligne',
+      'Passages réussis : 0 sur 1',
+      '  Passage 1 : échoué, minor 1 → aucune allée, aucun changement',
     ]);
     expect(lines).toContain('14:00:00.500  Écran verrouillé');
     expect(lines).toContain('14:00:01.250  Rappel : 1/1 near 1.0 m -61 dBm, 2/9 far 6.0 m -88 dBm → minor 1');
@@ -158,7 +158,22 @@ describe('BeaconDiagnosticSession', () => {
     session.start();
     await Promise.resolve();
 
-    expect(session.snapshot().recentLines[0]?.text).toBe('Échec du démarrage : Invalid beacon UUID');
+    expect(session.snapshot().recentLines.map((line) => line.text).slice(0, 2)).toEqual(['Session arrêtée', 'Échec du démarrage : Invalid beacon UUID']);
+    expect(session.snapshot().running).toBe(false);
+    expect(port.listenerCount()).toBe(0);
+  });
+
+  it('says in the report when the oldest lines were dropped', () => {
+    const { port, session, at } = setup();
+    session.start();
+    for (let index = 1; index <= 4001; index += 1) {
+      port.range(at(index * 1000), [{ minor: 1 }]);
+    }
+
+    const report = session.report();
+
+    expect(report).toContain('2 lignes les plus anciennes tronquées ; les verdicts comptent toute la session');
+    expect(report).not.toContain('Session démarrée');
   });
 
   it('reads a callback with no beacon as no aisle', () => {

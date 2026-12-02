@@ -4,8 +4,9 @@ import { nearestAisle, type RangedBeacon } from './nearestAisle';
 import { survivalVerdict, type SurvivalVerdict } from './survivalVerdict';
 import { walksVerdict, type AisleReading, type Walk, type WalksVerdict } from './walkVerdict';
 
-// The demo beacons of #14 broadcast Parking Démo's major.
+// The demo beacons of #14 broadcast Parking Démo's major; the walks go from aisle minor 1 to aisle minor 2.
 export const DIAGNOSTIC_MAJOR = 1;
+export const WALK_TARGET_MINOR = 2;
 
 // About an hour of callbacks at one per second; a forgotten session stops growing instead of exhausting memory.
 const MAX_LINES = 4000;
@@ -40,6 +41,7 @@ export class BeaconDiagnosticSession {
   private readings: AisleReading[] = [];
   private walks: Walk[] = [];
   private lines: DiagnosticLine[] = [];
+  private droppedLines = 0;
   private nextLineId = 0;
   private current: DiagnosticSnapshot;
 
@@ -54,19 +56,16 @@ export class BeaconDiagnosticSession {
       return;
     }
     const at = this.now();
-    this.startedAt = at;
-    this.stoppedAt = null;
-    this.midlineAt = null;
-    this.callbackTimes = [];
-    this.readings = [];
-    this.walks = [];
-    this.lines = [];
+    this.resetMeasurements(at);
     this.subscriptions = [
       this.port.addListener('onRanging', (event) => this.onRanging(event)),
       this.port.addListener('onStatus', (event) => this.onStatus(event)),
     ];
     this.append(at, `Session démarrée : UUID ${PLATFORM_BEACON_UUID}, major ${DIAGNOSTIC_MAJOR}`);
-    this.port.start(PLATFORM_BEACON_UUID, DIAGNOSTIC_MAJOR).catch((error: unknown) => this.onCommandFailed('démarrage', error));
+    this.port.start(PLATFORM_BEACON_UUID, DIAGNOSTIC_MAJOR).catch((error: unknown) => {
+      this.onCommandFailed('démarrage', error);
+      this.stop();
+    });
   }
 
   stop(): void {
@@ -125,9 +124,21 @@ export class BeaconDiagnosticSession {
           `  Passage ${index + 1} : ${walk.passed ? 'réussi' : 'échoué'}, ${describeMinor(walk.fromMinor)} → ${describeMinor(walk.toMinor)}, ` +
           `${walk.switchDelayMs === null ? 'aucun changement' : `${seconds(walk.switchDelayMs)} après la ligne`}${walk.switchedBack ? ', retour en arrière' : ''}`,
       ),
+      ...(this.droppedLines === 0 ? [] : [`${this.droppedLines} lignes les plus anciennes tronquées ; les verdicts comptent toute la session`]),
       '',
     ];
     return [...header, ...this.lines.map((line) => `${formatMoment(line.at)}  ${line.text}`)].join('\n');
+  }
+
+  private resetMeasurements(startedAt: number): void {
+    this.startedAt = startedAt;
+    this.stoppedAt = null;
+    this.midlineAt = null;
+    this.callbackTimes = [];
+    this.readings = [];
+    this.walks = [];
+    this.lines = [];
+    this.droppedLines = 0;
   }
 
   private isRunning(): boolean {
@@ -154,6 +165,7 @@ export class BeaconDiagnosticSession {
     this.lines.push({ id: this.nextLineId++, at, text });
     if (this.lines.length > MAX_LINES) {
       this.lines.shift();
+      this.droppedLines += 1;
     }
     this.publish();
   }
@@ -171,7 +183,7 @@ export class BeaconDiagnosticSession {
       nearestMinor: lastReading === undefined ? null : lastReading.minor,
       midlineAt: this.midlineAt,
       survival: this.startedAt === null ? null : survivalVerdict(this.callbackTimes, this.startedAt, this.stoppedAt ?? this.now()),
-      walks: walksVerdict(this.readings, this.walks),
+      walks: walksVerdict(this.readings, this.walks, WALK_TARGET_MINOR),
       recentLines: this.lines.slice(-RECENT_LINES).reverse(),
     };
   }
