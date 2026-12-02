@@ -6,7 +6,7 @@ import { typography } from '../theme/typography';
 // Under a quarter of the lot free, the fill turns to `low`: the driver may not find a spot by the time they arrive.
 export const LOW_SHARE = 0.25;
 
-const GAUGE_HEIGHT = 8;
+const GAUGE_HEIGHT = 6;
 
 interface LotGaugeProps {
   readonly freeSpots: number;
@@ -40,6 +40,6 @@ export function freeShare(freeSpots: number, capacity: number): number {
 const styles = StyleSheet.create({
   // The ratio goes under a full-width track, so every row's gauge has the same length and large text never squeezes it.
   gauge: { gap: spacing.extraSmall },
-  track: { alignSelf: 'stretch', height: GAUGE_HEIGHT, flexDirection: 'row' },
+  track: { alignSelf: 'stretch', height: GAUGE_HEIGHT, borderRadius: 3, overflow: 'hidden', flexDirection: 'row' },
   ratio: { alignSelf: 'flex-end', fontVariant: ['tabular-nums'] },
 });

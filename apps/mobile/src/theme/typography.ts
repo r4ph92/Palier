@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { fontFamilies } from './tokens';
 
 export const typography = StyleSheet.create({
-  eyebrow: { fontFamily: fontFamilies.mono, fontSize: 12, letterSpacing: 2.2, textTransform: 'uppercase' },
+  eyebrow: { fontFamily: fontFamilies.textSemiBold, fontSize: 13, letterSpacing: 0.8, textTransform: 'uppercase' },
   title: { fontFamily: fontFamilies.textSemiBold, fontSize: 32, lineHeight: 38, letterSpacing: -0.6 },
   lotName: { fontFamily: fontFamilies.textSemiBold, fontSize: 18, lineHeight: 23 },
   countNumber: { fontFamily: fontFamilies.monoSemiBold, fontSize: 30, lineHeight: 36, fontVariant: ['tabular-nums'] },
@@ -18,6 +18,6 @@ export const typography = StyleSheet.create({
   countLabel: { fontFamily: fontFamilies.mono, fontSize: 14, lineHeight: 18 },
   body: { fontFamily: fontFamilies.text, fontSize: 16 },
   bodyStrong: { fontFamily: fontFamilies.textSemiBold, fontSize: 17 },
-  textButton: { fontFamily: fontFamilies.textSemiBold, fontSize: 16, lineHeight: 20, textDecorationLine: 'underline' },
+  textButton: { fontFamily: fontFamilies.textSemiBold, fontSize: 16, lineHeight: 20 },
   button: { fontFamily: fontFamilies.textSemiBold, fontSize: 16 },
 });

@@ -46,7 +46,7 @@ export function ReceiptsScreen({ client, onOpenReceipt, onBack }: ReceiptsScreen
   );
 }
 
-function ReceiptsStateMessage({ controller }: { readonly controller: ReceiptsController<readonly ReceiptSummary[]> }) {
+export function ReceiptsStateMessage({ controller }: { readonly controller: ReceiptsController<readonly ReceiptSummary[]> }) {
   switch (controller.state.status) {
     case 'loading':
       return <MessageState message={i18n.t('receipts.loading')} hint="" />;
@@ -73,7 +73,7 @@ function receiptLine(receipt: ReceiptSummary): ReceiptLine {
   };
 }
 
-function ReceiptRow({ receipt, onOpen }: { readonly receipt: ReceiptSummary; readonly onOpen: () => void }) {
+export function ReceiptRow({ receipt, onOpen }: { readonly receipt: ReceiptSummary; readonly onOpen: () => void }) {
   const colors = useColors();
   const { when, duration, total } = receiptLine(receipt);
   return (
@@ -82,7 +82,7 @@ function ReceiptRow({ receipt, onOpen }: { readonly receipt: ReceiptSummary; rea
       accessibilityLabel={`${receipt.lotName}, ${when}, ${i18n.t('receipts.duration')} ${duration}, ${i18n.t('receipts.total')} ${total}`}
       onPress={onOpen}
       testID={`receipt-row-${receipt.sessionId}`}
-      style={[styles.row, { borderBottomColor: colors.line }]}
+      style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.line }]}
     >
       <Text style={[typography.bodyStrong, { color: colors.ink }]}>{receipt.lotName}</Text>
       <Text style={[typography.body, { color: colors.muted }]}>{when}</Text>
@@ -97,7 +97,7 @@ function ReceiptRow({ receipt, onOpen }: { readonly receipt: ReceiptSummary; rea
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: spacing.medium, paddingBottom: spacing.large },
-  row: { minHeight: MINIMUM_TOUCH_TARGET, gap: spacing.small, paddingVertical: spacing.medium, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { minHeight: MINIMUM_TOUCH_TARGET, gap: spacing.small, padding: spacing.medium, borderRadius: 18, marginVertical: spacing.small, borderWidth: StyleSheet.hairlineWidth },
   // Wraps under the date at large text sizes instead of cutting the total off.
   figures: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.small },
 });

@@ -42,7 +42,7 @@ describe.each<[SupportedLanguage, readonly string[]]>([
 });
 
 describe('TabBar selected tab', () => {
-  it('marks only the selected tab with a signage yellow bar', async () => {
+  it('marks only the selected tab with a rounded selection', async () => {
     applyLanguage('fr');
     await render(
       <SafeAreaProvider initialMetrics={SAFE_AREA_METRICS}>
@@ -51,7 +51,7 @@ describe('TabBar selected tab', () => {
     );
 
     expect(screen.getAllByTestId('selected-tab-mark')).toHaveLength(1);
-    expect(within(screen.getByRole('tab', { name: 'Scanner', selected: true })).getByTestId('selected-tab-mark')).toHaveStyle({ backgroundColor: '#F5C400', height: 4, top: -2 });
+    expect(within(screen.getByRole('tab', { name: 'Scanner', selected: true })).getByTestId('selected-tab-mark')).toHaveStyle({ backgroundColor: '#DEE9E9', borderRadius: 15 });
   });
 });
 

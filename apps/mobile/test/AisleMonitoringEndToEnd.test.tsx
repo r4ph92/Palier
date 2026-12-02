@@ -1,3 +1,4 @@
+import { closeStartupScanner } from './closeStartupScanner';
 import { act, screen, userEvent, within } from '@testing-library/react-native';
 import { createSimulatedToolkit } from '../src/dev/simulatedToolkit';
 import { SESSION_REFRESH_MILLISECONDS } from '../src/parkingSessions/useCurrentParkingSession';
@@ -21,6 +22,7 @@ async function signedInWithoutSession() {
   const parkingSession = new FakeParkingSessionClient(null);
   const clients = () => ({ entry: new FakeEntryClient(), parkingSession });
   await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, developerEntry: toolkit.bind(positioning), positioning, clients });
+  await closeStartupScanner();
   await screen.findByText('Parking Démo');
   return { user: userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync }), parkingSession };
 }

@@ -3,7 +3,7 @@ import type { NearbyLot } from './nearbyLots';
 
 export type LotsState =
   | { readonly status: 'loading' }
-  | { readonly status: 'loaded'; readonly lots: readonly NearbyLot[]; readonly location: DriverLocation; readonly updatedAt: Date }
+  | { readonly status: 'loaded'; readonly catalog?: readonly NearbyLot[]; readonly lots: readonly NearbyLot[]; readonly location: DriverLocation; readonly updatedAt: Date }
   // failureCount: how many reads in a row ended here, so a repeated failure can be announced again.
   | { readonly status: 'error'; readonly failureCount: number };
 

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, type ReactElement } from 'react';
 import { AccessibilityInfo, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import type { ReceiptClient } from '../api/ReceiptClient';
+import { RecentTransactions } from './RecentTransactions';
+import { GarageMap } from './GarageMap';
 import type { LotsClient } from '../api/LotsClient';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
@@ -27,6 +30,7 @@ import { LotSpotHold } from './LotSpotHold';
 const NO_LOTS: readonly NearbyLot[] = [];
 
 interface HomeScreenProps {
+  readonly receipts?: ReceiptClient | undefined;
   readonly firstName: string;
   readonly lotsClient: LotsClient;
   readonly locationClient: DeviceLocationClient;
@@ -35,6 +39,7 @@ interface HomeScreenProps {
 
 interface HomeHeaderProps {
   readonly controller: LotsController;
+  readonly receipts?: ReceiptClient | undefined;
   readonly firstName: string;
   readonly spotHold: SpotHoldController;
   readonly onRefresh: () => void;
@@ -42,7 +47,7 @@ interface HomeHeaderProps {
 }
 
 // A new hold or a release refreshes the list, so the lot's count shows the spot gone or back.
-export function HomeScreen({ firstName, lotsClient, locationClient, spotHold }: HomeScreenProps) {
+export function HomeScreen({ receipts, firstName, lotsClient, locationClient, spotHold }: HomeScreenProps) {
   const controller = useLots(lotsClient, locationClient);
   const refreshByDriver = useHomeRefresh(controller, spotHold);
   const onRelease = useReleaseCallbacks(controller.refresh);
@@ -53,7 +58,7 @@ export function HomeScreen({ firstName, lotsClient, locationClient, spotHold }: 
         data={controller.state.status === 'loaded' ? controller.state.lots : NO_LOTS}
         keyExtractor={({ lot }) => lot.id}
         renderItem={({ item }) => <LotRow nearbyLot={item} action={<LotSpotHold lot={item.lot} spotHold={spotHold} onHeld={controller.refresh} />} />}
-        ListHeaderComponent={<HomeHeader controller={controller} firstName={firstName} spotHold={spotHold} onRefresh={refreshByDriver} onRelease={onRelease} />}
+        ListHeaderComponent={<HomeHeader receipts={receipts} controller={controller} firstName={firstName} spotHold={spotHold} onRefresh={refreshByDriver} onRelease={onRelease} />}
         ListEmptyComponent={<HomeStateMessage controller={controller} />}
         refreshControl={<RefreshControl refreshing={controller.isRefreshing} onRefresh={refreshByDriver} />}
         contentContainerStyle={styles.content}
@@ -63,7 +68,7 @@ export function HomeScreen({ firstName, lotsClient, locationClient, spotHold }: 
   );
 }
 
-function HomeHeader({ controller, firstName, spotHold, onRefresh, onRelease }: HomeHeaderProps) {
+function HomeHeader({ receipts, controller, firstName, spotHold, onRefresh, onRelease }: HomeHeaderProps) {
   const colors = useColors();
   return (
     <View>
@@ -73,6 +78,8 @@ function HomeHeader({ controller, firstName, spotHold, onRefresh, onRelease }: H
         title={i18n.t('home.title')}
         action={<TextButton label={i18n.t('home.refresh')} onPress={onRefresh} />}
       />
+      {controller.state.status === 'loaded' && <GarageMap state={controller.state} spotHold={spotHold} refresh={controller.refresh} release={onRelease} />}
+      {receipts && <RecentTransactions client={receipts} />}
       <HeldSpotSection spotHold={spotHold} onRelease={onRelease} />
       {controller.state.status === 'loaded' ? <LocationNotice location={controller.state.location} /> : null}
     </View>

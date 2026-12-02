@@ -31,7 +31,7 @@ export interface EntryResponse {
   readonly barrierOpened: true;
 }
 
-export const ENTRY_SESSION_STATES = ['CREATED', 'ENTRY_CONFIRMED', 'PARKED_PRESUMED', 'PARKED_UNCONFIRMED', 'PARKED_CONFIRMED', 'CANCELLED', 'CLOSED_PAID', 'CLOSED_CAPTURE_PENDING'] as const;
+export const ENTRY_SESSION_STATES = ['CREATED', 'ENTRY_CONFIRMED', 'PARKED_PRESUMED', 'PARKED_UNCONFIRMED', 'PARKED_CONFIRMED', 'CANCELLED', 'CLOSED_PAID', 'CLOSED_CAPTURE_PENDING', 'CLOSED_BY_STAFF'] as const;
 
 export type EntrySessionState = (typeof ENTRY_SESSION_STATES)[number];
 
@@ -98,6 +98,8 @@ export interface GateCommand {
   readonly id: string;
   readonly kind: GateCommandKind;
   readonly issuedAt: string;
+  // The gate's own count, in commit order: the console sends the last one it shows as afterSequence.
+  readonly sequence: number;
 }
 
 export type GateCommandListResponse = readonly GateCommand[];

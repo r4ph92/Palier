@@ -90,7 +90,7 @@ function SessionOrScan({ entryClient, parkingSessionClient, gateScanner, aside, 
     refresh();
   };
   const notice = <SessionNotice state={state} progress={progress} onRetry={refresh} />;
-  return gateScanner(<ScanScreen entry={entry} notice={notice} onDone={onDone} onAddPlate={onAddPlate} onAddCard={onAddCard} />);
+  return <ScanScreen gateScanner={gateScanner} entry={entry} notice={notice} onDone={onDone} onAddPlate={onAddPlate} onAddCard={onAddCard} />;
 }
 
 interface SessionScreenChoice {

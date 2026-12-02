@@ -19,7 +19,7 @@ interface ScreenHeaderProps {
 export function ScreenHeader({ eyebrow, title, action }: ScreenHeaderProps) {
   const colors = useColors();
   return (
-    <View style={[styles.header, { borderBottomColor: colors.ink }]}>
+    <View style={styles.header}>
       {eyebrow === undefined && action === undefined ? null : <EyebrowRow eyebrow={eyebrow} action={action} />}
       <Text
         accessibilityRole="header"
@@ -28,7 +28,6 @@ export function ScreenHeader({ eyebrow, title, action }: ScreenHeaderProps) {
       >
         {title}
       </Text>
-      <View testID="header-mark" style={[styles.mark, { backgroundColor: colors.accent }]} />
     </View>
   );
 }
@@ -57,10 +56,7 @@ const stackedStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   header: {
     gap: spacing.small,
-    paddingTop: spacing.small,
+    paddingTop: spacing.large,
     paddingBottom: spacing.medium,
-    borderBottomWidth: 2,
   },
-  // A short yellow bar opens the ink rule under the title, standing 4 pt above it.
-  mark: { position: 'absolute', left: 0, bottom: -2, width: 56, height: 6 },
 });

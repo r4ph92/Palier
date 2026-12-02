@@ -1,3 +1,4 @@
+import { closeStartupScanner } from './closeStartupScanner';
 import { act, fireEvent, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { FakeDeviceLocationClient } from './fakeDeviceLocationClient';
 import { FakeLotsClient, parkingDemo, parkingDemoWith, parkingTestPaliers } from './fakeLotsClient';
@@ -156,6 +157,7 @@ describe('QA spot hold across sign-out', () => {
       clients: () => ({ spotHold: hasSignedOut ? nextDriverHold : julieHold }),
     });
     const user = userEvent.setup();
+    await closeStartupScanner();
     expect(await screen.findByTestId('spot-hold-banner')).toBeOnTheScreen();
 
     await user.press(screen.getByRole('tab', { name: 'Compte' }));
@@ -164,6 +166,7 @@ describe('QA spot hold across sign-out', () => {
     await user.press(await screen.findByRole('button', { name: 'Connexion de test' }));
     await user.press(await screen.findByRole('button', { name: 'Marc Gagnon' }));
 
+    await closeStartupScanner();
     expect(await screen.findByRole('button', { name: DEMO_BUTTON })).toBeOnTheScreen();
     expect(screen.queryByTestId('spot-hold-banner')).not.toBeOnTheScreen();
   });

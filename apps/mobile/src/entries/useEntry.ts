@@ -44,7 +44,7 @@ export interface EntryController {
   readonly qrContent: string;
   setQrContent(qrContent: string): void;
   // Reads the lot's tariff for the QR: nothing is held or opened yet.
-  submit(): void;
+  submit(value?: string): void;
   // « Entrer »: enters at the tariff on screen.
   accept(): void;
   startOver(): void;
@@ -58,10 +58,11 @@ export function useEntry(client: EntryClient, pendingEntry: PendingEntryWatch): 
   const [state, setState] = useState<EntryState>(IDLE);
   const [qrContent, setQrContent] = useState('');
   const { followed, watch, submissionEnded, clear } = pendingEntry;
-  const submit = useCallback(() => {
-    if (qrContent.trim() !== '') {
+  const submit = useCallback((value = qrContent) => {
+    if (value.trim() !== '') {
+      setQrContent(value);
       clear();
-      void readQuote(client, qrContent, setState);
+      void readQuote(client, value, setState);
     }
   }, [client, qrContent, clear]);
   const accept = useAccept(client, { qrContent, state }, { setState, watch, submissionEnded });

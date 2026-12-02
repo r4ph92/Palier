@@ -5,6 +5,20 @@ import { scanFr } from './scanFr';
 import { spotHoldFr } from './spotHoldFr';
 
 export const fr = {
+  arrival: {
+    unlock: 'Déverrouiller avec la biométrie',
+    close: 'Fermer le scanner',
+    camera: 'Autoriser la caméra',
+    manual: 'Saisir le code',
+    rescan: 'Scanner un autre code',
+    search: 'Rechercher un garage',
+    recent: 'Transactions récentes',
+    empty: 'Aucun garage trouvé',
+    back: 'Retour',
+    closeMap: 'Fermer',
+    openMap: 'Ouvrir la carte',
+    cameraFailed: 'Caméra indisponible. Vous pouvez saisir le code.',
+  },
   app: {
     crashed: 'Une erreur inattendue est survenue.',
     crashedHint: 'Fermez puis rouvrez Palier.',
@@ -53,6 +67,21 @@ export const fr = {
   spotHold: spotHoldFr,
   signIn: {
     title: 'Connexion',
+    apple: 'Continuer avec Apple',
+    google: 'Continuer avec Google',
+    busy: 'Connexion…',
+    failed: 'La connexion n’a pas abouti. Réessayez.',
+    accountExists: 'Un compte Palier existe déjà avec ce courriel. Connectez-vous comme lors de sa création.',
+  },
+  name: {
+    title: 'Votre nom',
+    intro: 'Votre compte n’a pas reçu de nom. Il sert à vous saluer dans l’app.',
+    firstName: 'Prénom',
+    lastName: 'Nom',
+    save: 'Continuer',
+    busy: 'Enregistrement…',
+    firstNameRequired: 'Entrez votre prénom.',
+    failed: 'Le nom n’a pas été enregistré. Réessayez.',
   },
   account: accountFr,
   receipts: receiptsFr,

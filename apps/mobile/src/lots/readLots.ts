@@ -13,7 +13,7 @@ export async function readLots(sources: LotSources, knownLocation: DriverLocatio
   const location = knownLocation ?? (await locateDriver(sources.locationClient));
   try {
     const lots = await sources.client.listLots();
-    return { type: 'loaded', state: { status: 'loaded', lots: nearbyLots(lots, positionOf(location)), location, updatedAt: new Date() } };
+    return { type: 'loaded', state: { status: 'loaded', catalog: nearbyLots(lots, null), lots: nearbyLots(lots, positionOf(location)), location, updatedAt: new Date() } };
   } catch (error) {
     if (!(error instanceof PalierUnreachableError)) {
       throw error;

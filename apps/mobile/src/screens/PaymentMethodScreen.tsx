@@ -27,7 +27,7 @@ export function PaymentMethodScreen({ client, onSaved, onBack }: PaymentMethodSc
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.canvas }]}>
       {/* A ScrollView keeps the card field and the save button reachable at the largest text sizes. */}
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <ScreenHeader eyebrow={i18n.t('account.title')} title={i18n.t('payment.title')} action={<TextButton label={i18n.t('payment.back')} onPress={onBack} />} />
         <Text style={[typography.body, { color: colors.muted }]}>{i18n.t('payment.intro')}</Text>
         <CardSaveForm client={client} onSaved={onSaved} />
@@ -46,7 +46,7 @@ function CardSaveForm({ client, onSaved }: Pick<PaymentMethodScreenProps, 'clien
         ref={cardRef}
         postalCodeEnabled={false}
         accessibilityLabel={i18n.t('payment.cardField')}
-        cardStyle={{ backgroundColor: colors.canvas, textColor: colors.ink, placeholderColor: colors.muted, fontSize: CARD_FONT_SIZE }}
+        cardStyle={{ borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, textColor: colors.ink, placeholderColor: colors.muted, fontSize: CARD_FONT_SIZE }}
         style={styles.cardField}
         onCardChange={(details) => changeCard(details.complete)}
       />

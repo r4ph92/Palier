@@ -5,6 +5,20 @@ import { scanEn } from './scanEn';
 import { spotHoldEn } from './spotHoldEn';
 
 export const en: Translations = {
+  arrival: {
+    unlock: 'Unlock with biometrics',
+    close: 'Close scanner',
+    camera: 'Allow camera',
+    manual: 'Enter code manually',
+    rescan: 'Scan another code',
+    search: 'Search garages',
+    recent: 'Recent transactions',
+    empty: 'No garages found',
+    back: 'Back',
+    closeMap: 'Close',
+    openMap: 'Open map',
+    cameraFailed: 'Camera unavailable. You can enter the code manually.',
+  },
   app: {
     crashed: 'Something unexpected went wrong.',
     crashedHint: 'Close and reopen Palier.',
@@ -53,6 +67,21 @@ export const en: Translations = {
   spotHold: spotHoldEn,
   signIn: {
     title: 'Sign in',
+    apple: 'Continue with Apple',
+    google: 'Continue with Google',
+    busy: 'Signing in…',
+    failed: 'Sign-in did not go through. Try again.',
+    accountExists: 'A Palier account already uses this email. Sign in the way you created it.',
+  },
+  name: {
+    title: 'Your name',
+    intro: 'Your account did not receive a name. Palier uses it to greet you in the app.',
+    firstName: 'First name',
+    lastName: 'Last name',
+    save: 'Continue',
+    busy: 'Saving…',
+    firstNameRequired: 'Enter your first name.',
+    failed: 'Your name was not saved. Try again.',
   },
   account: accountEn,
   receipts: receiptsEn,

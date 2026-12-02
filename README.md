@@ -46,7 +46,7 @@ conservée pour mémoire, plus à jour.
 ## Lancer en local
 
 Monorepo npm : `apps/api` (API Fastify + Drizzle sur Postgres), `apps/mobile`
-(React Native avec Expo SDK 58, ouvert dans Expo Go sur le simulateur iOS),
+(React Native avec Expo SDK 58, ouvert dans un build de développement sur le simulateur iOS),
 `apps/dashboard` (tableau de bord opérateur, React + Vite) et
 `packages/shared-types` (types échangés entre l'API et l'app). Les choix
 d'implémentation sont dans [`docs/implementation.md`](docs/implementation.md),
@@ -60,8 +60,9 @@ et le panneau de signaux simulés dans [`docs/pont-natif.md`](docs/pont-natif.md
   (ou `nvm use`, le fichier `.nvmrc` indique 24).
 - **Docker** pour Postgres (port 5433, pour ne pas entrer en conflit avec un
   Postgres local sur 5432).
-- **Xcode** avec un simulateur iPhone. Expo Go s'installe tout seul au premier
-  lancement ; ni CocoaPods ni build natif ne sont nécessaires pour l'instant.
+- **Xcode** avec un simulateur iPhone, et le build de développement de Palier
+  installé dedans (voir « Build de développement » plus bas). Expo Go ne suffit plus
+  depuis la connexion avec Apple et Google (#30, `docs/decisions/049`).
 
 ### Démarrer
 
@@ -86,13 +87,29 @@ scénarios dans [`docs/demo-console.md`](docs/demo-console.md).
 Dans un second terminal :
 
 ```
-npm run ios --workspace @palier/mobile       # Metro + Expo Go dans le simulateur
+npm run ios --workspace @palier/mobile       # Metro + le build de développement dans le simulateur
 ```
+
+#### Build de développement
+
+À faire une fois, puis après chaque ajout de module natif ou de plugin dans `app.config.ts` :
+
+```
+cd apps/mobile
+npx eas-cli build -p ios --profile development   # build pour le simulateur, sur les serveurs d'Expo
+npx eas-cli build:run -p ios --latest            # l'installe dans le simulateur ouvert
+```
+
+« Continuer avec Apple » demande un identifiant Apple connecté dans le simulateur
+(Réglages). L'API vérifie les jetons avec `APPLE_BUNDLE_ID` et `GOOGLE_IOS_CLIENT_ID`
+de `apps/api/.env` (valeurs dans `.env.example`) ; sans eux, la connexion répond 503.
 
 Copier `apps/mobile/.env.example` en `apps/mobile/.env` : il garde l'API sur
 `http://localhost:3000` (`EXPO_PUBLIC_API_URL`) et active « Connexion de test »
 (`EXPO_PUBLIC_TEST_SIGN_IN=true`). Sans ce fichier, l'écran de connexion n'offre
-rien tant qu'Apple et Google (#30) ne sont pas là.
+qu'Apple et Google.
+Après une première connexion, un iPhone avec Face ID ou Touch ID peut déverrouiller
+la session enregistrée dans le trousseau.
 
 Tableau de bord opérateur, dans un autre terminal :
 
@@ -113,7 +130,7 @@ aussi `STRIPE_WEBHOOK_SECRET` dans `apps/api/.env` : lancer
 Pour que le seed crée les clients Stripe de test des conducteurs (carte Visa 4242
 pour Julie et Marc), mettre une clé `sk_test_…` dans `STRIPE_SECRET_KEY` de
 `apps/api/.env` ; sans clé, le seed les crée sans Stripe.
-Si Expo Go affiche « UNIQUE constraint failed: updates.scope_key » à la
+Si l'app affiche « UNIQUE constraint failed: updates.scope_key » à la
 réouverture, toucher « Try again ».
 
 ### Scénarios de test manuels
@@ -121,8 +138,7 @@ réouverture, toucher « Try again ».
 - **Passages aux barrières** : voir [`docs/demo-console.md`](docs/demo-console.md)
   (entrée, sortie, « Complet », clé refusée, mauvaise barrière).
 - **Connexion de test** : sur l'écran de connexion, toucher « Connexion de test »
-  puis « Julie Tremblay » : l'accueil dit « Bonjour Julie ». Elle reste connectée
-  après avoir tué et relancé l'app ; « Compte » > « Se déconnecter » ramène à la
+  puis « Julie Tremblay ». Le scanner s’ouvre. Le X mène à la carte et aux transactions récentes. « Compte » > « Se déconnecter » ramène à la
   connexion et révoque son jeton. Avec `NODE_ENV=production` dans `apps/api/.env`,
   `curl -i http://127.0.0.1:3000/v1/test/drivers` répond 404.
 - **Place hors service** : `npm run seed:spot-state --workspace @palier/api -- --lot "Parking Démo" --spot A-1 --state OUT_OF_SERVICE`,
@@ -226,6 +242,26 @@ grep -r -e "Connexion de test" -e "Test sign-in" -e "/v1/test/" <dossier-hors-du
 `npx expo export:embed` produit un bundle de développement par défaut : lui passer
 `--dev false`. Dans la barrière, `testSignInReleaseGraph.test.ts` vérifie que le graphe
 du bundle de production ne contient pas la connexion de test.
+
+### Build iOS et TestFlight (EAS)
+
+Le projet Expo appartient au compte `paliers-team`; la config est dans `apps/mobile/eas.json`.
+
+```
+cd apps/mobile
+npx eas-cli build -p ios --profile production   # compile et signe l'app sur les serveurs d'Expo (15 à 25 min)
+npx eas-cli submit -p ios --latest              # envoie le dernier build à App Store Connect, puis TestFlight
+```
+
+`apps/mobile/.env` n'est pas envoyé à EAS : `EXPO_PUBLIC_API_URL` et
+`EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` se règlent dans l'environnement « production » du
+projet sur expo.dev (`npx eas-cli env:create`). Sans eux, le build vise `localhost` et ne
+peut ni se connecter ni enregistrer de carte : c'est le cas tant que l'API n'a pas
+d'adresse HTTPS publique.
+
+Le numéro de build augmente tout seul. À la question sur le chiffrement, répondre `Y`
+(seul le HTTPS d'iOS est utilisé); dans TestFlight, « Aucun des algorithmes mentionnés ».
+Un refus d'Apple arrive par courriel (codes `ITMS-…`).
 
 ## Documents
 
