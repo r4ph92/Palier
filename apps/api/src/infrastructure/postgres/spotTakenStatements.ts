@@ -43,11 +43,17 @@ function reportingSessionOf(row: ReportingSessionRow): ReportingSession {
   };
 }
 
+export interface ReportHistory {
+  readonly acceptedReportCount: number;
+  readonly reportedSpotIds: ReadonlySet<string>;
+}
+
 // One row per accepted report of the session; read under the session lock, so a concurrent report cannot slip past the cap.
-export async function countReportedSpots(tx: Executor, sessionId: string): Promise<number> {
-  const [row] = await tx.execute<{ reported: number }>(sql`
-    select count(*)::int as reported from parking_session_reported_spot where session_id = ${sessionId}`);
-  return row?.reported ?? 0;
+export async function readReportHistory(tx: Executor, sessionId: string): Promise<ReportHistory> {
+  const [row] = await tx.execute<{ reported: number; spot_ids?: string[] | null }>(sql`
+    select count(*)::int as reported, coalesce(array_agg(spot_id), '{}') as spot_ids
+    from parking_session_reported_spot where session_id = ${sessionId}`);
+  return { acceptedReportCount: row?.reported ?? 0, reportedSpotIds: new Set(row?.spot_ids ?? []) };
 }
 
 export interface ReportedSpot {

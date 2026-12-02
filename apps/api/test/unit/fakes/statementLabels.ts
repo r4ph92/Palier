@@ -1,5 +1,6 @@
 import { DASHBOARD_STATEMENT_PATTERNS, type DashboardStatementLabel } from './dashboardStatementLabels.ts';
 import { IDENTITY_STATEMENT_PATTERNS, type IdentityStatementLabel } from './identityStatementLabels.ts';
+import { SPOT_TAKEN_STATEMENT_PATTERNS, type SpotTakenStatementLabel } from './spotTakenStatementLabels.ts';
 
 // Names each statement the repositories run by the text it matches, so a test scripts and inspects statements by label.
 export type StatementLabel =
@@ -39,10 +40,6 @@ export type StatementLabel =
   | 'cancel-session'
   | 'restore-spot-hold'
   | 'lock-answering-session'
-  | 'lock-reporting-session'
-  | 'count-reported-spots'
-  | 'record-reported-spot'
-  | 'reassign-spot'
   | 'lock-answered-spot'
   | 'occupy-answered-spot'
   | 'confirm-parked-spot'
@@ -99,7 +96,7 @@ export type StatementLabel =
   | 'log-entry-without-loop'
   | 'backdate-entry'
   | 'append-session-event'
-  | (DashboardStatementLabel | IdentityStatementLabel)
+  | (DashboardStatementLabel | IdentityStatementLabel | SpotTakenStatementLabel)
   | 'unknown';
 
 // Checked in order: the claim also tests state = 'AVAILABLE', so it must match before the free-spot read.
@@ -167,10 +164,7 @@ const STATEMENT_PATTERNS: readonly (readonly [StatementLabel, RegExp])[] = [
   ['restore-spot-hold', /update spot_hold set status = 'ACTIVE'/],
   ['read-session-lot', /select lot_id from parking_session/],
   ['lock-answering-session', /left join spot on spot\.id = ps\.confirmed_spot_id[\s\S]*for update of ps/],
-  ['lock-reporting-session', /assigned\.number as assigned_spot_number[\s\S]*for update of ps/],
-  ['count-reported-spots', /select count\(\*\)::int as reported from parking_session_reported_spot/],
-  ['record-reported-spot', /insert into parking_session_reported_spot/],
-  ['reassign-spot', /update parking_session set assigned_spot_id/],
+  ...SPOT_TAKEN_STATEMENT_PATTERNS,
   ['lock-answered-spot', /for update of spot/],
   ['occupy-answered-spot', /set state = 'OCCUPIED', needs_check = false/],
   ['confirm-parked-spot', /set state = 'PARKED_CONFIRMED'/],

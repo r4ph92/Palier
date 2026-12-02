@@ -41,7 +41,7 @@ function reportOn(session = lockedSession(), freeSpots: readonly Record<string, 
   return new ScriptedSql()
     .answer('read-session-lot', [{ lot_id: LOT_ID }])
     .answer('lock-reporting-session', [session])
-    .answer('count-reported-spots', [{ reported: reportedCount }])
+    .answer('read-report-history', [{ reported: reportedCount }])
     .answer('flag-assigned-spot', [{ id: SPOT_A1_ID }])
     .answer('read-free-spots', freeSpots)
     .answer('claim-spot', [A2_CLAIMED])
@@ -66,7 +66,7 @@ describe('PostgresSpotTakenReportRepository (story #23)', () => {
       'limit-lock-wait',
       'lock-lot',
       'lock-reporting-session',
-      'count-reported-spots',
+      'read-report-history',
       'flag-assigned-spot',
       'record-reported-spot',
       'read-free-spots',
@@ -117,7 +117,7 @@ describe('PostgresSpotTakenReportRepository (story #23)', () => {
 
     await expect(reportWith(sql)).resolves.toEqual({ outcome: 'none-free' });
 
-    expect(sql.labels().slice(3)).toEqual(['lock-reporting-session', 'count-reported-spots', 'flag-assigned-spot', 'record-reported-spot', 'read-free-spots', 'ask-where-parked']);
+    expect(sql.labels().slice(3)).toEqual(['lock-reporting-session', 'read-report-history', 'flag-assigned-spot', 'record-reported-spot', 'read-free-spots', 'ask-where-parked']);
     const ask = sql.statement('ask-where-parked');
     expect(ask?.text).toMatch(/set state = 'PARKED_UNCONFIRMED', parked_aisle_id = \$\d+, parked_at = now\(\), parked_asked_at = now\(\)\s+where id = \$\d+ and state = 'ENTRY_CONFIRMED'/);
     expect(ask?.params).toEqual([AISLE_A_ID, SESSION_ID]);
@@ -127,7 +127,7 @@ describe('PostgresSpotTakenReportRepository (story #23)', () => {
     const lostEverySpot = new ScriptedSql()
       .answer('read-session-lot', [{ lot_id: LOT_ID }])
       .answer('lock-reporting-session', [lockedSession()])
-      .answer('count-reported-spots', [{ reported: 0 }])
+      .answer('read-report-history', [{ reported: 0 }])
       .answer('flag-assigned-spot', [{ id: SPOT_A1_ID }])
       .answer('read-free-spots', [A2_FREE])
       .answer('ask-where-parked', [{ id: SESSION_ID }]);
@@ -169,7 +169,7 @@ describe('PostgresSpotTakenReportRepository (story #23)', () => {
 
     await reportWith(sql);
 
-    const count = sql.statement('count-reported-spots');
+    const count = sql.statement('read-report-history');
     expect(count?.text).toMatch(/from parking_session_reported_spot where session_id = \$\d+$/);
     expect(count?.params).toEqual([SESSION_ID]);
   });
@@ -205,7 +205,7 @@ describe('PostgresSpotTakenReportRepository (story #23)', () => {
     const sql = new ScriptedSql()
       .answer('read-session-lot', [{ lot_id: LOT_ID }])
       .answer('lock-reporting-session', [lockedSession()])
-      .answer('count-reported-spots', [{ reported: 0 }])
+      .answer('read-report-history', [{ reported: 0 }])
       .answer('flag-assigned-spot', [{ id: SPOT_A1_ID }])
       .answer('read-free-spots', [A2_FREE])
       .answer('claim-spot', [A2_CLAIMED]);
