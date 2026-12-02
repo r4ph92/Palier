@@ -16,18 +16,21 @@ const LOG_LINE_HEIGHT = typography.countLabel.lineHeight;
 
 interface SimulatedSignalsPanelProps {
   readonly journal: SignalJournal;
+  // Screens that use the real device rather than simulated signals, like the beacon diagnostic of #14.
+  readonly tools?: readonly PanelAction[];
   readonly signals: readonly PanelAction[];
   readonly commands: readonly PanelAction[];
   readonly onBack: () => void;
 }
 
-export function SimulatedSignalsPanel({ journal, signals, commands, onBack }: SimulatedSignalsPanelProps) {
+export function SimulatedSignalsPanel({ journal, tools = [], signals, commands, onBack }: SimulatedSignalsPanelProps) {
   const colors = useColors();
   return (
     <SafeAreaView testID="SimulatedSignalsPanel" edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.canvas }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <ScreenHeader eyebrow="Développeur" title="Signaux simulés" action={<TextButton label="Retour" onPress={onBack} />} />
         <NewestEntry journal={journal} />
+        {tools.length === 0 ? null : <ActionGroup title="Appareil réel" actions={tools} />}
         <ActionGroup title="Signaux" actions={signals} />
         <ActionGroup title="Commandes" actions={commands} />
         <EventLog journal={journal} />
