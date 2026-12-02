@@ -52,7 +52,7 @@ npx expo run:ios --device
 | iPhone | iPhone 14 |
 | iOS | 27.2.1 |
 | Balises | DX-SMART DX-CP27MINI, trame iBeacon |
-| Réglages des balises | intervalle : _à remplir_ ; puissance : _à remplir_ ; autres trames : _à remplir_ |
+| Réglages des balises | trame iBeacon seule (UID, URL et TLM désactivées), sans déclencheur ; intervalle 300 ms ; puissance 2,5 dBm ; RSSI à 1 m -57 dBm. Avec les trames Eddystone actives et un déclencheur « Device Move », la trame iBeacon n'arrivait qu'environ toutes les 5 s. |
 | Lieu | _à remplir_ (critère « real garage » de #14 à réécrire selon le lieu, commentaire OQ3 sur #13) |
 | Distance minor 1 – minor 2 | _à remplir_ |
 | Hauteur et fixation des balises | _à remplir_ |
