@@ -69,7 +69,7 @@ describe('PostgresParkedAnswerRepository (story #21)', () => {
     expect(lookup?.text).toMatch(/where spot\.lot_id = \$\d+ and spot\.retired_at is null and upper\(regexp_replace\("spot"\."number", '\[\[:space:\]–—-\]', '', 'g'\)\) = \$\d+/);
     expect(lookup?.text).toMatch(/order by spot\.number\s+for update of spot/);
     expect(lookup?.text).not.toMatch(/limit/);
-    expect(lookup?.params).toEqual([LOT_ID, 'B3']);
+    expect(lookup?.params).toEqual([SESSION_ID, LOT_ID, 'B3']);
   });
 
   it('places no car for « b12 » between B12 and B1-2, both free, and writes nothing', async () => {

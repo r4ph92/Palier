@@ -270,3 +270,10 @@ curl -X DELETE localhost:3000/v1/test/clock
 - Configuration (`apps/api/.env.example`) : `APPLE_BUNDLE_ID`, `GOOGLE_IOS_CLIENT_ID`, lus par `readIdentityAudiences`. Un fournisseur absent répond 503.
 - App : `src/auth/ProviderSignIn.ts` (port), `nativeProviderSignIn.ts` (feuilles d'Apple et de Google, `null` quand la personne ferme la feuille), `continueWithProvider.ts`, `googleClient.ts`. Écrans : boutons dans `SignInScreen`, `NameScreen` après l'avis quand le prénom est vide. Tests : `ProviderSignIn.test.tsx` avec `FakeProviderSignIn`.
 - Pour essayer : build de développement installé (README), `APPLE_BUNDLE_ID` et `GOOGLE_IOS_CLIENT_ID` dans `apps/api/.env`, puis « Continuer avec Apple ».
+
+## Places tenues par une autre session dans la question (#130)
+
+- Une place qu'une autre session active tient (place attribuée ou place confirmée) n'est ni proposée dans `question.freeSpotNumbers` ni acceptée en réponse, même si un opérateur l'a remise à `AVAILABLE`. `sessionHoldsSpot(alias, exceptSessionId)` (`infrastructure/postgres/sessionHoldsSpot.ts`) écarte la session qui demande : la place qu'elle tient elle-même reste offerte et acceptée.
+- Lecture : `readParkedQuestion` reçoit l'identifiant de la session. Réponse : `lockAnsweredSpot` lit `held_by_other_session` ; `answeredSpotRefusal` refuse en `spot-taken` après l'état de la place et avant l'exemption de la place propre et l'adéquation (ordre de #125 conservé).
+- Le texte d'erreur `SPOT_TAKEN` ne change pas : même clé pour toute place prise.
+- Pour essayer : `npm run seed:spot-state --workspace @palier/api -- --lot "Parking Démo" --spot A-1 --state AVAILABLE --force-active-session` sur une place tenue par une session active, puis `GET /v1/me/session` et `POST /v1/entries/:sessionId/spot` pour un autre conducteur.
