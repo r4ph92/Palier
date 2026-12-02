@@ -277,3 +277,7 @@ curl -X DELETE localhost:3000/v1/test/clock
 - Lecture : `readParkedQuestion` reçoit l'identifiant de la session. Réponse : `lockAnsweredSpot` lit `held_by_other_session` ; `answeredSpotRefusal` refuse en `spot-taken` après l'état de la place et avant l'exemption de la place propre et l'adéquation (ordre de #125 conservé).
 - Le texte d'erreur `SPOT_TAKEN` ne change pas : même clé pour toute place prise.
 - Pour essayer : `npm run seed:spot-state --workspace @palier/api -- --lot "Parking Démo" --spot A-1 --state AVAILABLE --force-active-session` sur une place tenue par une session active, puis `GET /v1/me/session` et `POST /v1/entries/:sessionId/spot` pour un autre conducteur.
+
+## Limites de débit du tableau de bord (#154)
+
+- Enregistrement du tarif (`PUT /v1/dashboard/lots/:id/pricing`) : 30 par membre en 10 minutes, par processus serveur (429 `TOO_MANY_PRICING_CHANGES`, `Retry-After: 600`), compté avant tout accès à la base pour protéger le pool de 5 connexions. Même limiteur que la création de stationnement (`SetupLimiter`). Une requête rejetée par le schéma ne compte pas ; un refus du domaine compte, car il a déjà pris la base.

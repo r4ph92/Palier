@@ -157,6 +157,7 @@ export const fr = {
     PRICING_HOLD_QUOTA_INVALID: 'Entrez un nombre entier de places garanties, de 0 à %{quotaMaximum}.',
     BEACON_MAJORS_EXHAUSTED: 'La création de stationnements est momentanément indisponible. Réessayez plus tard.',
     TOO_MANY_LOTS: 'Trop de stationnements créés en peu de temps. Réessayez dans une heure.',
+    TOO_MANY_PRICING_CHANGES: 'Trop de modifications de tarif en peu de temps. Réessayez dans quelques minutes.',
     LOT_BUSY: 'Le stationnement est occupé par une autre opération. Réessayez dans quelques secondes.',
     LEVEL_CODE_INVALID: 'Le code du niveau doit compter de 1 à %{levelCodeMaximum} caractères, sans caractère invisible.',
     LEVEL_CODE_TAKEN: 'Ce stationnement a déjà un niveau avec ce code.',

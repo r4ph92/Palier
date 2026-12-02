@@ -16,6 +16,9 @@ const CREATED = 201;
 // Each lot takes a beacon major for good from one platform-wide sequence of 65 535, so one member may create ten lots an hour.
 const LOT_CREATION_LIMIT = 10;
 const LOT_CREATION_WINDOW_SECONDS = 60 * 60;
+// Each save takes a lot lock on a 5-connection pool, so one member's burst must not starve everyone else's reads.
+const PRICING_SAVE_LIMIT = 30;
+const PRICING_SAVE_WINDOW_SECONDS = 10 * 60;
 
 interface LotRoute {
   readonly Params: { readonly id: string };
@@ -41,7 +44,7 @@ export function registerDashboardLotRoutes(scope: FastifyInstance, { access, ope
   const context: LotRoutesContext = { scope, sources: { operators, lots }, onRequest: requireDashboardUser(access.sessions) };
   registerCreateLotRoute(context, createSetupLimiter(LOT_CREATION_LIMIT, LOT_CREATION_WINDOW_SECONDS * 1000));
   registerLotDetailsRoute(context);
-  registerLotPricingRoute(context);
+  registerLotPricingRoute(context, createSetupLimiter(PRICING_SAVE_LIMIT, PRICING_SAVE_WINDOW_SECONDS * 1000));
 }
 
 function registerCreateLotRoute({ scope, sources, onRequest }: LotRoutesContext, limiter: SetupLimiter): void {
@@ -78,14 +81,20 @@ function registerLotDetailsRoute({ scope, sources, onRequest }: LotRoutesContext
 }
 
 // A malformed id answers 404 like the read; a malformed body is the caller's mistake and answers 400.
-function registerLotPricingRoute({ scope, sources, onRequest }: LotRoutesContext): void {
+// Malformed requests never reach the database, so they are refused before the count and do not use the allowance.
+function registerLotPricingRoute({ scope, sources, onRequest }: LotRoutesContext, limiter: SetupLimiter): void {
   const schema = { params: lotIdParametersSchema, body: lotPricingBodySchema, response: { 200: dashboardLotDetailsSchema } };
-  scope.put<PricingRoute>('/v1/dashboard/lots/:id/pricing', { onRequest, attachValidation: true, schema }, (request): Promise<DashboardLotDetails> => {
+  scope.put<PricingRoute>('/v1/dashboard/lots/:id/pricing', { onRequest, attachValidation: true, schema }, (request, reply): Promise<DashboardLotDetails> => {
     refuseMalformedLotId(request);
     if (request.validationError !== undefined) {
       throw request.validationError;
     }
-    const change = { userId: signedInDashboardUser(request).id, lotId: request.params.id, pricing: request.body };
+    const userId = signedInDashboardUser(request).id;
+    if (!limiter.allow(userId)) {
+      reply.header('Retry-After', PRICING_SAVE_WINDOW_SECONDS);
+      throw new DashboardHttpRefusal('TOO_MANY_PRICING_CHANGES');
+    }
+    const change = { userId, lotId: request.params.id, pricing: request.body };
     return setLotPricingOfMember(sources, change);
   });
 }

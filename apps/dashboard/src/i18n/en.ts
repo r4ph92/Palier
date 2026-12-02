@@ -158,6 +158,7 @@ export const en: Dictionary = {
     PRICING_HOLD_QUOTA_INVALID: 'Enter a whole number of guaranteed spots, from 0 to %{quotaMaximum}.',
     BEACON_MAJORS_EXHAUSTED: 'Lot creation is temporarily unavailable. Try again later.',
     TOO_MANY_LOTS: 'Too many lots created in a short time. Try again in an hour.',
+    TOO_MANY_PRICING_CHANGES: 'Too many pricing changes in a short time. Try again in a few minutes.',
     LOT_BUSY: 'The parking lot is busy with another operation. Try again in a few seconds.',
     LEVEL_CODE_INVALID: 'The level code must be 1 to %{levelCodeMaximum} characters, with no invisible characters.',
     LEVEL_CODE_TAKEN: 'This parking lot already has a level with this code.',
