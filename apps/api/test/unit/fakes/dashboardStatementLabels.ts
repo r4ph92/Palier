@@ -22,7 +22,10 @@ export type DashboardStatementLabel =
   | 'confirm-presence'
   | 'close-at-last-proof'
   | 'flag-closed-spot-to-check'
-  | 'read-exit-counts';
+  | 'read-exit-counts'
+  | 'lock-lot-pricing'
+  | 'insert-pricing-change'
+  | 'read-pricing-changes';
 
 export const DASHBOARD_STATEMENT_PATTERNS: readonly (readonly [DashboardStatementLabel, RegExp])[] = [
   ['read-publication-facts', /as in_service_spot_count/],
@@ -48,4 +51,7 @@ export const DASHBOARD_STATEMENT_PATTERNS: readonly (readonly [DashboardStatemen
   ['close-at-last-proof', /set state = 'CLOSED_BY_STAFF'/],
   ['flag-closed-spot-to-check', /'STALE_SESSION'\)/],
   ['read-exit-counts', /as exit_count/],
+  ['lock-lot-pricing', /daily_cap_cents, hold_quota from parking_lot where id = \$1 and operator_id = \$2 for no key update/],
+  ['insert-pricing-change', /insert into lot_pricing_change/],
+  ['read-pricing-changes', /left join lot_pricing_change/],
 ];

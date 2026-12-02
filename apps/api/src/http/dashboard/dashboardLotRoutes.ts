@@ -1,12 +1,12 @@
 import type { DashboardLotDetails } from '@palier/shared-types';
 import type { LotDraft } from '@palier/shared-types/lotDraft';
-import type { LotPricingRequest } from '@palier/shared-types/lotPricing';
+import type { LotPricingChange, LotPricingRequest } from '@palier/shared-types/lotPricing';
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import { DashboardRefusedError } from '../../domain/dashboard/DashboardRefusedError.ts';
-import { createLotOfMember, findLotDetailsOfMember, setLotPricingOfMember, type LotSetupSources } from '../../domain/dashboard/lotSetup.ts';
+import { createLotOfMember, findLotDetailsOfMember, findPricingHistoryOfMember, setLotPricingOfMember, type LotSetupSources } from '../../domain/dashboard/lotSetup.ts';
 import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
 import { lotIdParametersSchema } from '../schemas/dashboardSchemas.ts';
-import { dashboardLotDetailsSchema, lotDraftBodySchema, lotPricingBodySchema } from '../schemas/lotSetupSchemas.ts';
+import { dashboardLotDetailsSchema, lotDraftBodySchema, lotPricingBodySchema, lotPricingHistorySchema } from '../schemas/lotSetupSchemas.ts';
 import { DashboardHttpRefusal } from './DashboardHttpRefusal.ts';
 import type { DashboardRouteDependencies } from './DashboardRouteDependencies.ts';
 import { refuseMalformedLotId } from './refuseMalformedLotId.ts';
@@ -45,6 +45,7 @@ export function registerDashboardLotRoutes(scope: FastifyInstance, { access, ope
   registerCreateLotRoute(context, createSetupLimiter(LOT_CREATION_LIMIT, LOT_CREATION_WINDOW_SECONDS * 1000));
   registerLotDetailsRoute(context);
   registerLotPricingRoute(context, createSetupLimiter(PRICING_SAVE_LIMIT, PRICING_SAVE_WINDOW_SECONDS * 1000));
+  registerLotPricingHistoryRoute(context);
 }
 
 function registerCreateLotRoute({ scope, sources, onRequest }: LotRoutesContext, limiter: SetupLimiter): void {
@@ -89,12 +90,21 @@ function registerLotPricingRoute({ scope, sources, onRequest }: LotRoutesContext
     if (request.validationError !== undefined) {
       throw request.validationError;
     }
-    const userId = signedInDashboardUser(request).id;
-    if (!limiter.allow(userId)) {
+    const member = signedInDashboardUser(request);
+    if (!limiter.allow(member.id)) {
       reply.header('Retry-After', PRICING_SAVE_WINDOW_SECONDS);
       throw new DashboardHttpRefusal('TOO_MANY_PRICING_CHANGES');
     }
-    const change = { userId, lotId: request.params.id, pricing: request.body };
+    const change = { member, lotId: request.params.id, pricing: request.body };
     return setLotPricingOfMember(sources, change);
+  });
+}
+
+function registerLotPricingHistoryRoute({ scope, sources, onRequest }: LotRoutesContext): void {
+  const schema = { params: lotIdParametersSchema, response: { 200: lotPricingHistorySchema } };
+  const url = '/v1/dashboard/lots/:id/pricing-history';
+  scope.get<LotRoute>(url, { onRequest, attachValidation: true, schema }, (request): Promise<readonly LotPricingChange[]> => {
+    refuseMalformedLotId(request);
+    return findPricingHistoryOfMember(sources, signedInDashboardUser(request).id, request.params.id);
   });
 }

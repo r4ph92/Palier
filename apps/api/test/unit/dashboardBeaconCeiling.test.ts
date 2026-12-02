@@ -35,6 +35,7 @@ describe('lot creation at the beacon major ceiling', () => {
       createLot: (operatorId, draft) => (ceiling.lifted ? open : spent).createLot(operatorId, draft),
       updateLotPricing: (...parameters) => open.updateLotPricing(...parameters),
       findLotDetailsOfOperator: (...parameters) => open.findLotDetailsOfOperator(...parameters),
+      listPricingChangesOfOperator: (...parameters) => open.listPricingChangesOfOperator(...parameters),
     };
     ({ server } = startDashboardServer(undefined, { lotSetupRepository }));
     return ceiling;
