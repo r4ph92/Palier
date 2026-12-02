@@ -104,31 +104,31 @@ describe('walkResult', () => {
   it('passes a switch from aisle 1 to aisle 2 three seconds after the midline', () => {
     const readings = readingsEverySecond((at) => (at < MIDLINE + 3000 ? 1 : 2));
 
-    expect(walkResult(readings, WALK)).toEqual({ fromMinor: 1, toMinor: 2, switchDelayMs: 3000, switchedBack: false, passed: true });
+    expect(walkResult(readings, WALK, 2)).toEqual({ fromMinor: 1, toMinor: 2, switchDelayMs: 3000, switchedBack: false, passed: true });
   });
 
   it('passes a switch exactly 5 seconds after the midline', () => {
     const readings = readingsEverySecond((at) => (at < MIDLINE + 5000 ? 1 : 2));
 
-    expect(walkResult(readings, WALK).passed).toBe(true);
+    expect(walkResult(readings, WALK, 2).passed).toBe(true);
   });
 
   it('fails a switch 6 seconds after the midline', () => {
     const readings = readingsEverySecond((at) => (at < MIDLINE + 6000 ? 1 : 2));
 
-    expect(walkResult(readings, WALK)).toMatchObject({ switchDelayMs: 6000, passed: false });
+    expect(walkResult(readings, WALK, 2)).toMatchObject({ switchDelayMs: 6000, passed: false });
   });
 
   it('fails a walk that switches back to aisle 1 while standing in aisle 2', () => {
     const readings = readingsEverySecond((at) => (at < MIDLINE + 2000 || at === MIDLINE + 12_000 ? 1 : 2));
 
-    expect(walkResult(readings, WALK)).toMatchObject({ switchDelayMs: 2000, switchedBack: true, passed: false });
+    expect(walkResult(readings, WALK, 2)).toMatchObject({ switchDelayMs: 2000, switchedBack: true, passed: false });
   });
 
   it('ignores the walk back to aisle 1 after "Fin du passage"', () => {
     const readings = readingsEverySecond((at) => (at < MIDLINE + 2000 || at > WALK.endedAt ? 1 : 2));
 
-    expect(walkResult(readings, WALK).passed).toBe(true);
+    expect(walkResult(readings, WALK, 2).passed).toBe(true);
   });
 
   it('does not read a callback with no usable beacon as a switch back', () => {
@@ -139,19 +139,47 @@ describe('walkResult', () => {
       return at === MIDLINE + 8000 ? null : 2;
     });
 
-    expect(walkResult(readings, WALK).passed).toBe(true);
+    expect(walkResult(readings, WALK, 2).passed).toBe(true);
+  });
+
+  it('does not count the exit lane as the switch to aisle 2', () => {
+    const readings = readingsEverySecond((at) => {
+      if (at < MIDLINE + 2000) {
+        return 1;
+      }
+      return at < MIDLINE + 7000 ? 0 : 2;
+    });
+
+    expect(walkResult(readings, WALK, 2)).toMatchObject({ switchDelayMs: 7000, passed: false });
+  });
+
+  it('counts the exit lane seen while standing in aisle 2 as switching back', () => {
+    const readings = readingsEverySecond((at) => {
+      if (at < MIDLINE + 2000) {
+        return 1;
+      }
+      return at === MIDLINE + 10_000 ? 0 : 2;
+    });
+
+    expect(walkResult(readings, WALK, 2)).toMatchObject({ switchedBack: true, passed: false });
+  });
+
+  it('fails a walk that already starts in aisle 2', () => {
+    const readings = readingsEverySecond(() => 2);
+
+    expect(walkResult(readings, WALK, 2)).toMatchObject({ fromMinor: 2, switchDelayMs: null, passed: false });
   });
 
   it('fails a walk where the aisle never changes', () => {
     const readings = readingsEverySecond(() => 1);
 
-    expect(walkResult(readings, WALK)).toEqual({ fromMinor: 1, toMinor: null, switchDelayMs: null, switchedBack: false, passed: false });
+    expect(walkResult(readings, WALK, 2)).toEqual({ fromMinor: 1, toMinor: null, switchDelayMs: null, switchedBack: false, passed: false });
   });
 
   it('fails a walk with no aisle known before the midline', () => {
     const readings = readingsEverySecond((at) => (at < MIDLINE ? null : 2));
 
-    expect(walkResult(readings, WALK)).toMatchObject({ fromMinor: null, passed: false });
+    expect(walkResult(readings, WALK, 2)).toMatchObject({ fromMinor: null, passed: false });
   });
 });
 
@@ -171,7 +199,7 @@ describe('walksVerdict', () => {
   it('passes 9 good walks out of 10', () => {
     const delays = [2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 7000];
 
-    const verdict = walksVerdict(readingsFor(delays), walks(10));
+    const verdict = walksVerdict(readingsFor(delays), walks(10), 2);
 
     expect(verdict.passedCount).toBe(9);
     expect(verdict.passed).toBe(true);
@@ -180,12 +208,12 @@ describe('walksVerdict', () => {
   it('fails 8 good walks out of 10', () => {
     const delays = [2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 7000, 7000];
 
-    expect(walksVerdict(readingsFor(delays), walks(10)).passed).toBe(false);
+    expect(walksVerdict(readingsFor(delays), walks(10), 2).passed).toBe(false);
   });
 
   it('fails fewer than 10 walks, even if all pass', () => {
     const delays = Array.from({ length: 9 }, () => 1000);
 
-    expect(walksVerdict(readingsFor(delays), walks(9))).toMatchObject({ passedCount: 9, passed: false });
+    expect(walksVerdict(readingsFor(delays), walks(9), 2)).toMatchObject({ passedCount: 9, passed: false });
   });
 });

@@ -30,27 +30,29 @@ export interface WalksVerdict {
   readonly passed: boolean;
 }
 
-export function walkResult(readings: readonly AisleReading[], walk: Walk): WalkResult {
+// Only a switch to the target aisle counts: a nearer exit-lane beacon on the way is not aisle 2.
+// Once there, any other aisle seen before "Fin du passage" counts as switching back.
+export function walkResult(readings: readonly AisleReading[], walk: Walk, targetMinor: number): WalkResult {
   const fromMinor = lastMinorBefore(readings, walk.midlineAt);
   const during = readings.filter((reading) => reading.at >= walk.midlineAt && reading.at <= walk.endedAt);
-  const switchIndex = fromMinor === null ? -1 : during.findIndex((reading) => reading.minor !== null && reading.minor !== fromMinor);
+  const switchIndex = fromMinor === null || fromMinor === targetMinor ? -1 : during.findIndex((reading) => reading.minor === targetMinor);
   const switchReading = during[switchIndex];
   if (switchReading === undefined) {
     return { fromMinor, toMinor: null, switchDelayMs: null, switchedBack: false, passed: false };
   }
   const switchDelayMs = switchReading.at - walk.midlineAt;
-  const switchedBack = during.slice(switchIndex + 1).some((reading) => reading.minor === fromMinor);
+  const switchedBack = during.slice(switchIndex + 1).some((reading) => reading.minor !== null && reading.minor !== targetMinor);
   return {
     fromMinor,
-    toMinor: switchReading.minor,
+    toMinor: targetMinor,
     switchDelayMs,
     switchedBack,
     passed: switchDelayMs <= WALK_MAX_SWITCH_DELAY_MS && !switchedBack,
   };
 }
 
-export function walksVerdict(readings: readonly AisleReading[], walks: readonly Walk[]): WalksVerdict {
-  const results = walks.map((walk) => walkResult(readings, walk));
+export function walksVerdict(readings: readonly AisleReading[], walks: readonly Walk[], targetMinor: number): WalksVerdict {
+  const results = walks.map((walk) => walkResult(readings, walk, targetMinor));
   const passedCount = results.filter((result) => result.passed).length;
   return {
     walks: results,
