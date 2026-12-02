@@ -29,6 +29,7 @@ const STATUS_BY_REASON: Record<DashboardErrorCode, number> = {
   PRICING_HOLD_QUOTA_INVALID: 400,
   TOO_MANY_LOTS: 429,
   TOO_MANY_PRICING_CHANGES: 429,
+  BEACON_MAJORS_EXHAUSTED: 503,
   LOT_BUSY: 503,
   LEVEL_CODE_INVALID: 400,
   LEVEL_CODE_TAKEN: 409,
@@ -74,6 +75,9 @@ export function handleDashboardError(error: FastifyError, request: FastifyReques
   const statusCode = STATUS_BY_REASON[error.reason];
   if (error.reason === 'LOT_BUSY') {
     reply.header('Retry-After', LOT_LOCK_WAIT_SECONDS);
+  }
+  if (error.reason === 'BEACON_MAJORS_EXHAUSTED') {
+    request.log.error({ reason: error.reason }, 'Lot creation refused: no beacon major left');
   }
   return reply.status(statusCode).send({ statusCode, error: error.reason, message: error.message, ...valuesOf(error) });
 }

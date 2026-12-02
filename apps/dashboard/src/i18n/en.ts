@@ -156,6 +156,7 @@ export const en: Dictionary = {
     PRICING_DAILY_CAP_INVALID: 'Enter a cap from %{capMinimum} to %{amountMaximum}.',
     PRICING_DAILY_CAP_BELOW_INCREMENT: 'The daily cap must be at least the price of one increment.',
     PRICING_HOLD_QUOTA_INVALID: 'Enter a whole number of guaranteed spots, from 0 to %{quotaMaximum}.',
+    BEACON_MAJORS_EXHAUSTED: 'Lot creation is temporarily unavailable. Try again later.',
     TOO_MANY_LOTS: 'Too many lots created in a short time. Try again in an hour.',
     TOO_MANY_PRICING_CHANGES: 'Too many pricing changes in a short time. Try again in a few minutes.',
     LOT_BUSY: 'The parking lot is busy with another operation. Try again in a few seconds.',

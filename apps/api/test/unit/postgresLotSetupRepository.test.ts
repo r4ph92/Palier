@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parsePricingPolicy } from '../../src/domain/pricing/PricingPolicy.ts';
 import { PostgresLotSetupRepository } from '../../src/infrastructure/postgres/PostgresLotSetupRepository.ts';
+import { DashboardRefusedError } from '../../src/domain/dashboard/DashboardRefusedError.ts';
 import { ScriptedSql } from './fakes/scriptedSql.ts';
 
 const ROY_OPERATOR = 'operator-roy';
@@ -76,5 +77,13 @@ describe('the Postgres lot setup repository', () => {
     const found = await repositoryOn(scripted).findLotDetailsOfOperator(ROY_OPERATOR, LOT);
 
     expect(found).toMatchObject({ latitude: null, longitude: null, beaconMajor: null, pricing: royPricing });
+  });
+
+  it('refuses with the named refusal when the beacon major sequence is spent, and rethrows any other failure', async () => {
+    const spent = new ScriptedSql().fail('insert-lot', { code: '2200H' });
+    const other = new ScriptedSql().fail('insert-lot', { code: '23502' });
+
+    await expect(repositoryOn(spent).createLot(ROY_OPERATOR, garageRoyNord)).rejects.toMatchObject({ reason: 'BEACON_MAJORS_EXHAUSTED' });
+    await expect(repositoryOn(other).createLot(ROY_OPERATOR, garageRoyNord)).rejects.not.toBeInstanceOf(DashboardRefusedError);
   });
 });
