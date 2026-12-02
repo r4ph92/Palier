@@ -7,3 +7,4 @@ export * from './operatorMemberSchema.ts';
 export * from './spotHoldSchema.ts';
 export * from './exitBeaconSchema.ts';
 export * from './eventLogSchema.ts';
+export * from './lotPricingChangeSchema.ts';
