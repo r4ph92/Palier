@@ -23,6 +23,7 @@ import type {
   LevelDraft,
   LevelOrderRequest,
   LotDraft,
+  LotPricingChange,
   LotPricingRequest,
   LotPublication,
   SpotAttributes,
@@ -147,6 +148,7 @@ export const dashboardClient = {
   lot: (lotId: string) => dashboardRequest<DashboardLotDetails>(`/lots/${encodeURIComponent(lotId)}`),
   lotOccupancy: (lotId: string) => dashboardRequest<DashboardLotOccupancy>(`/lots/${encodeURIComponent(lotId)}/occupancy`),
   createLot: (draft: LotDraft) => dashboardRequest<DashboardLotDetails>('/lots', { method: 'POST', body: draft }),
+  pricingHistory: (lotId: string) => dashboardRequest<LotPricingChange[]>(`${lotPathOf(lotId)}/pricing-history`),
   setLotPricing: (lotId: string, pricing: LotPricingRequest) =>
     dashboardRequest<DashboardLotDetails>(`/lots/${encodeURIComponent(lotId)}/pricing`, { method: 'PUT', body: pricing }),
   lotMap: (lotId: string) => dashboardRequest<DashboardLotMap>(`${lotPathOf(lotId)}/map`),

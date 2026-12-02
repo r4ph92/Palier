@@ -1,0 +1,17 @@
+/* One pricing change per row: when and who on the first line, then the values before and after, without a rule between them. */
+.pricing-change {
+  padding: var(--space-small) 0;
+}
+
+.pricing-change-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-medium);
+  margin: 0;
+  font-weight: 600;
+}
+
+.pricing-change .fact {
+  padding: var(--space-extra-small) 0;
+  border-bottom: 0;
+}

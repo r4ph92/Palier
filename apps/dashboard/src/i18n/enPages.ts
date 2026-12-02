@@ -3,6 +3,7 @@ import { enEquipment } from './enEquipment.ts';
 import { enGateErrors } from './enGateErrors.ts';
 import { enGates } from './enGates.ts';
 import { enMap } from './enMap.ts';
+import { enPricingHistory } from './enPricingHistory.ts';
 import { enPublication, enPublicationErrors } from './enPublication.ts';
 import { enSessionErrors, enSessions } from './enSessions.ts';
 import { enStaleSessionErrors, enStaleSessions } from './enStaleSessions.ts';
@@ -18,6 +19,7 @@ export const enPageTexts = {
   equipment: enEquipment,
   gates: enGates,
   publication: enPublication,
+  pricingHistory: enPricingHistory,
 };
 
 export const enPageErrors = { ...enSessionErrors, ...enStaleSessionErrors, ...enGateErrors, ...enPublicationErrors };

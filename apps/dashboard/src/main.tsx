@@ -13,6 +13,7 @@ import './theme/spotsToCheck.css';
 import './theme/sessions.css';
 import './theme/gates.css';
 import './theme/publication.css';
+import './theme/pricingHistory.css';
 
 const root = document.getElementById('root');
 if (root === null) {

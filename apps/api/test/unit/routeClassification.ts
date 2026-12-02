@@ -79,6 +79,7 @@ export const DASHBOARD_PROTECTED = [
   'GET /v1/dashboard/lots/:id/equipment',
   'POST /v1/dashboard/lots',
   'PUT /v1/dashboard/lots/:id/pricing',
+  'GET /v1/dashboard/lots/:id/pricing-history',
   'GET /v1/dashboard/lots/:id/map',
   'POST /v1/dashboard/lots/:id/levels',
   'PUT /v1/dashboard/lots/:id/levels/order',

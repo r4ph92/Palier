@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { DashboardLot, DashboardLotDetails } from '@palier/shared-types';
 import type { LotDraft } from '@palier/shared-types/lotDraft';
-import type { LotPricingSettings } from '@palier/shared-types/lotPricing';
-import type { LotSetupRepository } from '../../../src/domain/dashboard/LotSetupRepository.ts';
+import { isSamePricing, type LotPricingChange, type LotPricingSettings } from '@palier/shared-types/lotPricing';
+import type { LotPricingUpdate, LotSetupRepository } from '../../../src/domain/dashboard/LotSetupRepository.ts';
 import { GARAGE_ROY_ID } from '../../../src/seed/fixtures/garageRoy.ts';
 import { LAVOIE_OPERATOR_ID, ROY_OPERATOR_ID } from '../../../src/seed/fixtures/operators.ts';
 import { PARKING_DEMO_ID } from '../../../src/seed/fixtures/parkingDemo.ts';
@@ -13,6 +13,8 @@ export interface OwnedLot extends DashboardLotDetails {
 }
 
 const FIRST_CREATED_MAJOR = 4;
+const FIRST_CHANGE_AT = Date.parse('2026-12-02T14:00:00Z');
+const ONE_MINUTE = 60_000;
 export const seededPricing: LotPricingSettings = { incrementCents: 75, incrementMinutes: 15, dailyCapCents: 2500, holdQuota: 3 };
 
 export const parkingDemoDetails: DashboardLotDetails = {
@@ -75,7 +77,10 @@ export class FakeLotStore {
 
 export class FakeLotSetupRepository implements LotSetupRepository {
   readonly #store: FakeLotStore;
+  // Newest first, as Postgres orders them; each change lands one minute after the one before.
+  readonly #pricingChanges = new Map<string, LotPricingChange[]>();
   #nextMajor = FIRST_CREATED_MAJOR;
+  #changeCount = 0;
 
   constructor(store: FakeLotStore) {
     this.#store = store;
@@ -87,19 +92,33 @@ export class FakeLotSetupRepository implements LotSetupRepository {
     return Promise.resolve(withoutOwner(created));
   }
 
-  updateLotPricing(operatorId: string, lotId: string, pricing: LotPricingSettings): Promise<DashboardLotDetails | null> {
+  updateLotPricing(operatorId: string, { lotId, pricing, changedBy }: LotPricingUpdate): Promise<DashboardLotDetails | null> {
     const index = this.#store.indexOf(operatorId, lotId);
     const found = this.#store.owned[index];
-    if (found === undefined) {
-      return Promise.resolve(null);
+    if (found === undefined || isSamePricing(found.pricing, pricing)) {
+      return Promise.resolve(found === undefined ? null : withoutOwner(found));
     }
     this.#store.owned[index] = { ...found, pricing };
+    this.#recordChange(lotId, { changedAt: this.#nextChangeAt(), changedBy: changedBy.name, previous: found.pricing, next: pricing });
     return Promise.resolve(withoutOwner({ ...found, pricing }));
+  }
+
+  listPricingChangesOfOperator(operatorId: string, lotId: string): Promise<readonly LotPricingChange[] | null> {
+    const owned = this.#store.indexOf(operatorId, lotId) !== -1;
+    return Promise.resolve(owned ? (this.#pricingChanges.get(lotId) ?? []) : null);
   }
 
   findLotDetailsOfOperator(operatorId: string, lotId: string): Promise<DashboardLotDetails | null> {
     const found = this.#store.owned[this.#store.indexOf(operatorId, lotId)];
     return Promise.resolve(found === undefined ? null : withoutOwner(found));
+  }
+
+  #recordChange(lotId: string, change: LotPricingChange): void {
+    this.#pricingChanges.set(lotId, [change, ...(this.#pricingChanges.get(lotId) ?? [])]);
+  }
+
+  #nextChangeAt(): string {
+    return new Date(FIRST_CHANGE_AT + ONE_MINUTE * this.#changeCount++).toISOString();
   }
 }
 
