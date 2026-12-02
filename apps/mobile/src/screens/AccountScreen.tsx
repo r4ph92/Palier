@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -31,14 +31,29 @@ export function AccountScreen({ cardState, onOpenVehicles, onOpenPaymentMethod, 
       {/* A ScrollView keeps the last button reachable at the largest text sizes. */}
       <ScrollView contentContainerStyle={styles.content}>
         <ScreenHeader title={i18n.t('account.title')} />
-        <Text style={[typography.bodyStrong, { color: colors.ink }]}>{describeCard(cardState)}</Text>
-        <PrimaryButton label={i18n.t('account.vehicles')} onPress={onOpenVehicles} />
-        <PrimaryButton label={i18n.t('account.paymentMethod')} onPress={onOpenPaymentMethod} />
-        <PrimaryButton label={i18n.t('receipts.title')} onPress={onOpenReceipts} />
-        {developerLink === undefined ? null : <PrimaryButton label={developerLink.label} onPress={developerLink.onOpen} />}
+        <View style={[styles.group, { backgroundColor: colors.surface }]}>
+          <AccountRow label={i18n.t('account.vehicles')} onPress={onOpenVehicles} />
+          <AccountRow label={i18n.t('account.paymentMethod')} detail={describeCard(cardState)} onPress={onOpenPaymentMethod} />
+          <AccountRow label={i18n.t('receipts.title')} onPress={onOpenReceipts} />
+          {developerLink === undefined ? null : <AccountRow label={developerLink.label} onPress={developerLink.onOpen} />}
+        </View>
         <SignOutButton onSignOut={onSignOut} />
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function AccountRow({ label, detail, onPress }: { label: string; detail?: string; onPress: () => void }) {
+  const colors = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityValue={detail ? { text: detail } : {}} onPress={onPress}
+      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.sunken : colors.surface, borderBottomColor: colors.line }]}>
+      <View style={styles.identity}>
+        <Text style={[typography.bodyStrong, { color: colors.ink }]}>{label}</Text>
+        {detail ? <Text style={[typography.body, { color: colors.muted }]}>{detail}</Text> : null}
+      </View>
+      <Text accessible={false} style={[styles.arrow, { color: colors.muted }]}>›</Text>
+    </Pressable>
   );
 }
 
@@ -70,6 +85,10 @@ function describeCard(cardState: CardState): string {
 }
 
 const styles = StyleSheet.create({
+  group: { borderRadius: 20, overflow: 'hidden' },
+  identity: { flex: 1, gap: 4 },
+  arrow: { fontSize: 24 },
+  row: { minHeight: 56, padding: spacing.medium, flexDirection: 'row', alignItems: 'center', gap: spacing.small, borderBottomWidth: StyleSheet.hairlineWidth },
   screen: { flex: 1 },
   content: { gap: spacing.medium, paddingHorizontal: spacing.medium, paddingBottom: spacing.large },
 });

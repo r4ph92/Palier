@@ -29,7 +29,7 @@ export function PrimaryButton({ label, onPress, busy = false, busyLabel = label,
       accessibilityState={{ busy, disabled: isInactive }}
       disabled={isInactive}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: colors.accent, borderColor: colors.onAccent, opacity: buttonOpacity(pressed, disabled) }]}
+      style={({ pressed }) => [styles.button, { backgroundColor: colors.accent, opacity: buttonOpacity(pressed, disabled) }]}
     >
       <ButtonLabel shown={shownLabel} longest={busyLabel.length > label.length ? busyLabel : label} />
     </Pressable>
@@ -64,14 +64,15 @@ function buttonOpacity(isPressed: boolean, isDisabled: boolean): number {
 
 const styles = StyleSheet.create({
   button: {
-    alignSelf: 'flex-start',
+    alignSelf: 'stretch',
+    alignItems: 'center',
     justifyContent: 'center',
-    minHeight: MINIMUM_TOUCH_TARGET,
-    // The ink border sets the yellow apart from a light screen, where yellow alone has too little contrast.
-    borderWidth: 3,
+    minHeight: MINIMUM_TOUCH_TARGET + 8,
+    borderRadius: 16,
+    paddingVertical: spacing.small,
     marginTop: spacing.small,
     paddingHorizontal: spacing.large,
   },
   widthKeeper: { opacity: 0 },
-  shownLabel: { position: 'absolute', left: 0 },
+  shownLabel: { position: 'absolute', left: 0, right: 0, textAlign: 'center' },
 });

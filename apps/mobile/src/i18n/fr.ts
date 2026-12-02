@@ -5,6 +5,20 @@ import { scanFr } from './scanFr';
 import { spotHoldFr } from './spotHoldFr';
 
 export const fr = {
+  arrival: {
+    unlock: 'Déverrouiller avec la biométrie',
+    close: 'Fermer le scanner',
+    camera: 'Autoriser la caméra',
+    manual: 'Saisir le code',
+    rescan: 'Scanner un autre code',
+    search: 'Rechercher un garage',
+    recent: 'Transactions récentes',
+    empty: 'Aucun garage trouvé',
+    back: 'Retour',
+    closeMap: 'Fermer',
+    openMap: 'Ouvrir la carte',
+    cameraFailed: 'Caméra indisponible. Vous pouvez saisir le code.',
+  },
   app: {
     crashed: 'Une erreur inattendue est survenue.',
     crashedHint: 'Fermez puis rouvrez Palier.',

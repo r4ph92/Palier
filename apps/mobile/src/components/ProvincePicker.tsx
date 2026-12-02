@@ -17,7 +17,7 @@ export function ProvincePicker({ selected, onSelect }: ProvincePickerProps) {
   const colors = useColors();
   const language = currentLanguage();
   return (
-    <ScrollView nestedScrollEnabled style={[styles.picker, { borderColor: colors.line }]}>
+    <ScrollView nestedScrollEnabled style={[styles.picker, { borderColor: colors.line, backgroundColor: colors.surface }]}>
       {PROVINCES.map((province) => (
         <ProvinceOption
           key={province.code}
@@ -54,7 +54,7 @@ function ProvinceOption({ province, label, isSelected, onSelect }: ProvinceOptio
 }
 
 const styles = StyleSheet.create({
-  picker: { maxHeight: PICKER_HEIGHT, borderWidth: StyleSheet.hairlineWidth },
+  picker: { borderRadius: 14, maxHeight: PICKER_HEIGHT, borderWidth: StyleSheet.hairlineWidth },
   option: {
     flexDirection: 'row',
     alignItems: 'center',

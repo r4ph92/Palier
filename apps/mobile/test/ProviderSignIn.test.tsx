@@ -3,6 +3,7 @@ import { screen, userEvent } from '@testing-library/react-native';
 import { GOOGLE_IOS_CLIENT_ID } from '../src/auth/googleClient';
 import type { SupportedLanguage } from '../src/i18n/i18n';
 import appConfig from '../app.config';
+import { closeStartupScanner } from './closeStartupScanner';
 import { FakeAuthClient, FakeProviderSignIn, MemoryTokenStore } from './fakeAuth';
 import { renderPalierApp } from './renderPalierApp';
 
@@ -66,6 +67,7 @@ describe('sign-in with Apple or Google', () => {
 
     await userEvent.setup().press(await screen.findByRole('button', { name: 'Continuer avec Google' }));
 
+    await closeStartupScanner();
     expect(await screen.findByText('Bonjour Marc')).toBeOnTheScreen();
   });
 
@@ -127,6 +129,7 @@ describe('asking for the name the provider did not give', () => {
     await user.type(screen.getByLabelText('Nom'), 'Bouchard');
     await user.press(screen.getByRole('button', { name: 'Continuer' }));
 
+    await closeStartupScanner();
     expect(await screen.findByText('Bonjour Nadia')).toBeOnTheScreen();
     expect(authClient.savedNames).toEqual([{ firstName: 'Nadia', lastName: 'Bouchard' }]);
   });
@@ -159,6 +162,7 @@ describe('asking for the name the provider did not give', () => {
     await user.type(await screen.findByLabelText('Prénom'), 'Nadia');
     await user.press(screen.getByRole('button', { name: 'Continuer' }));
 
+    await closeStartupScanner();
     expect(await screen.findByText('Bonjour Nadia')).toBeOnTheScreen();
     expect(screen.queryByText('Le nom n’a pas été enregistré. Réessayez.')).not.toBeOnTheScreen();
   });

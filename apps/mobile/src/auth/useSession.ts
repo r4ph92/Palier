@@ -13,7 +13,7 @@ export type SessionState =
 
 export interface SessionController {
   readonly state: SessionState;
-  signIn(token: string): Promise<void>;
+  signIn(token: string, restored?: boolean): Promise<void>;
   acceptNotice(): Promise<void>;
   saveName(firstName: string, lastName: string): Promise<void>;
   signOut(): Promise<void>;
@@ -117,9 +117,9 @@ function useRefreshDriver(authClient: AuthClient, setState: Dispatch<SetStateAct
 
 function useSignIn(authClient: AuthClient, tokenStore: TokenStore, setState: Dispatch<SetStateAction<SessionState>>) {
   return useCallback(
-    async (token: string) => {
+    async (token: string, restored = false) => {
       const driver = await authClient.fetchMe(token);
-      await tokenStore.save(token);
+      if (!restored) await tokenStore.save(token);
       setState({ status: 'signedIn', token, driver });
     },
     [authClient, tokenStore, setState],

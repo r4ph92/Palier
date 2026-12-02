@@ -14,7 +14,7 @@ export interface TabsController {
 // Choosing a tab starts the account tab again at its first page, so Compte never reopens on Véhicules.
 // The scan tab sends a driver without plate or card straight to the page that adds one.
 export function useTabs(): TabsController {
-  const [tab, setTab] = useState<Tab>('lots');
+  const [tab, setTab] = useState<Tab>('scan');
   const [accountPage, setAccountPage] = useState<AccountPage>('account');
   const hasChosenTab = useRef(false);
   const choose = (next: Tab, page: AccountPage) => {

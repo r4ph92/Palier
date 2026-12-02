@@ -28,7 +28,7 @@ export function TariffConfirmation({ state, onEnter, onCancel }: TariffConfirmat
   return (
     <View style={styles.section}>
       {tariffChanged ? <TariffChangedMark sentence={tariffSentence(quote.tariff)} /> : null}
-      <View accessible ref={lotRef} style={styles.terms}>
+      <View accessible ref={lotRef} style={[styles.terms, { backgroundColor: colors.surface }]}>
         <Text style={[typography.lotName, { color: colors.ink }]}>{quote.lotName}</Text>
         <Text style={[typography.bodyStrong, { color: colors.ink }]}>{tariffSentence(quote.tariff)}</Text>
         <Text style={[typography.body, { color: colors.ink }]}>{holdSentence(quote.holdCents)}</Text>
@@ -55,5 +55,5 @@ function TariffChangedMark({ sentence }: { readonly sentence: string }) {
 
 const styles = StyleSheet.create({
   section: { gap: spacing.medium },
-  terms: { gap: spacing.small },
+  terms: { padding: spacing.large, borderRadius: 20, gap: spacing.small },
 });

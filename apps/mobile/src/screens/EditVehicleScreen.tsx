@@ -1,5 +1,6 @@
+import { FormInput } from '../components/FormInput';
 import type { Vehicle } from '@palier/shared-types';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { VehicleClient } from '../api/VehicleClient';
 import { FieldError } from '../components/FieldError';
@@ -11,7 +12,7 @@ import { i18n } from '../i18n/i18n';
 import { LIST_SEPARATOR } from '../i18n/spaces';
 import { useEditVehicle, type EditVehicleController } from '../vehicles/useEditVehicle';
 import { useColors } from '../theme/useColors';
-import { MINIMUM_TOUCH_TARGET, spacing } from '../theme/tokens';
+import { spacing } from '../theme/tokens';
 import { typography } from '../theme/typography';
 
 interface EditVehicleScreenProps {
@@ -27,7 +28,7 @@ export function EditVehicleScreen({ client, vehicle, onCancel, onSaved }: EditVe
   const form = useEditVehicle(client, vehicle, onSaved);
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.canvas }]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <ScreenHeader
           eyebrow={`${vehicle.plate}${LIST_SEPARATOR}${vehicle.province}`}
           title={i18n.t('vehicles.editTitle')}
@@ -50,14 +51,14 @@ function TransponderField({ form }: { readonly form: EditVehicleController }) {
   return (
     <View style={styles.field}>
       <Text style={[typography.bodyStrong, { color: colors.ink }]}>{i18n.t('vehicles.transponder')}</Text>
-      <TextInput
+      <FormInput
         accessibilityLabel={i18n.t('vehicles.transponder')}
         maxFontSizeMultiplier={TRANSPONDER_MAX_FONT_SCALE}
         autoCapitalize="characters"
         autoCorrect={false}
         value={form.transponder}
         onChangeText={form.setTransponder}
-        style={[typography.body, styles.input, { color: colors.ink, borderColor: colors.ink }]}
+        style={[typography.body]}
       />
       {form.transponderError === null ? null : <FieldError message={i18n.t(`vehicles.${form.transponderError === 'taken' ? 'transponderTaken' : 'invalidTransponder'}`)} />}
     </View>
@@ -76,6 +77,5 @@ function SaveFailedMessage() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   field: { gap: spacing.small },
-  input: { minHeight: MINIMUM_TOUCH_TARGET, paddingHorizontal: spacing.medium, borderWidth: 2 },
   content: { flexGrow: 1, gap: spacing.medium, paddingHorizontal: spacing.medium, paddingBottom: spacing.extraLarge },
 });

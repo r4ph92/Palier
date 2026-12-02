@@ -1,6 +1,9 @@
+import { QrCamera, useCameraAccess } from './QrCamera';
+import { TextButton } from '../components/TextButton';
+import { FormInput } from '../components/FormInput';
 import type { AssignedSpot } from '@palier/shared-types';
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState, type ReactElement, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -10,7 +13,7 @@ import { useAnnouncement } from '../components/useAnnouncement';
 import type { EntryController, EntryState } from '../entries/useEntry';
 import { i18n } from '../i18n/i18n';
 import { useColors } from '../theme/useColors';
-import { MINIMUM_TOUCH_TARGET, spacing } from '../theme/tokens';
+import { spacing } from '../theme/tokens';
 import { typography } from '../theme/typography';
 import { EntryProblem } from './EntryProblem';
 import { TariffConfirmation } from './TariffConfirmation';
@@ -21,13 +24,28 @@ const QR_INPUT_BEHAVIOUR = { autoCapitalize: 'none', autoCorrect: false, spellCh
 interface ScanScreenProps {
   readonly entry: EntryController;
   // Shown above the form: what the tab knows about a current session.
+  readonly gateScanner?: ((content: ReactElement) => ReactElement) | undefined;
   readonly notice?: ReactNode;
   readonly onDone: () => void;
   readonly onAddPlate: () => void;
   readonly onAddCard: () => void;
 }
 
-export function ScanScreen({ entry, notice, onDone, onAddPlate, onAddCard }: ScanScreenProps) {
+export function ScanScreen({ entry, gateScanner, notice, onDone, onAddPlate, onAddCard }: ScanScreenProps) {
+  const [manual, setManual] = useState(false);
+  const access = useCameraAccess();
+  const { permission } = access;
+  if (!permission) return <ScanFrame>{null}</ScanFrame>;
+  const camera = permission.status !== 'denied';
+  if (camera && !manual && entry.state.status === 'idle') {
+    return <><View style={styles.cameraNotice}>{notice}</View><QrCamera access={access} onCode={entry.submit} onManual={() => setManual(true)} /></>;
+  }
+  const rescan = () => { entry.startOver(); setManual(false); };
+  const content = <ScanContent {...{ entry, notice, onDone, onAddPlate, onAddCard, rescan: camera ? rescan : access.authorize, camera }} />;
+  return gateScanner ? gateScanner(content) : content;
+}
+
+function ScanContent({ entry, notice, onDone, onAddPlate, onAddCard, rescan, camera }: ScanScreenProps & { rescan: () => void; camera: boolean }) {
   return (
     <ScanFrame>
       {entry.state.status === 'entered' ? (
@@ -37,6 +55,7 @@ export function ScanScreen({ entry, notice, onDone, onAddPlate, onAddCard }: Sca
       ) : (
         <>
           {notice}
+          {entry.state.status !== 'submitting' && <TextButton label={i18n.t(camera ? 'arrival.rescan' : 'arrival.camera')} onPress={rescan} />}
           <ScanForm entry={entry} onAddPlate={onAddPlate} onAddCard={onAddCard} />
         </>
       )}
@@ -95,7 +114,7 @@ function ScanForm({ entry, onAddPlate, onAddCard }: ScanFormProps) {
         label={i18n.t(submitLabelKey(state))}
         busy={isSubmitting}
         disabled={entry.qrContent.trim() === ''}
-        onPress={entry.submit}
+        onPress={() => entry.submit()}
       />
     </View>
   );
@@ -113,14 +132,14 @@ function QrField({ entry }: { readonly entry: EntryController }) {
   return (
     <View style={styles.field}>
       <Text style={[typography.bodyStrong, { color: colors.ink }]}>{i18n.t('scan.qrLabel')}</Text>
-      <TextInput
+      <FormInput
         accessibilityLabel={i18n.t('scan.qrLabel')}
         {...QR_INPUT_BEHAVIOUR}
         editable={entry.state.status !== 'submitting'}
         value={entry.qrContent}
         onChangeText={entry.setQrContent}
-        onSubmitEditing={entry.submit}
-        style={[typography.body, styles.input, { color: colors.ink, borderColor: colors.ink }]}
+        onSubmitEditing={() => entry.submit()}
+        style={[typography.body]}
       />
       <Text style={[typography.body, { color: colors.muted }]}>{i18n.t('scan.qrHint')}</Text>
     </View>
@@ -131,6 +150,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { flexGrow: 1, gap: spacing.medium, paddingHorizontal: spacing.medium, paddingBottom: spacing.large },
   section: { gap: spacing.medium },
+  cameraNotice: { paddingHorizontal: spacing.medium },
   field: { gap: spacing.small },
-  input: { minHeight: MINIMUM_TOUCH_TARGET, paddingHorizontal: spacing.medium, borderWidth: 2 },
 });

@@ -46,12 +46,13 @@ export function ReceiptScreen({ client, sessionId, onBack }: ReceiptScreenProps)
 
 function ReceiptFigures({ receipt }: { readonly receipt: ReceiptDetail }) {
   const language = currentLanguage();
+  const colors = useColors();
   const moment = (instant: string) => {
     const date = new Date(instant);
     return `${formatReceiptDate(date, language)}${LIST_SEPARATOR}${formatClockTime(date, language)}`;
   };
   return (
-    <View style={styles.figures}>
+    <View style={[styles.figures, { backgroundColor: colors.surface }]}>
       <Figure label={i18n.t('receipts.entry')} value={moment(receipt.enteredAt)} />
       <Figure label={i18n.t('receipts.exit')} value={moment(receipt.exitedAt)} />
       <Figure label={i18n.t('receipts.duration')} value={formatReceiptDuration(receipt.durationMinutes)} />
@@ -92,6 +93,6 @@ function Figure({ label, value, strong = false }: { readonly label: string; read
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { gap: spacing.medium, paddingHorizontal: spacing.medium, paddingBottom: spacing.large },
-  figures: { gap: spacing.small },
+  figures: { padding: spacing.medium, borderRadius: 20, gap: spacing.small },
   figure: { gap: spacing.small, paddingVertical: spacing.small, borderBottomWidth: StyleSheet.hairlineWidth },
 });
