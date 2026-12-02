@@ -2,9 +2,11 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { DashboardLotDetails } from '@palier/shared-types';
 import type { LotDraft } from '@palier/shared-types/lotDraft';
 import type { LotPricingSettings } from '@palier/shared-types/lotPricing';
+import { DashboardRefusedError } from '../../domain/dashboard/DashboardRefusedError.ts';
 import type { LotSetupRepository } from '../../domain/dashboard/LotSetupRepository.ts';
 import { storedPricingPolicyOf } from '../../domain/pricing/PricingPolicy.ts';
 import type { Database } from './database.ts';
+import { isSequenceLimitExceeded } from './sequenceLimit.ts';
 import { lotDetailsOf, type LotDetailsRow } from './lotDetailsRow.ts';
 
 const LOT_DETAILS_COLUMNS = sql.raw('id, name, is_online, address, latitude, longitude, capacity, beacon_major, pricing_policy, daily_cap_cents, hold_quota');
@@ -21,7 +23,7 @@ export class PostgresLotSetupRepository implements LotSetupRepository {
     const created = await this.#detailsOf(sql`
       insert into parking_lot (operator_id, name, address, latitude, longitude, capacity, is_online)
       values (${operatorId}, ${name}, ${address}, ${latitude}, ${longitude}, ${capacity}, false)
-      returning ${LOT_DETAILS_COLUMNS}`);
+      returning ${LOT_DETAILS_COLUMNS}`).catch(refuseExhaustedMajors);
     if (created === null) {
       throw new Error('Inserting the lot returned no row.');
     }
@@ -45,4 +47,9 @@ export class PostgresLotSetupRepository implements LotSetupRepository {
     const [row] = await this.#database.execute<LotDetailsRow>(statement);
     return row === undefined ? null : lotDetailsOf(row);
   }
+}
+
+// Caught here so the failed statement, with its parameters, never reaches the error log.
+function refuseExhaustedMajors(error: unknown): never {
+  throw isSequenceLimitExceeded(error) ? new DashboardRefusedError('BEACON_MAJORS_EXHAUSTED') : error;
 }

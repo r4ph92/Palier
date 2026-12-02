@@ -155,6 +155,7 @@ export const fr = {
     PRICING_DAILY_CAP_INVALID: 'Entrez un plafond de %{capMinimum} à %{amountMaximum}.',
     PRICING_DAILY_CAP_BELOW_INCREMENT: 'Le plafond journalier doit valoir au moins le prix d’un incrément.',
     PRICING_HOLD_QUOTA_INVALID: 'Entrez un nombre entier de places garanties, de 0 à %{quotaMaximum}.',
+    BEACON_MAJORS_EXHAUSTED: 'La création de stationnements est momentanément indisponible. Réessayez plus tard.',
     TOO_MANY_LOTS: 'Trop de stationnements créés en peu de temps. Réessayez dans une heure.',
     LOT_BUSY: 'Le stationnement est occupé par une autre opération. Réessayez dans quelques secondes.',
     LEVEL_CODE_INVALID: 'Le code du niveau doit compter de 1 à %{levelCodeMaximum} caractères, sans caractère invisible.',
