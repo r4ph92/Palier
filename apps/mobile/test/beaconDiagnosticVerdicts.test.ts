@@ -163,7 +163,7 @@ describe('walksVerdict', () => {
       const at = second * 1000;
       const walkIndex = Math.floor(at / 60_000);
       const walk = walkAt(walkIndex);
-      const inAisle2 = at >= walk.midlineAt + delays[walkIndex] && at <= walk.endedAt;
+      const inAisle2 = at >= walk.midlineAt + (delays[walkIndex] ?? 0) && at <= walk.endedAt;
       return { at, minor: inAisle2 ? 2 : 1 };
     });
   const walks = (count: number) => Array.from({ length: count }, (_, index) => walkAt(index));

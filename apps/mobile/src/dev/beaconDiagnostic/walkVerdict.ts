@@ -34,10 +34,10 @@ export function walkResult(readings: readonly AisleReading[], walk: Walk): WalkR
   const fromMinor = lastMinorBefore(readings, walk.midlineAt);
   const during = readings.filter((reading) => reading.at >= walk.midlineAt && reading.at <= walk.endedAt);
   const switchIndex = fromMinor === null ? -1 : during.findIndex((reading) => reading.minor !== null && reading.minor !== fromMinor);
-  if (switchIndex === -1) {
+  const switchReading = during[switchIndex];
+  if (switchReading === undefined) {
     return { fromMinor, toMinor: null, switchDelayMs: null, switchedBack: false, passed: false };
   }
-  const switchReading = during[switchIndex];
   const switchDelayMs = switchReading.at - walk.midlineAt;
   const switchedBack = during.slice(switchIndex + 1).some((reading) => reading.minor === fromMinor);
   return {

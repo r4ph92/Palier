@@ -14,8 +14,10 @@ export interface SurvivalVerdict {
 export function survivalVerdict(callbackTimes: readonly number[], startedAt: number, endedAt: number): SurvivalVerdict {
   const moments = [startedAt, ...callbackTimes.filter((time) => time >= startedAt && time <= endedAt), endedAt].sort((a, b) => a - b);
   let longestGapMs = 0;
-  for (let index = 1; index < moments.length; index += 1) {
-    longestGapMs = Math.max(longestGapMs, moments[index] - moments[index - 1]);
+  let previous = startedAt;
+  for (const moment of moments) {
+    longestGapMs = Math.max(longestGapMs, moment - previous);
+    previous = moment;
   }
   const durationMs = endedAt - startedAt;
   return {
