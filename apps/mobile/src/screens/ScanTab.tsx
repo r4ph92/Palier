@@ -90,7 +90,7 @@ function SessionOrScan({ entryClient, parkingSessionClient, gateScanner, aside, 
     refresh();
   };
   const notice = <SessionNotice state={state} progress={progress} onRetry={refresh} />;
-  return gateScanner(<ScanScreen entry={entry} notice={notice} onDone={onDone} onAddPlate={onAddPlate} onAddCard={onAddCard} />);
+  return <ScanScreen gateScanner={gateScanner} entry={entry} notice={notice} onDone={onDone} onAddPlate={onAddPlate} onAddCard={onAddCard} />;
 }
 
 interface SessionScreenChoice {
@@ -163,7 +163,7 @@ function exitButtonFor({ client, sessionId, beaconFallback, onLeft, refresh }: E
 
 // A cancelled entry keeps the scan screen too: its message stays on the form, whatever the session read answers.
 function isEntryInProgress(state: EntryState): boolean {
-  return state.status === 'submitting' || state.status === 'entered' || state.status === 'cancelled';
+  return ['submitting', 'quoted', 'entering', 'entered', 'cancelled'].includes(state.status);
 }
 
 // The tab label turns to « Session » as soon as the barrier opens, and the state follows the loop confirmation; the watch refreshes on a cancellation.

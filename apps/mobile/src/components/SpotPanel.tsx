@@ -13,7 +13,7 @@ import { StateMark } from './StateMark';
 // down to the size of the scan screen's spot for a long number like « P2-A-104 » (up to 16 characters).
 const PANEL_NUMBER_MAX_FONT_SCALE = 1.3;
 const PANEL_NUMBER_MIN_FONT_SCALE = 0.5;
-const PANEL_BORDER_WIDTH = 3;
+
 
 interface SpotPanelProps {
   readonly spot: AssignedSpot;
@@ -40,7 +40,7 @@ function SpotSign({ spot }: { readonly spot: AssignedSpot }) {
   const colors = useColors();
   const onAccent = { color: colors.onAccent };
   return (
-    <View testID="spot-panel" style={[styles.panel, { backgroundColor: colors.accent, borderColor: colors.onAccent }]}>
+    <View testID="spot-panel" style={[styles.panel, { backgroundColor: colors.accent }]}>
       <View style={styles.eyebrowRow}>
         <Text style={[typography.eyebrow, styles.eyebrow, onAccent]}>{i18n.t('session.spotPanel.eyebrow')}</Text>
         <Text testID="spot-panel-level" style={[typography.eyebrow, styles.level, onAccent, { borderColor: colors.onAccent }]}>
@@ -70,8 +70,8 @@ function SpotSignNumber({ spot }: { readonly spot: AssignedSpot }) {
 
 const styles = StyleSheet.create({
   group: { gap: spacing.small },
-  panel: { borderWidth: PANEL_BORDER_WIDTH, paddingHorizontal: spacing.medium, paddingVertical: spacing.medium, gap: spacing.extraSmall },
+  panel: { borderRadius: 24, paddingHorizontal: spacing.large, paddingVertical: spacing.large, gap: spacing.extraSmall },
   eyebrowRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.small },
   eyebrow: { fontFamily: fontFamilies.monoSemiBold, flexShrink: 1 },
-  level: { borderWidth: 2, paddingHorizontal: spacing.small, paddingVertical: 2 },
+  level: { borderRadius: 8, borderWidth: 1, paddingHorizontal: spacing.small, paddingVertical: 2 },
 });

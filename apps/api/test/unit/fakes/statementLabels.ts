@@ -1,8 +1,11 @@
 import { DASHBOARD_STATEMENT_PATTERNS, type DashboardStatementLabel } from './dashboardStatementLabels.ts';
+import { IDENTITY_STATEMENT_PATTERNS, type IdentityStatementLabel } from './identityStatementLabels.ts';
 
 // Names each statement the repositories run by the text it matches, so a test scripts and inspects statements by label.
 export type StatementLabel =
   | 'limit-lock-wait'
+  | 'list-gate-commands-after'
+  | 'list-latest-gate-commands'
   | 'lock-lot'
   | 'read-active-session'
   | 'read-free-spots'
@@ -96,13 +99,13 @@ export type StatementLabel =
   | 'log-entry-without-loop'
   | 'backdate-entry'
   | 'append-session-event'
-  | DashboardStatementLabel
+  | (DashboardStatementLabel | IdentityStatementLabel)
   | 'unknown';
 
 // Checked in order: the claim also tests state = 'AVAILABLE', so it must match before the free-spot read.
 const STATEMENT_PATTERNS: readonly (readonly [StatementLabel, RegExp])[] = [
   ['limit-lock-wait', /set local lock_timeout/],
-  ...DASHBOARD_STATEMENT_PATTERNS,
+  ...[...IDENTITY_STATEMENT_PATTERNS, ...DASHBOARD_STATEMENT_PATTERNS],
   ['insert-lot', /insert into parking_lot/],
   ['lock-owned-lot', /from parking_lot where id = \$1 and operator_id = \$2 for no key update/],
   ['read-lot-map', /aisle\.is_exit_lane, aisle\.map_polygon/],
@@ -148,12 +151,14 @@ const STATEMENT_PATTERNS: readonly (readonly [StatementLabel, RegExp])[] = [
   ['mark-capture-paid', /set state = 'CLOSED_PAID', captured_cents/],
   ['occupy-confirmed-spot', /update spot set state = 'OCCUPIED', state_changed_at = now\(\)/],
   ['insert-gate-command', /insert into gate_command/],
+  ['list-gate-commands-after', /from gate_command\s+where gate_id = \$\d and sequence > /],
+  ['list-latest-gate-commands', /from gate_command\s+where gate_id = \$\d\s+order by sequence desc/],
   ['backdate-entry', /set entry_confirmed_at = /],
   ['find-stale-session-lots', /select distinct lot_id from parking_session where .* stale_flagged_at is null/s],
   ['flag-stale-sessions', /set stale_flagged_at =/],
   ['find-silent-session-lots', /select distinct lot_id from parking_session/],
   ['presume-silent-entries', /where lot_id = \$\d and state = 'ENTRY_CONFIRMED' and entry_confirmed_at/],
-  ['presume-silent-questions', /where lot_id = \$\d and state = 'PARKED_UNCONFIRMED' and parked_at/],
+  ['presume-silent-questions', /where lot_id = \$\d and state = 'PARKED_UNCONFIRMED' and parked_asked_at/],
   ['presume-parked', /set state = 'PARKED_PRESUMED'/],
   ['read-walk-facts', /left join aisle detected/],
   ['ask-where-parked', /set state = 'PARKED_UNCONFIRMED'/],
@@ -162,7 +167,7 @@ const STATEMENT_PATTERNS: readonly (readonly [StatementLabel, RegExp])[] = [
   ['restore-spot-hold', /update spot_hold set status = 'ACTIVE'/],
   ['read-session-lot', /select lot_id from parking_session/],
   ['lock-answering-session', /left join spot on spot\.id = ps\.confirmed_spot_id[\s\S]*for update of ps/],
-  ['lock-reporting-session', /left join vehicle[\s\S]*for update of ps/],
+  ['lock-reporting-session', /assigned\.number as assigned_spot_number[\s\S]*for update of ps/],
   ['count-reported-spots', /select count\(\*\)::int as reported from parking_session_reported_spot/],
   ['record-reported-spot', /insert into parking_session_reported_spot/],
   ['reassign-spot', /update parking_session set assigned_spot_id/],

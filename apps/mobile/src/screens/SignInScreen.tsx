@@ -1,125 +1,107 @@
-import type { TestDriverListResponse } from '@palier/shared-types';
-import { useCallback, useState, type Dispatch, type SetStateAction } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import type { AuthClient } from '../api/AuthClient';
-import { PalierStatusError, PalierUnreachableError } from '../api/LotsClient';
-import { ErrorState } from '../components/ErrorState';
-import { PrimaryButton } from '../components/PrimaryButton';
+import { useState } from 'react';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { PalierStatusError } from '../api/LotsClient';
+import { BiometricUnlock } from '../auth/BiometricUnlock';
+import type { IdentityProviderName } from '../auth/ProviderSignIn';
+import { FieldError } from '../components/FieldError';
+import { AppleAuthenticationButton, AppleAuthenticationButtonStyle, AppleAuthenticationButtonType } from 'expo-apple-authentication';
+import googleMark from '../../assets/sign-in/google.png';
 import { ScreenFrame } from '../components/ScreenFrame';
-import { ScreenHeader, TITLE_MAX_FONT_SCALE } from '../components/ScreenHeader';
-import { useAnnouncement } from '../components/useAnnouncement';
+import { ScreenHeader } from '../components/ScreenHeader';
 import { i18n } from '../i18n/i18n';
-import { useColors } from '../theme/useColors';
+import type { TestSignIn } from '../testSignIn/TestSignIn';
 import { spacing } from '../theme/tokens';
-import { typography } from '../theme/typography';
+import { useColors } from '../theme/useColors';
+import { useSingleFlight } from '../useSingleFlight';
 
-const NOT_FOUND = 404;
+const CONFLICT = 409;
 
 interface SignInScreenProps {
-  readonly testSignInEnabled: boolean;
-  readonly authClient: AuthClient;
-  readonly onSignIn: (driverId: string) => Promise<void>;
+  readonly testSignIn: TestSignIn | null;
+  readonly onSignIn: (token: string, restored?: boolean) => Promise<void>;
+  readonly onContinueWith: (provider: IdentityProviderName) => Promise<void>;
 }
 
-type TestSignInState =
-  | { readonly status: 'closed' }
-  | { readonly status: 'loading' }
-  | { readonly status: 'error' }
-  | { readonly status: 'open'; readonly drivers: TestDriverListResponse; readonly driverGone: boolean };
-
-export function SignInScreen({ testSignInEnabled, authClient, onSignIn }: SignInScreenProps) {
+export function SignInScreen({ testSignIn, onSignIn, onContinueWith }: SignInScreenProps) {
   return (
     <ScreenFrame>
+      <Monogram />
       <ScreenHeader eyebrow="Palier" title={i18n.t('signIn.title')} />
-      {testSignInEnabled ? <TestSignIn authClient={authClient} onSignIn={onSignIn} /> : null}
+      <BiometricUnlock onSignIn={(token, restored) => onSignIn(token, restored)} />
+      <ProviderButtons onContinueWith={onContinueWith} />
+      {testSignIn === null ? null : <testSignIn.Section client={testSignIn.client} onSignedIn={onSignIn} />}
     </ScreenFrame>
   );
 }
 
-function TestSignIn({ authClient, onSignIn }: Omit<SignInScreenProps, 'testSignInEnabled'>) {
-  const { state, open, signInAs } = useTestSignIn(authClient, onSignIn);
-  switch (state.status) {
-    case 'closed':
-      return <PrimaryButton label={i18n.t('signIn.testSignIn')} onPress={open} />;
-    case 'loading':
-      return <ActivityIndicator accessibilityLabel={i18n.t('signIn.loadingDrivers')} style={styles.loading} />;
-    case 'error':
-      return <ErrorState onRetry={open} />;
-    case 'open':
-      return <DriverPicker drivers={state.drivers} driverGone={state.driverGone} onPick={signInAs} />;
-  }
-}
-
-function useTestSignIn(authClient: AuthClient, onSignIn: (driverId: string) => Promise<void>) {
-  const [state, setState] = useState<TestSignInState>({ status: 'closed' });
-  const open = useCallback(() => {
-    setState({ status: 'loading' });
-    loadDrivers(authClient, setState, false);
-  }, [authClient]);
-  const signInAs = useCallback(
-    (driverId: string) => {
-      setState({ status: 'loading' });
-      onSignIn(driverId).catch((error: unknown) =>
-        error instanceof PalierStatusError && error.status === NOT_FOUND
-          ? loadDrivers(authClient, setState, true)
-          : settleFailure(setState, error),
-      );
-    },
-    [authClient, onSignIn],
-  );
-  return { state, open, signInAs };
-}
-
-function loadDrivers(authClient: AuthClient, setState: Dispatch<SetStateAction<TestSignInState>>, driverGone: boolean) {
-  authClient
-    .listTestDrivers()
-    .then((drivers) => setState({ status: 'open', drivers, driverGone }), (error: unknown) => settleFailure(setState, error));
-}
-
-// An error rejected in an async callback bypasses error boundaries; throwing from a state updater re-raises it during render.
-function settleFailure(setState: Dispatch<SetStateAction<TestSignInState>>, error: unknown) {
-  setState(() => {
-    if (error instanceof PalierUnreachableError) {
-      return { status: 'error' };
-    }
-    throw error;
-  });
-}
-
-function DriverPicker({
-  drivers,
-  driverGone,
-  onPick,
-}: {
-  readonly drivers: TestDriverListResponse;
-  readonly driverGone: boolean;
-  readonly onPick: (driverId: string) => void;
-}) {
+function Monogram() {
+  const colors = useColors();
   return (
-    <View style={styles.picker}>
-      <PickerIntro driverGone={driverGone} />
-      {drivers.map((driver) => (
-        <PrimaryButton key={driver.id} label={`${driver.firstName} ${driver.lastName}`} onPress={() => onPick(driver.id)} />
-      ))}
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.badge, { backgroundColor: colors.accent }]}>
+      <Text allowFontScaling={false} style={[styles.monogram, { color: colors.onAccent }]}>P</Text>
     </View>
   );
 }
 
-function PickerIntro({ driverGone }: { readonly driverGone: boolean }) {
-  const colors = useColors();
-  useAnnouncement(driverGone ? i18n.t('signIn.driverGone') : null);
+// Apple comes first: App Store rule 4.8 requires it beside any other third-party sign-in.
+function ProviderButtons({ onContinueWith }: { readonly onContinueWith: SignInScreenProps['onContinueWith'] }) {
+  const { runningKey, failure, continueWith } = useContinueWith(onContinueWith);
+  const appleStyle = useColorScheme() === 'dark' ? AppleAuthenticationButtonStyle.WHITE : AppleAuthenticationButtonStyle.BLACK;
   return (
-    <>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_MAX_FONT_SCALE} style={[typography.bodyStrong, { color: colors.ink }]}>
-        {i18n.t('signIn.testSignIn')}
-      </Text>
-      <Text style={[typography.body, { color: colors.muted }]}>{i18n.t('signIn.pickDriver')}</Text>
-      {driverGone ? <Text style={[typography.body, { color: colors.ink }]}>{i18n.t('signIn.driverGone')}</Text> : null}
-    </>
+    <View style={styles.providers}>
+      <View pointerEvents={runningKey ? 'none' : 'auto'} style={styles.providersGroup}>
+        {/* The key remounts the native button: it does not redraw when only its style changes. */}
+        <AppleAuthenticationButton key={appleStyle} accessibilityRole="button" accessibilityLabel={i18n.t('signIn.apple')}
+          accessibilityState={{ disabled: runningKey !== null, busy: runningKey === 'apple' }}
+          buttonType={AppleAuthenticationButtonType.CONTINUE} buttonStyle={appleStyle}
+          cornerRadius={8} style={styles.providerButton} onPress={() => continueWith('apple')} />
+        <GoogleButton disabled={runningKey !== null} busy={runningKey === 'google'} onPress={() => continueWith('google')} />
+      </View>
+      {runningKey && <ActivityIndicator accessibilityLabel={i18n.t('signIn.busy')} />}
+      {failure === null ? null : <FieldError message={i18n.t(`signIn.${failure}`)} />}
+    </View>
   );
 }
 
+function GoogleButton({ disabled, busy, onPress }: { disabled: boolean; busy: boolean; onPress: () => void }) {
+  const label = i18n.t('signIn.google');
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, busy }}
+      disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.providerButton, styles.google, pressed && styles.pressed]}>
+      <Image accessible={false} source={googleMark} style={styles.googleMark} />
+      <Text numberOfLines={1} adjustsFontSizeToFit style={styles.googleLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
+type SignInFailure = 'failed' | 'accountExists';
+
+// 409: the email's account cannot be joined by this provider, so the person must use the way it was created.
+function failureOf(error: unknown): SignInFailure {
+  return error instanceof PalierStatusError && error.status === CONFLICT ? 'accountExists' : 'failed';
+}
+
+// One provider at a time; any failure, from the sheet or from Palier, reads the same to the person.
+function useContinueWith(onContinueWith: SignInScreenProps['onContinueWith']) {
+  const { runningKey, run } = useSingleFlight<IdentityProviderName>();
+  const [failure, setFailure] = useState<SignInFailure | null>(null);
+  const continueWith = (provider: IdentityProviderName) =>
+    run(provider, () => {
+      setFailure(null);
+      return onContinueWith(provider).catch((error: unknown) => setFailure(failureOf(error)));
+    });
+  return { runningKey, failure, continueWith };
+}
+
 const styles = StyleSheet.create({
-  loading: { alignSelf: 'flex-start', paddingVertical: spacing.large },
-  picker: { gap: spacing.small },
+  providerButton: { width: '100%', height: 50 },
+  google: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingHorizontal: 12,
+    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#747775', borderRadius: 8 },
+  googleMark: { width: 20, height: 20 },
+  googleLabel: { flexShrink: 1, color: '#1F1F1F', fontSize: 20, fontWeight: '500' },
+  pressed: { backgroundColor: '#F2F3F4' },
+  providersGroup: { gap: spacing.small },
+  providers: { gap: spacing.small, paddingBottom: spacing.large },
+  badge: { marginTop: spacing.extraLarge, width: 68, height: 68, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  monogram: { fontSize: 44, fontWeight: '700' },
 });

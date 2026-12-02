@@ -13,6 +13,7 @@ import { renderPalierApp, signedInJulie } from './renderPalierApp';
 import { asSeen, visibleText } from './visibleText';
 import { advance, julieWith } from './walkAwayRig';
 import { AISLE_B_MINOR, CONFIRM_TYPED, julieAskedInAisleB, WHERE_PARKED } from './whereParkedRig';
+import { acceptShownTariff } from './acceptShownTariff';
 
 // The question's title, the offline notice and the free list's lead, in the order the screen shows them.
 function readingOrder(): string[] {
@@ -62,6 +63,18 @@ describe('answering where Julie parked, the edges (story #21)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Numéro invalide');
     expect(screen.getByRole('header', { name: WHERE_PARKED })).toBeOnTheScreen();
+  });
+
+  it('says « Trop de tentatives » on a 429 and keeps the question and the typed number', async () => {
+    const { user, parkingSession } = await julieAskedInAisleB();
+    parkingSession.answerFailure = new PalierStatusError(429);
+
+    await user.type(screen.getByLabelText('Numéro de place'), 'B-3');
+    await user.press(screen.getByRole('button', { name: CONFIRM_TYPED }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Trop de tentatives, réessayez dans quelques minutes');
+    expect(screen.getByRole('header', { name: WHERE_PARKED })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Numéro de place')).toHaveDisplayValue('B-3');
   });
 
   it('sends one answer for two presses of « Confirmer » before Palier answers', async () => {
@@ -167,6 +180,7 @@ describe('walking away in aisle B right after the scan, without « Terminé » (
     parkingSession.session = julieAtParkingDemo({ state: 'CREATED', elapsedMinutes: 0, amountCents: 75 });
     await user.type(screen.getByLabelText('Contenu du QR'), ENTREE_DEMO_QR);
     await user.press(screen.getByRole('button', { name: 'Scanner' }));
+    await acceptShownTariff(user);
     entry.sessionState = 'ENTRY_CONFIRMED';
     parkingSession.session = julieAtParkingDemo({ elapsedMinutes: 0, amountCents: 75 });
     await advance(ENTRY_STATUS_POLL_MILLISECONDS);

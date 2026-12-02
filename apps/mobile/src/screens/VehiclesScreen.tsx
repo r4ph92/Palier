@@ -85,7 +85,7 @@ function VehicleRow({ vehicle, controller, onEdit }: VehicleRowProps) {
   const colors = useColors();
   // The label keeps the full width and the actions wrap under it, so nothing is cut off at any text size.
   return (
-    <View testID={`vehicle-row-${vehicle.id}`} style={[styles.row, { borderBottomColor: colors.line }]}>
+    <View testID={`vehicle-row-${vehicle.id}`} style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.line }]}>
       <VehicleLabel vehicle={vehicle} />
       <View testID={`vehicle-actions-${vehicle.id}`} style={styles.actions}>
         <EditButton plate={vehicle.plate} onEdit={onEdit} />
@@ -133,7 +133,7 @@ function VehiclesStateMessage({ controller }: { readonly controller: VehiclesCon
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: spacing.medium },
-  row: { gap: spacing.extraSmall, paddingVertical: spacing.medium, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { gap: spacing.extraSmall, padding: spacing.medium, borderRadius: 18, marginVertical: spacing.small, borderWidth: StyleSheet.hairlineWidth },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.medium },
   actionError: { paddingBottom: spacing.medium },
 });

@@ -62,13 +62,13 @@ describe('CurrentParkingSessionScreen', () => {
     expect(screen.getByLabelText('A-1 · Palier P1 · Allée A. Entrée confirmée', visibleText)).toBeOnTheScreen();
   });
 
-  it('shows the spot as a signage panel: yellow, ink border, level badge and the number in large mono', async () => {
+  it('shows the assigned spot on a rounded card with a level badge and prominent number', async () => {
     await showSession();
 
-    expect(screen.getByTestId('spot-panel')).toHaveStyle({ backgroundColor: '#F5C400', borderColor: '#191C1A', borderWidth: 3 });
+    expect(screen.getByTestId('spot-panel')).toHaveStyle({ backgroundColor: '#006C70', borderRadius: 24 });
     expect(screen.getByText('Votre place')).toBeOnTheScreen();
     expect(screen.getByTestId('spot-panel-level')).toHaveTextContent('P1');
-    expect(screen.getByText('A-1', visibleText)).toHaveStyle({ fontFamily: 'IBMPlexMono_600SemiBold', fontSize: 72, color: '#191C1A' });
+    expect(screen.getByText('A-1', visibleText)).toHaveStyle({ fontFamily: 'IBMPlexMono_600SemiBold', fontSize: 72, color: '#FFFFFF' });
     expect(screen.getByText('A-1', visibleText)).toHaveProp('maxFontSizeMultiplier', 1.3);
   });
 

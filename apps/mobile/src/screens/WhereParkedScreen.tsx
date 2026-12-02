@@ -1,7 +1,8 @@
+import { FormInput } from '../components/FormInput';
 import type { CurrentParkingSession, ParkedQuestion } from '@palier/shared-types';
 import { SPOT_NUMBER_MAX_LENGTH } from '@palier/shared-types/spotNumber';
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { ParkingSessionClient } from '../api/ParkingSessionClient';
 import { FieldError } from '../components/FieldError';
 import { TextButton } from '../components/TextButton';
@@ -14,7 +15,7 @@ import type { ParkedAnswerProblem } from '../parkingSessions/parkedAnswerOutcome
 import { useParkedAnswer, type ParkedAnswerController } from '../parkingSessions/useParkedAnswer';
 import { unbrokenNumber } from '../spots/spotNumber';
 import { useColors } from '../theme/useColors';
-import { MINIMUM_TOUCH_TARGET, spacing } from '../theme/tokens';
+import { spacing } from '../theme/tokens';
 import { typography } from '../theme/typography';
 import { FreeSpots } from './FreeSpotList';
 
@@ -29,6 +30,7 @@ const PROBLEM_MESSAGES: Readonly<Record<ParkedAnswerProblem, string>> = {
   SPOT_OUT_OF_SERVICE: 'session.whereParked.spotOutOfService',
   SPOT_NOT_SUITABLE: 'session.whereParked.spotNotSuitable',
   INVALID_NUMBER: 'session.whereParked.invalidNumber',
+  TOO_MANY_ATTEMPTS: 'session.whereParked.tooManyAttempts',
   UNREACHABLE: 'session.whereParked.unreachable',
 };
 
@@ -174,9 +176,8 @@ interface SpotNumberInputProps {
 }
 
 function SpotNumberInput({ label, value, problem, onChange, onSubmit }: SpotNumberInputProps) {
-  const colors = useColors();
   return (
-    <TextInput
+    <FormInput
       accessibilityLabel={label}
       accessibilityHint={problem ?? undefined}
       maxFontSizeMultiplier={SPOT_NUMBER_MAX_FONT_SCALE}
@@ -187,7 +188,7 @@ function SpotNumberInput({ label, value, problem, onChange, onSubmit }: SpotNumb
       value={value}
       onChangeText={onChange}
       onSubmitEditing={onSubmit}
-      style={[typography.figure, styles.input, { color: colors.ink, borderColor: colors.ink }]}
+      style={[typography.figure, styles.input]}
     />
   );
 }
@@ -201,5 +202,5 @@ function AnswerProblem({ message, attempts }: { readonly message: string | null;
 const styles = StyleSheet.create({
   section: { gap: spacing.large },
   field: { gap: spacing.small },
-  input: { alignSelf: 'flex-start', minWidth: SPOT_FIELD_MIN_WIDTH, minHeight: MINIMUM_TOUCH_TARGET, paddingHorizontal: spacing.medium, borderWidth: 2 },
+  input: { alignSelf: 'flex-start', minWidth: SPOT_FIELD_MIN_WIDTH },
 });

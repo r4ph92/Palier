@@ -44,7 +44,7 @@ function ButtonLabel({ shown, longest, align }: { readonly shown: string; readon
       <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[typography.textButton, styles.widthKeeper]}>
         {longest}
       </Text>
-      <Text style={[typography.textButton, styles.shownLabel, align === 'start' ? styles.labelStart : styles.labelEnd, { color: colors.ink }]}>{shown}</Text>
+      <Text style={[typography.textButton, styles.shownLabel, align === 'start' ? styles.labelStart : styles.labelEnd, { color: colors.accent }]}>{shown}</Text>
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { closeStartupScanner } from './closeStartupScanner';
 import { screen, userEvent } from '@testing-library/react-native';
 import { palierFetch } from '../src/api/appUpdate';
 import { PalierStatusError, PalierUnreachableError, type LotsClient } from '../src/api/LotsClient';
@@ -14,6 +15,7 @@ describe('PalierApp sign-in', () => {
     await user.press(await screen.findByRole('button', { name: 'Connexion de test' }));
     await user.press(await screen.findByRole('button', { name: 'Julie Tremblay' }));
 
+    await closeStartupScanner();
     expect(await screen.findByText('Bonjour Julie')).toBeOnTheScreen();
     expect(await screen.findByText('Parking Démo')).toBeOnTheScreen();
     expect(tokenStore.token).toBe(JULIE_TOKEN);
@@ -22,6 +24,7 @@ describe('PalierApp sign-in', () => {
   it('keeps Julie signed in when the app is relaunched', async () => {
     await renderPalierApp(signedInJulie());
 
+    await closeStartupScanner();
     expect(await screen.findByText('Bonjour Julie')).toBeOnTheScreen();
     expect(screen.queryByText('Connexion de test')).not.toBeOnTheScreen();
   });
@@ -30,6 +33,7 @@ describe('PalierApp sign-in', () => {
     const clients = jest.fn(() => ({}));
     await renderPalierApp({ ...signedInJulie(), clients });
 
+    await closeStartupScanner();
     await screen.findByText('Parking Démo');
 
     expect(clients).toHaveBeenCalledWith(expect.objectContaining({ token: JULIE_TOKEN }));
@@ -55,6 +59,8 @@ describe('PalierApp with a refused token', () => {
     });
     await renderPalierApp({ authClient, tokenStore, clients: (session) => ({ lots: refusingLots(session) }) });
 
+    await closeStartupScanner();
+
     expect(await screen.findByRole('button', { name: 'Connexion de test' })).toBeOnTheScreen();
     expect(tokenStore.token).toBeNull();
   });
@@ -65,6 +71,7 @@ describe('PalierApp sign-out', () => {
     const { authClient, tokenStore } = signedInJulie();
     await renderPalierApp({ authClient, tokenStore });
     const user = userEvent.setup();
+    await closeStartupScanner();
     await screen.findByText('Bonjour Julie');
 
     await user.press(screen.getByRole('tab', { name: 'Compte' }));
@@ -80,6 +87,7 @@ describe('PalierApp sign-out', () => {
     authClient.signOut = () => Promise.reject(new PalierUnreachableError('offline'));
     await renderPalierApp({ authClient, tokenStore });
     const user = userEvent.setup();
+    await closeStartupScanner();
     await screen.findByText('Bonjour Julie');
 
     await user.press(screen.getByRole('tab', { name: 'Compte' }));
@@ -95,6 +103,7 @@ describe('PalierApp sign-out', () => {
     authClient.signOut = () => new Promise<void>((resolve) => (finishSignOut = resolve));
     await renderPalierApp({ authClient, tokenStore });
     const user = userEvent.setup();
+    await closeStartupScanner();
     await screen.findByText('Bonjour Julie');
 
     await user.press(screen.getByRole('tab', { name: 'Compte' }));
@@ -111,6 +120,7 @@ describe('PalierApp sign-out', () => {
 
   it('reads "Sign out" on an English device', async () => {
     await renderPalierApp({ ...signedInJulie(), language: 'en' });
+    await closeStartupScanner();
     await screen.findByText('Hello Julie');
 
     await userEvent.setup().press(screen.getByRole('tab', { name: 'Account' }));
@@ -145,6 +155,7 @@ describe('PalierApp when the API is unreachable at launch', () => {
     authClient.isReachable = true;
     await userEvent.setup().press(screen.getByRole('button', { name: 'Réessayer' }));
 
+    await closeStartupScanner();
     expect(await screen.findByText('Bonjour Julie')).toBeOnTheScreen();
     expect(tokenStore.token).toBe(JULIE_TOKEN);
   });

@@ -1,5 +1,8 @@
-import { useCallback, useMemo, type ComponentProps, type ReactElement, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { i18n } from '../i18n/i18n';
+import { useColors } from '../theme/useColors';
+import { AccessibilityInfo, Animated, Pressable, Text, StyleSheet, View } from 'react-native';
 import type { SignedInClients } from '../api/SignedInClients';
 import { rememberingAnswer } from '../deviceLocation/LocationExplanationStore';
 import { TabBar, type Tab } from '../components/TabBar';
@@ -45,12 +48,50 @@ interface TabScreens {
 export function SignedInTabs(props: SignedInTabsProps) {
   const tabs = useTabs();
   const { currentSession, screens } = useTabScreens(props, tabs);
+  const colors = useColors();
+  const scanner = tabs.tab === 'scan' && currentSession.state.status !== 'current';
+  const progress = useTabTransition(tabs.tab);
   return (
-    <View style={styles.app}>
-      <TabContent tab={tabs.tab} {...screens} />
+    <View style={[styles.app, { backgroundColor: colors.canvas }]}>
+      {scanner && <SafeAreaView edges={['top']}><Pressable accessibilityRole="button" accessibilityLabel={i18n.t('arrival.close')} style={styles.close} onPress={() => tabs.selectTab('lots')}><Text style={{ color: colors.ink, fontSize: 30 }}>×</Text></Pressable></SafeAreaView>}
+      <Animated.View style={[styles.app, { opacity: progress }]}>
+        <TabContent tab={tabs.tab} {...screens} />
+      </Animated.View>
       <TabBar selected={tabs.tab} onSelect={tabs.selectTab} labels={scanTabLabels(currentSession.state)} />
     </View>
   );
+}
+
+function useReducedMotion() {
+  const [reduceMotion, setReduceMotion] = useState(true);
+  useEffect(() => {
+    let active = true;
+    const change = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    void AccessibilityInfo.isReduceMotionEnabled().catch(() => true).then((enabled) => {
+      if (active) setReduceMotion(enabled);
+    });
+    return () => { active = false; change.remove(); };
+  }, []);
+  return reduceMotion;
+}
+
+function useTabTransition(tab: Tab) {
+  const [progress] = useState(() => new Animated.Value(1));
+  const previous = useRef(tab);
+  const reduceMotion = useReducedMotion();
+  useEffect(() => {
+    const changed = tab !== previous.current;
+    previous.current = tab;
+    if (reduceMotion || !changed) {
+      progress.setValue(1);
+      return;
+    }
+    progress.setValue(0.7);
+    const fade = Animated.timing(progress, { toValue: 1, duration: 180, useNativeDriver: true });
+    fade.start();
+    return () => fade.stop();
+  }, [progress, reduceMotion, tab]);
+  return progress;
 }
 
 function signOutForgettingWalks(device: DeviceTools, onSignOut: () => void): void {
@@ -65,7 +106,7 @@ function useTabScreens({ firstName, clients, device, onSignOut }: SignedInTabsPr
   const gateScanner = useScannerGate(clients);
   const { guidance, beaconExit } = useSessionGuidance({ device, clients }, currentSession);
   const screens: TabScreens = {
-    home: { firstName, lotsClient: clients.lots, locationClient: clients.location, spotHold },
+    home: { firstName, receipts: clients.receipts, lotsClient: clients.lots, locationClient: clients.location, spotHold },
     scan: {
       ...scanTabActions(clients, tabs),
       gateScanner,
@@ -152,5 +193,6 @@ function TabContent({ tab, home, scan, account }: TabContentProps) {
 }
 
 const styles = StyleSheet.create({
+  close: { minWidth: 48, minHeight: 48, marginLeft: 12, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   app: { flex: 1 },
 });

@@ -12,6 +12,20 @@ interface LotSpotGroup extends AvailableSpotGroup {
   readonly lotId: string;
 }
 
+// What the lot list shows of each lot: occupancy and, since #151, its tariff.
+const ONLINE_LOT_COLUMNS = {
+  id: parkingLot.id,
+  name: parkingLot.name,
+  latitude: parkingLot.latitude,
+  longitude: parkingLot.longitude,
+  capacity: parkingLot.capacity,
+  vehicleCount: parkingLot.vehicleCount,
+  heldSpotCount: HELD_SPOT_COUNT,
+  assignedSpotCount: ASSIGNED_SPOT_COUNT,
+  pricingPolicy: parkingLot.pricingPolicy,
+  dailyCapCents: parkingLot.dailyCapCents,
+};
+
 // Spots are counted by flag combination; which category a combination belongs to is decided in domain/spots/spotCategories.
 export class PostgresLotAvailabilityRepository implements LotAvailabilityRepository {
   readonly #database: Database;
@@ -20,22 +34,12 @@ export class PostgresLotAvailabilityRepository implements LotAvailabilityReposit
     this.#database = database;
   }
 
-  async findOnlineLots(limit: number): Promise<readonly OnlineLot[]> {
+  async findOnlineLots(): Promise<readonly OnlineLot[]> {
     const lots = await this.#database
-      .select({
-        id: parkingLot.id,
-        name: parkingLot.name,
-        latitude: parkingLot.latitude,
-        longitude: parkingLot.longitude,
-        capacity: parkingLot.capacity,
-        vehicleCount: parkingLot.vehicleCount,
-        heldSpotCount: HELD_SPOT_COUNT,
-        assignedSpotCount: ASSIGNED_SPOT_COUNT,
-      })
+      .select(ONLINE_LOT_COLUMNS)
       .from(parkingLot)
       .where(eq(parkingLot.isOnline, true))
-      .orderBy(asc(parkingLot.name))
-      .limit(limit);
+      .orderBy(asc(parkingLot.name));
     const groups = await this.#availableSpotGroups(lots.map(({ id }) => id));
     return lots.map((lot) => onlineLotFromRow(lot, groups.filter(({ lotId }) => lotId === lot.id)));
   }

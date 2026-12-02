@@ -27,6 +27,8 @@ les recrée et remet le compteur à 0.
 | Entrée Démo | Parking Démo | entrée | `gkXGrHor9PJGFGYu4xrNZ5nMkid18rTHXBmuCuI63as` |
 | Sortie Démo | Parking Démo | sortie | `Vlsp0SpmrjrASkf5BViukfAHhaqATVEuKnksWh1tcOw` |
 | Entrée Roy | Garage Roy (hors ligne) | entrée | `qwWc90SgLYX15MzN2UBX8lSQA-hKBlaqbIG9v--98tM` |
+| Entrée Paliers | Parking Test Paliers | entrée | `sC_lGeu2tZI7I7wrV2XOaNkKqo8r45zbvGOIROUKCPo` |
+| Sortie Paliers | Parking Test Paliers | sortie | `CHZWCLzFHXiJ3AnqWnp_hC9M8uMpdr5ier9VvdLQZC0` |
 | Entrée Démo, clé **révoquée** | Parking Démo | entrée | `L-xYpKfzUH4NHKxi_r6EKJbBXOIiYvhbawTSt34sgRs` |
 
 ## QR des bornes semées
@@ -44,6 +46,8 @@ jusqu'au prochain seed.
 | Entrée Démo | `https://palier.app/q/palier1.00000000-0000-4000-8000-000000000701.-Un39K4J0Of87m3s0GAvLuA4iU_WHFQcti4imXHXk6s` | place attribuée, « Barrière ouverte » |
 | Sortie Démo | `https://palier.app/q/palier1.00000000-0000-4000-8000-000000000702.5zM0Mh2G5z5103ZlWxTZQpV74SzJzqo4FatczcMHJQ0` | « Ce QR n’est pas une borne d’entrée » |
 | Entrée Roy | `https://palier.app/q/palier1.00000000-0000-4000-8000-000000000703.58pH8pV4hMitS9Lj679T9Tw5EDVtxcUQ2aQDqVATUXY` | « Ce parking n’est pas en service » |
+| Entrée Paliers | `https://palier.app/q/palier1.00000000-0000-4000-8000-000000000704.nHu8OtBJ2awuTSpBtG713O3Lk8dum-XYZT9gUpmE9P8` | place attribuée à Parking Test Paliers, « Barrière ouverte » |
+| Sortie Paliers | `https://palier.app/q/palier1.00000000-0000-4000-8000-000000000705.1z22lIAjzBUjC7L0UvrXdGsbbAFuYvsUsFXyoIRUw-I` | « Ce QR n’est pas une borne d’entrée » |
 
 L'entrée exige `STRIPE_SECRET_KEY` (clé `sk_test_`) dans `apps/api/.env`, puis
 un seed, pour que les conducteurs aient une carte ; sans clé, l'entrée répond
@@ -105,7 +109,8 @@ Décision : `docs/decisions/044`.
 ## Utiliser la console
 
 1. Coller une clé dans « Clé d'appareil ». La clé ne quitte jamais la page :
-   ni URL, ni stockage du navigateur.
+   ni URL, ni stockage du navigateur. Seule la langue choisie est mémorisée
+   (`localStorage`), pour qu'un rechargement garde l'anglais.
 2. Appuyer sur « Boucle d'entrée fermée » ou « Boucle de sortie fermée ». Au
    premier appui, la console identifie la barrière (`GET /v1/gates/me`), affiche
    son nom, son sens et son parking, puis désactive le bouton de l'autre sens.
@@ -130,10 +135,26 @@ Décision : `docs/decisions/044`.
    2 minutes. » Un changement de câblage, d'adresse ou de boucles de la borne, ou une
    nouvelle clé d'appareil, efface la vérification : refaire le passage de test.
 
-Messages : « Clé d'appareil refusée » (clé inconnue, mal formée ou révoquée),
+Messages : « Clé d'appareil refusée » (clé inconnue ou révoquée, ou clé que
+l'en-tête ne peut pas porter : espace, accent, plus de 512 caractères),
 « Accès refusé pour cette barrière » (403), « Cette barrière n'a pas de
-boucles. » (409), « Impossible de joindre Palier. » (API arrêtée). Le bouton
-« English » passe toute la page en anglais.
+boucles. » (409), « Impossible de joindre Palier. » (API arrêtée). Chaque refus
+dit quoi faire ensuite. Le bouton « English » passe toute la page en anglais.
+
+Comportements de saisie :
+
+- La console ne vérifie plus la forme de la clé : toute clé que l'en-tête peut porter
+  part vers Palier, qui répond 401 si elle est fausse. Une clé collée est identifiée
+  après une pause de 400 ms dans la saisie ; une clé refusée l'affiche sans appui,
+  marque le champ `aria-invalid` et le relie au message. La saisie efface les deux.
+- Le champ de clé reste modifiable pendant un envoi : coller la clé de Sortie Démo
+  pendant un appui sur Entrée affiche l'identité de Sortie Démo et active son bouton ;
+  la réponse tardive ne change ni l'identité ni le message, mais un passage compté
+  par le serveur reste dans la liste.
+- Un appui sur la mauvaise boucle nomme le bon bouton et lui donne le focus.
+- « Envoi… » remplace le message avant chaque réponse, puis « Passage enregistré à
+  14:03:12 · 12 véhicules dans le parking » : le message change donc à chaque passage,
+  même identique au précédent, et le lecteur d'écran l'annonce à nouveau.
 
 ## Hors ligne (#12)
 
@@ -198,11 +219,15 @@ lot : voir la décision 031.
     from app_user u join vehicle v on v.user_id = u.id, chosen_spot
     where u.email = 'julie.tremblay@palier.test'
     returning id
+  ), counted as (
+    update gate set last_command_sequence = last_command_sequence + 1
+    where id = '00000000-0000-4000-8000-000000000701'
+    returning last_command_sequence
   )
-  insert into gate_command (gate_id, lot_id, kind, session_id, issued_at)
-  select '00000000-0000-4000-8000-000000000701', '00000000-0000-4000-8000-000000000201', 'OPEN', id,
-    now() - make_interval(secs => :ago)
-  from session returning session_id;
+  insert into gate_command (gate_id, lot_id, kind, session_id, issued_at, sequence)
+  select '00000000-0000-4000-8000-000000000701', '00000000-0000-4000-8000-000000000201', 'OPEN', session.id,
+    now() - make_interval(secs => :ago), counted.last_command_sequence
+  from session, counted returning session_id;
   SQL
   ```
 
@@ -243,10 +268,14 @@ lot : voir la décision 031.
   Le compteur baisse dans les deux cas (jamais sous 0). Le sens et le parking
   viennent de la barrière, jamais du corps. `closedAt` à plus de 5 minutes dans
   le futur : 400.
-- `GET /v1/gates/me/commands?after=<ISO 8601>&afterId=<uuid>` : `[{ id, kind: "OPEN", issuedAt }]`
-  de la barrière de la clé, triées par `issuedAt` puis `id`, 50 au plus ;
-  strictement après le curseur `(after, afterId)` (la dernière commande lue), ou
-  les 50 dernières sans curseur. Curseur incomplet ou illisible : 400.
+- `GET /v1/gates/me/commands?afterSequence=<n>` : `[{ id, kind: "OPEN", issuedAt, sequence }]`
+  de la barrière de la clé, triées par `sequence`, 50 au plus ;
+  strictement après `afterSequence` (la plus grande séquence lue), ou les 50
+  dernières sans curseur, de la plus ancienne à la plus récente. La séquence suit
+  l'ordre des commits de la barrière : une commande validée après le passage de la
+  console arrive quand même (`docs/decisions/048`). Curseur qui n'est pas un entier
+  de 0 à 2 147 483 647 ou mêlé à l'ancien `after`/`afterId` : 400
+  `CURSOR_INVALID`, aucune commande ; paramètre répété : 400 `FST_ERR_VALIDATION`.
 - Authentification : `Authorization: Bearer <clé>` (32 octets en base64url,
   43 caractères). Toute clé absente, mal formée, inconnue ou révoquée reçoit le
   même 401 avec `WWW-Authenticate: Bearer`, avant toute lecture du corps.

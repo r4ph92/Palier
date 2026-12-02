@@ -1,9 +1,11 @@
+import { closeStartupScanner } from './closeStartupScanner';
 import { act, screen, userEvent } from '@testing-library/react-native';
 import { ENTREE_DEMO_QR, FakeEntryClient } from './fakeEntryClient';
 import { FakeLotsClient, parkingDemoWith } from './fakeLotsClient';
 import { FakeParkingSessionClient } from './fakeParkingSessionClient';
 import { julieHoldAtParkingDemo, FakeSpotHoldClient } from './fakeSpotHoldClient';
 import { renderPalierApp, signedInJulie } from './renderPalierApp';
+import { acceptShownTariff } from './acceptShownTariff';
 
 async function scanWithHold(entry: FakeEntryClient) {
   const spotHold = new FakeSpotHoldClient(julieHoldAtParkingDemo());
@@ -12,6 +14,8 @@ async function scanWithHold(entry: FakeEntryClient) {
     testSignInEnabled: false,
     clients: () => ({ entry, parkingSession: new FakeParkingSessionClient(null), spotHold, lots: new FakeLotsClient(parkingDemoWith(0)) }),
   });
+
+  await closeStartupScanner();
   await screen.findByTestId('spot-hold-banner');
   const user = userEvent.setup();
   await user.press(await screen.findByRole('tab', { name: 'Scanner' }));
@@ -20,6 +24,7 @@ async function scanWithHold(entry: FakeEntryClient) {
   spotHold.activeHold = null;
   await user.type(screen.getByLabelText('Contenu du QR'), ENTREE_DEMO_QR);
   await user.press(screen.getByRole('button', { name: 'Scanner' }));
+  await acceptShownTariff(user);
   return { spotHold, user, readsBeforeScan };
 }
 
