@@ -30,12 +30,19 @@ export interface WalksVerdict {
   readonly passed: boolean;
 }
 
-// Only a switch to the target aisle counts: a nearer exit-lane beacon on the way is not aisle 2.
+// The aisles a walk goes between, as #14 words it: aisle 1 to aisle 2.
+export interface WalkAisles {
+  readonly fromMinor: number;
+  readonly toMinor: number;
+}
+
+// A walk must start from the first aisle and reach the second: a nearer exit-lane beacon on either side does not count.
 // Once there, any other aisle seen before "Fin du passage" counts as switching back.
-export function walkResult(readings: readonly AisleReading[], walk: Walk, targetMinor: number): WalkResult {
+export function walkResult(readings: readonly AisleReading[], walk: Walk, aisles: WalkAisles): WalkResult {
+  const targetMinor = aisles.toMinor;
   const fromMinor = lastMinorBefore(readings, walk.midlineAt);
   const during = readings.filter((reading) => reading.at >= walk.midlineAt && reading.at <= walk.endedAt);
-  const switchIndex = fromMinor === null || fromMinor === targetMinor ? -1 : during.findIndex((reading) => reading.minor === targetMinor);
+  const switchIndex = fromMinor === aisles.fromMinor ? during.findIndex((reading) => reading.minor === targetMinor) : -1;
   const switchReading = during[switchIndex];
   if (switchReading === undefined) {
     return { fromMinor, toMinor: null, switchDelayMs: null, switchedBack: false, passed: false };
@@ -51,8 +58,8 @@ export function walkResult(readings: readonly AisleReading[], walk: Walk, target
   };
 }
 
-export function walksVerdict(readings: readonly AisleReading[], walks: readonly Walk[], targetMinor: number): WalksVerdict {
-  const results = walks.map((walk) => walkResult(readings, walk, targetMinor));
+export function walksVerdict(readings: readonly AisleReading[], walks: readonly Walk[], aisles: WalkAisles): WalksVerdict {
+  const results = walks.map((walk) => walkResult(readings, walk, aisles));
   const passedCount = results.filter((result) => result.passed).length;
   return {
     walks: results,

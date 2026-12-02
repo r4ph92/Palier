@@ -6,7 +6,7 @@ import { walksVerdict, type AisleReading, type Walk, type WalksVerdict } from '.
 
 // The demo beacons of #14 broadcast Parking Démo's major; the walks go from aisle minor 1 to aisle minor 2.
 export const DIAGNOSTIC_MAJOR = 1;
-export const WALK_TARGET_MINOR = 2;
+export const DIAGNOSTIC_WALK = { fromMinor: 1, toMinor: 2 } as const;
 
 // About an hour of callbacks at one per second; a forgotten session stops growing instead of exhausting memory.
 const MAX_LINES = 4000;
@@ -183,7 +183,7 @@ export class BeaconDiagnosticSession {
       nearestMinor: lastReading === undefined ? null : lastReading.minor,
       midlineAt: this.midlineAt,
       survival: this.startedAt === null ? null : survivalVerdict(this.callbackTimes, this.startedAt, this.stoppedAt ?? this.now()),
-      walks: walksVerdict(this.readings, this.walks, WALK_TARGET_MINOR),
+      walks: walksVerdict(this.readings, this.walks, DIAGNOSTIC_WALK),
       recentLines: this.lines.slice(-RECENT_LINES).reverse(),
     };
   }
