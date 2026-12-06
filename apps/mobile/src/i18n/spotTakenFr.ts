@@ -8,7 +8,7 @@ export const spotTakenFr = {
   cancel: 'Garder %{number}',
   sending: SENDING,
   newSpotLead: 'Nouvelle place\u00A0: ',
-  noneFree: 'Aucune autre place libre\u00A0— garez-vous sur une place libre non réservée et indiquez son numéro',
+  noneFree: 'Aucune autre place libre pour votre véhicule\u00A0— si %{number} s’est libérée, garez-vous-y et indiquez %{number}\u00A0; sinon, adressez-vous au personnel',
   unreachable: UNREACHABLE,
   tooManyAttempts: TOO_MANY_ATTEMPTS,
   limitReached: 'Vous avez atteint la limite de signalements pour cette session. Rendez-vous à la place indiquée ou signalez votre position au personnel.',
