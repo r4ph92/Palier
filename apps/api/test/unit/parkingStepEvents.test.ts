@@ -5,13 +5,11 @@ import { PostgresParkedAnswerRepository } from '../../src/infrastructure/postgre
 import { PostgresParkedPresumptionRepository } from '../../src/infrastructure/postgres/PostgresParkedPresumptionRepository.ts';
 import { onlyAppendedSessionEvent } from './fakes/appendedSessionEvents.ts';
 import { ScriptedSql } from './fakes/scriptedSql.ts';
-import { AISLE_A_ID } from '../../src/seed/fixtures/parkingDemo.ts';
+import { JULIE_TREMBLAY_ID } from '../../src/config/testPersonas.ts';
+import { AISLE_A_ID, AISLE_B_ID, PARKING_DEMO_ID } from '../../src/seed/fixtures/parkingDemo.ts';
 import { NO_FLAGS_ROW, STANDARD_VEHICLE_ROW } from './fakes/answerRows.ts';
 
-const JULIE_ID = '00000000-0000-4000-8000-000000000501';
 const SESSION_ID = '00000000-0000-4000-8000-000000000951';
-const LOT_ID = '00000000-0000-4000-8000-000000000201';
-const AISLE_B_ID = '00000000-0000-4000-8000-000000000402';
 const SPOT_A1_ID = '00000000-0000-4000-8000-0000000003a1';
 const SPOT_B3_ID = '00000000-0000-4000-8000-0000000003b3';
 const WALKED_AT = new Date('2026-11-14T18:05:00Z');
@@ -22,11 +20,11 @@ const aisleB = { detected_aisle_id: AISLE_B_ID, detected_aisle_code: 'B', detect
 const noAisle = { detected_aisle_id: null, detected_aisle_code: null, detected_aisle_minor: null };
 
 function factsRow(detected: typeof aisleA | typeof noAisle, state: EntrySessionState = 'ENTRY_CONFIRMED') {
-  return { state, parked_at: null, lot_id: LOT_ID, assigned_spot_id: SPOT_A1_ID, assigned_aisle_id: AISLE_A_ID, ...detected };
+  return { state, parked_at: null, lot_id: PARKING_DEMO_ID, assigned_spot_id: SPOT_A1_ID, assigned_aisle_id: AISLE_A_ID, ...detected };
 }
 
 function walkIn(minor: number | null): WalkingSignal {
-  return { sessionId: SESSION_ID, driverId: JULIE_ID, detectedAt: WALKED_AT, detectedAisleMinor: minor };
+  return { sessionId: SESSION_ID, driverId: JULIE_TREMBLAY_ID, detectedAt: WALKED_AT, detectedAisleMinor: minor };
 }
 
 function walkWith(scripted: ScriptedSql, signal: WalkingSignal) {
@@ -152,19 +150,19 @@ describe('Julie walks away in aisle B, then answers B-3 (story #156)', () => {
     const detected = onlyAppendedSessionEvent(scripted);
     expect(detected.kind).toBe('AISLE_DETECTED');
     expect(detected.payload).toEqual({ aisleId: AISLE_B_ID, aisleCode: 'B', beaconMinor: 2, isAssignedAisle: false });
-    expect([detected.sessionId, detected.lotId]).toEqual([SESSION_ID, LOT_ID]);
+    expect([detected.sessionId, detected.lotId]).toEqual([SESSION_ID, PARKING_DEMO_ID]);
     expect(detected.occurredAtText).toMatch(/select "parked_at" from parking_session where id = \$\d+/);
   });
 
   it('logs her answer with the spot she gave, at the answer time, in the answer transaction', async () => {
     const scripted = new ScriptedSql()
-      .answer('read-session-lot', [{ lot_id: LOT_ID }])
+      .answer('read-session-lot', [{ lot_id: PARKING_DEMO_ID }])
       .answer('lock-answering-session', [{ state: 'PARKED_UNCONFIRMED', assigned_spot_id: SPOT_A1_ID, assigned_spot_state: 'OCCUPIED_UNKNOWN', number: null, aisle_code: null, level_code: null, ...STANDARD_VEHICLE_ROW }])
       .answer('lock-answered-spot', [{ id: SPOT_B3_ID, state: 'AVAILABLE', number: 'B-3', aisle_code: 'B', level_code: 'P1', ...NO_FLAGS_ROW }])
       .answer('occupy-answered-spot', [{ id: SPOT_B3_ID }])
       .answer('confirm-parked-spot', [{ id: SESSION_ID }]);
 
-    await new PostgresParkedAnswerRepository(scripted.database()).answer({ sessionId: SESSION_ID, driverId: JULIE_ID, spotNumber: 'B-3' });
+    await new PostgresParkedAnswerRepository(scripted.database()).answer({ sessionId: SESSION_ID, driverId: JULIE_TREMBLAY_ID, spotNumber: 'B-3' });
 
     expect(scripted.transactionsOf('append-session-event')).toEqual(scripted.transactionsOf('confirm-parked-spot'));
     const confirmed = onlyAppendedSessionEvent(scripted);
@@ -175,11 +173,11 @@ describe('Julie walks away in aisle B, then answers B-3 (story #156)', () => {
 
   it('logs no answer for a spot refused without any write', async () => {
     const scripted = new ScriptedSql()
-      .answer('read-session-lot', [{ lot_id: LOT_ID }])
+      .answer('read-session-lot', [{ lot_id: PARKING_DEMO_ID }])
       .answer('lock-answering-session', [{ state: 'PARKED_UNCONFIRMED', assigned_spot_id: SPOT_A1_ID, assigned_spot_state: 'OCCUPIED_UNKNOWN', number: null, aisle_code: null, level_code: null, ...STANDARD_VEHICLE_ROW }])
       .answer('lock-answered-spot', [{ id: SPOT_B3_ID, state: 'OCCUPIED', number: 'B-3', aisle_code: 'B', level_code: 'P1', ...NO_FLAGS_ROW }]);
 
-    await expect(new PostgresParkedAnswerRepository(scripted.database()).answer({ sessionId: SESSION_ID, driverId: JULIE_ID, spotNumber: 'B-3' })).resolves.toEqual({ outcome: 'spot-taken' });
+    await expect(new PostgresParkedAnswerRepository(scripted.database()).answer({ sessionId: SESSION_ID, driverId: JULIE_TREMBLAY_ID, spotNumber: 'B-3' })).resolves.toEqual({ outcome: 'spot-taken' });
     expect(scripted.labels()).toEqual(['read-session-lot', 'limit-lock-wait', 'lock-lot', 'lock-answering-session', 'lock-answered-spot']);
   });
 });
