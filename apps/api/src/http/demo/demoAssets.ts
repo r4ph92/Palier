@@ -44,6 +44,7 @@ export const DEMO_ASSETS: Readonly<Record<string, DemoAsset>> = {
   'offlineControls.js': { contentType: JAVASCRIPT, location: besideThisFile('offlineControls.js') },
   'offlineMode.js': { contentType: JAVASCRIPT, location: besideThisFile('offlineMode.js') },
   'queueStorage.js': { contentType: JAVASCRIPT, location: besideThisFile('queueStorage.js') },
+  'siteStorage.js': { contentType: JAVASCRIPT, location: besideThisFile('siteStorage.js') },
   'readerRead.js': { contentType: JAVASCRIPT, location: besideThisFile('readerRead.js') },
   'testPassage.js': { contentType: JAVASCRIPT, location: besideThisFile('testPassage.js') },
   'Archivo_400Regular.ttf': {
