@@ -29,6 +29,7 @@ import type {
   SpotAttributes,
   StripeOnboardingLink,
 } from '@palier/shared-types';
+import type { AisleMinorChange } from '@palier/shared-types/aisleMinor';
 import type { BeaconBatteryReading } from '@palier/shared-types/beaconBattery';
 import type { GateDraft, GateSettings } from '@palier/shared-types/gateDraft';
 import { DASHBOARD_CSRF_HEADER, DASHBOARD_CSRF_VALUE } from '@palier/shared-types/dashboard';
@@ -159,6 +160,8 @@ export const dashboardClient = {
     dashboardRequest<DashboardLotMap>(`${lotPathOf(lotId)}/levels/${encodeURIComponent(levelId)}/aisles`, { method: 'POST', body: aisle }),
   recordBeaconBattery: (lotId: string, aisleId: string, reading: BeaconBatteryReading) =>
     dashboardRequest<DashboardLotMap>(`${aislePathOf(lotId, aisleId)}/beacon-battery`, { method: 'PUT', body: reading }),
+  changeAisleMinor: (lotId: string, aisleId: string, change: AisleMinorChange) =>
+    dashboardRequest<DashboardLotMap>(`${aislePathOf(lotId, aisleId)}/beacon-minor`, { method: 'PUT', body: change }),
   sessions: (lotId: string, request: SessionListRequest) => dashboardRequest<DashboardSessionList>(`${lotPathOf(lotId)}/sessions?${sessionsQueryOf(request)}`),
   session: (lotId: string, sessionId: string) => dashboardRequest<DashboardSessionDetail>(`${lotPathOf(lotId)}/sessions/${encodeURIComponent(sessionId)}`),
   lotEquipment: (lotId: string) => dashboardRequest<DashboardLotEquipment>(`${lotPathOf(lotId)}/equipment`),

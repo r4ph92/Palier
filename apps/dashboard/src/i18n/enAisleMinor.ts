@@ -4,7 +4,7 @@ export const enAisleMinor: typeof frAisleMinor = {
   title: 'Change an aisle’s minor',
   intro: 'After reprogramming or replacing an aisle’s beacon, enter its new minor. The exit lane keeps minor 0.',
   aisleLabel: 'Aisle',
-  aisleOption: 'Level %{level}, aisle %{aisle}, minor %{minor}',
+  aisleOption: 'Level %{level}, aisle %{aisle} — minor %{minor}',
   minorLabel: 'New minor',
   submit: 'Change the minor',
   submitting: 'Changing…',
