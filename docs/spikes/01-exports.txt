@@ -1,0 +1,861 @@
+Essaie #1
+
+Palier — diagnostic balises (#14)
+UUID 7B8098B8-9525-4406-AB73-4ABD2095EDC3, major 1
+Survie : réussie, 294 rappels en 294,9 s, plus grand écart 2,0 s
+Passages réussis : 0 sur 0
+
+16:13:10.321  Session démarrée : UUID 7B8098B8-9525-4406-AB73-4ABD2095EDC3, major 1
+16:13:10.330  Ranging démarré
+16:13:10.332  Autorisation de localisation : toujours
+16:13:10.800  Dans la région du parking
+16:13:11.362  Rappel : 1/2 near 1.0 m -57 dBm, 1/1 near 1.0 m -57 dBm, 1/3 near 1.9 m -62 dBm → minor 2
+16:13:12.356  Rappel : 1/1 near 0.8 m -55 dBm, 1/2 near 1.0 m -57 dBm, 1/3 near 1.9 m -62 dBm → minor 1
+16:13:13.357  Rappel : 1/3 unknown -1.0 m 0 dBm, 1/1 near 0.8 m -56 dBm, 1/2 near 1.1 m -58 dBm → minor 1
+16:13:14.360  Rappel : 1/1 near 0.9 m -58 dBm, 1/2 near 1.1 m -59 dBm, 1/3 near 1.9 m -62 dBm → minor 1
+16:13:15.360  Rappel : 1/2 near 0.9 m -54 dBm, 1/1 near 1.0 m -58 dBm, 1/3 near 1.9 m -62 dBm → minor 2
+16:13:16.360  Rappel : 1/2 near 0.8 m -53 dBm, 1/1 near 1.0 m -56 dBm, 1/3 near 1.5 m -58 dBm → minor 2
+16:13:17.359  Rappel : 1/2 near 0.8 m -56 dBm, 1/1 near 0.9 m -56 dBm, 1/3 near 1.2 m -55 dBm → minor 2
+16:13:18.359  Rappel : 1/2 near 0.6 m -50 dBm, 1/3 near 1.0 m -54 dBm, 1/1 near 1.0 m -58 dBm → minor 2
+16:13:19.360  Rappel : 1/2 near 0.5 m -50 dBm, 1/1 near 1.0 m -56 dBm, 1/3 near 1.0 m -58 dBm → minor 2
+16:13:20.360  Rappel : 1/2 near 0.5 m -51 dBm, 1/1 near 0.9 m -56 dBm, 1/3 near 1.0 m -58 dBm → minor 2
+16:13:21.360  Rappel : 1/3 unknown -1.0 m 0 dBm, 1/2 near 0.5 m -50 dBm, 1/1 near 0.9 m -56 dBm → minor 2
+16:13:22.360  Rappel : 1/2 near 0.5 m -50 dBm, 1/1 near 0.9 m -56 dBm, 1/3 near 1.1 m -58 dBm → minor 2
+16:13:23.361  Rappel : 1/2 near 0.4 m -50 dBm, 1/1 near 0.9 m -56 dBm, 1/3 near 1.1 m -58 dBm → minor 2
+16:13:24.360  Rappel : 1/2 near 0.4 m -51 dBm, 1/1 near 1.0 m -60 dBm, 1/3 near 1.0 m -56 dBm → minor 2
+16:13:25.360  Rappel : 1/2 near 0.4 m -50 dBm, 1/3 near 1.0 m -56 dBm, 1/1 near 1.0 m -60 dBm → minor 2
+16:13:26.529  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 near 1.1 m -60 dBm, 1/3 near 1.1 m -62 dBm → minor 1
+16:13:27.357  Rappel : 1/2 near 0.5 m -54 dBm, 1/1 near 1.1 m -60 dBm, 1/3 near 1.2 m -62 dBm → minor 2
+16:13:28.359  Rappel : 1/2 near 0.5 m -54 dBm, 1/1 near 1.2 m -60 dBm, 1/3 near 1.2 m -60 dBm → minor 2
+16:13:29.356  Rappel : 1/2 near 0.6 m -55 dBm, 1/1 near 1.2 m -61 dBm, 1/3 near 1.2 m -60 dBm → minor 2
+16:13:30.466  Rappel : 1/3 unknown -1.0 m 0 dBm, 1/2 near 0.6 m -55 dBm, 1/1 near 1.3 m -61 dBm → minor 2
+16:13:31.360  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 near 1.2 m -58 dBm, 1/3 near 1.3 m -60 dBm → minor 1
+16:13:33.319  Rappel : 1/2 near 0.8 m -60 dBm, 1/1 near 1.2 m -58 dBm, 1/3 near 1.3 m -60 dBm → minor 2
+16:13:33.355  Rappel : 1/2 near 0.8 m -56 dBm, 1/1 near 1.3 m -61 dBm, 1/3 near 1.5 m -62 dBm → minor 2
+16:13:34.436  Rappel : 1/2 near 0.9 m -56 dBm, 1/1 near 1.3 m -58 dBm, 1/3 near 1.5 m -60 dBm → minor 2
+16:13:35.603  Rappel : 1/2 near 0.9 m -56 dBm, 1/1 near 1.2 m -58 dBm, 1/3 near 1.5 m -60 dBm → minor 2
+16:13:36.358  Rappel : 1/2 near 0.9 m -59 dBm, 1/1 near 1.4 m -63 dBm, 1/3 near 1.5 m -60 dBm → minor 2
+16:13:37.355  Rappel : 1/2 near 1.0 m -59 dBm, 1/1 near 1.5 m -63 dBm, 1/3 near 1.7 m -67 dBm → minor 2
+16:13:38.356  Rappel : 1/2 near 1.1 m -60 dBm, 1/1 near 1.7 m -67 dBm, 1/3 near 1.9 m -67 dBm → minor 2
+16:13:39.357  Rappel : 1/2 near 1.2 m -61 dBm, 1/1 near 2.0 m -67 dBm, 1/3 near 2.3 m -70 dBm → minor 2
+16:13:40.360  Rappel : 1/2 near 1.3 m -60 dBm, 1/3 near 2.3 m -64 dBm, 1/1 far 2.4 m -71 dBm → minor 2
+16:13:41.360  Rappel : 1/2 near 1.3 m -59 dBm, 1/3 near 2.3 m -64 dBm, 1/1 far 2.7 m -70 dBm → minor 2
+16:13:42.362  Rappel : 1/2 near 1.2 m -58 dBm, 1/3 near 2.4 m -65 dBm, 1/1 far 2.9 m -67 dBm → minor 2
+16:13:43.361  Rappel : 1/2 near 1.3 m -61 dBm, 1/3 near 2.5 m -65 dBm, 1/1 far 3.1 m -68 dBm → minor 2
+16:13:44.359  Rappel : 1/2 near 1.4 m -61 dBm, 1/3 far 2.5 m -65 dBm, 1/1 far 3.5 m -72 dBm → minor 2
+16:13:45.356  Rappel : 1/2 near 1.4 m -60 dBm, 1/3 far 2.6 m -66 dBm, 1/1 far 3.7 m -71 dBm → minor 2
+16:13:46.355  Rappel : 1/2 near 1.4 m -60 dBm, 1/3 far 2.6 m -64 dBm, 1/1 far 3.8 m -68 dBm → minor 2
+16:13:47.358  Rappel : 1/2 near 1.5 m -61 dBm, 1/3 far 2.6 m -64 dBm, 1/1 far 3.9 m -69 dBm → minor 2
+16:13:48.355  Rappel : 1/2 near 1.5 m -60 dBm, 1/3 near 2.6 m -64 dBm, 1/1 far 4.1 m -72 dBm → minor 2
+16:13:49.363  Rappel : 1/2 near 1.5 m -60 dBm, 1/3 near 2.6 m -65 dBm, 1/1 far 4.3 m -72 dBm → minor 2
+16:13:50.360  Rappel : 1/2 near 1.5 m -61 dBm, 1/3 near 2.6 m -64 dBm, 1/1 far 4.4 m -71 dBm → minor 2
+16:13:51.360  Rappel : 1/2 near 1.5 m -60 dBm, 1/3 near 2.6 m -64 dBm, 1/1 far 4.2 m -66 dBm → minor 2
+16:13:52.675  Rappel : 1/2 near 1.5 m -60 dBm, 1/3 far 2.7 m -68 dBm, 1/1 far 3.8 m -63 dBm → minor 2
+16:13:53.609  Rappel : 1/2 near 1.8 m -71 dBm, 1/3 far 2.8 m -66 dBm, 1/1 far 3.4 m -63 dBm → minor 2
+16:13:54.358  Rappel : 1/2 near 1.8 m -61 dBm, 1/3 far 2.8 m -65 dBm, 1/1 far 3.9 m -79 dBm → minor 2
+16:13:55.358  Rappel : 1/2 near 1.7 m -61 dBm, 1/3 far 2.8 m -65 dBm, 1/1 far 3.9 m -67 dBm → minor 2
+16:13:56.360  Rappel : 1/2 near 1.7 m -61 dBm, 1/3 far 2.9 m -67 dBm, 1/1 far 3.7 m -66 dBm → minor 2
+16:13:57.355  Rappel : 1/2 near 2.2 m -73 dBm, 1/3 far 2.4 m -60 dBm, 1/1 far 3.6 m -66 dBm → minor 2
+16:13:58.360  Rappel : 1/2 far 1.9 m -60 dBm, 1/3 far 2.1 m -60 dBm, 1/1 far 3.4 m -65 dBm → minor 2
+16:13:59.360  Rappel : 1/2 near 1.8 m -60 dBm, 1/3 far 2.3 m -67 dBm, 1/1 far 3.3 m -65 dBm → minor 2
+16:14:00.353  Rappel : 1/2 near 1.7 m -60 dBm, 1/3 far 2.4 m -66 dBm, 1/1 far 3.2 m -65 dBm → minor 2
+16:14:01.357  Rappel : 1/1 near 3.1 m -65 dBm, 1/2 far 1.6 m -59 dBm, 1/3 far 2.3 m -62 dBm → minor 2
+16:14:02.028  Écran verrouillé
+16:14:02.329  App en arrière-plan
+16:14:02.401  Rappel : 1/1 unknown -1.0 m 0 dBm, 1/2 near 1.5 m -58 dBm, 1/3 far 2.2 m -62 dBm → minor 2
+16:14:03.357  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:14:04.360  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:14:05.357  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:14:06.355  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:14:07.359  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:14:08.360  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:14:09.354  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:14:10.360  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:14:11.358  Rappel : aucune balise → aucune allée
+16:14:12.357  Rappel : aucune balise → aucune allée
+16:14:13.355  Rappel : aucune balise → aucune allée
+16:14:14.356  Rappel : aucune balise → aucune allée
+16:14:15.359  Rappel : aucune balise → aucune allée
+16:14:16.358  Rappel : aucune balise → aucune allée
+16:14:17.356  Rappel : aucune balise → aucune allée
+16:14:18.358  Rappel : aucune balise → aucune allée
+16:14:19.358  Rappel : aucune balise → aucune allée
+16:14:20.358  Rappel : aucune balise → aucune allée
+16:14:21.356  Rappel : aucune balise → aucune allée
+16:14:22.358  Rappel : aucune balise → aucune allée
+16:14:23.358  Rappel : aucune balise → aucune allée
+16:14:24.358  Rappel : aucune balise → aucune allée
+16:14:25.358  Rappel : aucune balise → aucune allée
+16:14:26.359  Rappel : aucune balise → aucune allée
+16:14:27.359  Rappel : aucune balise → aucune allée
+16:14:28.358  Rappel : aucune balise → aucune allée
+16:14:29.359  Rappel : aucune balise → aucune allée
+16:14:30.359  Rappel : aucune balise → aucune allée
+16:14:31.359  Rappel : aucune balise → aucune allée
+16:14:32.357  Rappel : aucune balise → aucune allée
+16:14:33.359  Rappel : aucune balise → aucune allée
+16:14:34.359  Rappel : aucune balise → aucune allée
+16:14:35.356  Rappel : aucune balise → aucune allée
+16:14:36.356  Rappel : aucune balise → aucune allée
+16:14:37.356  Rappel : aucune balise → aucune allée
+16:14:38.355  Rappel : aucune balise → aucune allée
+16:14:39.358  Rappel : aucune balise → aucune allée
+16:14:40.358  Rappel : aucune balise → aucune allée
+16:14:41.359  Rappel : aucune balise → aucune allée
+16:14:42.358  Rappel : aucune balise → aucune allée
+16:14:43.359  Rappel : aucune balise → aucune allée
+16:14:44.359  Rappel : aucune balise → aucune allée
+16:14:45.359  Rappel : aucune balise → aucune allée
+16:14:46.359  Rappel : aucune balise → aucune allée
+16:14:47.356  Rappel : aucune balise → aucune allée
+16:14:48.359  Rappel : aucune balise → aucune allée
+16:14:49.359  Rappel : aucune balise → aucune allée
+16:14:50.355  Rappel : aucune balise → aucune allée
+16:14:51.358  Rappel : aucune balise → aucune allée
+16:14:52.353  Rappel : aucune balise → aucune allée
+16:14:53.357  Rappel : aucune balise → aucune allée
+16:14:54.356  Rappel : aucune balise → aucune allée
+16:14:55.357  Rappel : aucune balise → aucune allée
+16:14:56.358  Rappel : aucune balise → aucune allée
+16:14:57.358  Rappel : aucune balise → aucune allée
+16:14:58.358  Rappel : aucune balise → aucune allée
+16:14:59.359  Rappel : aucune balise → aucune allée
+16:15:00.359  Rappel : aucune balise → aucune allée
+16:15:01.359  Rappel : aucune balise → aucune allée
+16:15:02.358  Rappel : aucune balise → aucune allée
+16:15:03.358  Rappel : aucune balise → aucune allée
+16:15:04.358  Rappel : aucune balise → aucune allée
+16:15:05.354  Rappel : aucune balise → aucune allée
+16:15:06.356  Rappel : aucune balise → aucune allée
+16:15:07.357  Rappel : aucune balise → aucune allée
+16:15:08.357  Rappel : aucune balise → aucune allée
+16:15:09.358  Rappel : aucune balise → aucune allée
+16:15:10.358  Rappel : aucune balise → aucune allée
+16:15:11.358  Rappel : aucune balise → aucune allée
+16:15:12.358  Rappel : aucune balise → aucune allée
+16:15:13.357  Rappel : aucune balise → aucune allée
+16:15:14.357  Rappel : aucune balise → aucune allée
+16:15:15.358  Rappel : aucune balise → aucune allée
+16:15:16.358  Rappel : aucune balise → aucune allée
+16:15:17.358  Rappel : aucune balise → aucune allée
+16:15:18.358  Rappel : aucune balise → aucune allée
+16:15:19.358  Rappel : aucune balise → aucune allée
+16:15:20.359  Rappel : aucune balise → aucune allée
+16:15:21.358  Rappel : aucune balise → aucune allée
+16:15:22.358  Rappel : aucune balise → aucune allée
+16:15:23.358  Rappel : aucune balise → aucune allée
+16:15:24.358  Rappel : aucune balise → aucune allée
+16:15:25.358  Rappel : aucune balise → aucune allée
+16:15:26.358  Rappel : aucune balise → aucune allée
+16:15:27.358  Rappel : aucune balise → aucune allée
+16:15:28.358  Rappel : aucune balise → aucune allée
+16:15:29.358  Rappel : aucune balise → aucune allée
+16:15:30.358  Rappel : aucune balise → aucune allée
+16:15:31.358  Rappel : aucune balise → aucune allée
+16:15:32.354  Rappel : aucune balise → aucune allée
+16:15:33.358  Rappel : aucune balise → aucune allée
+16:15:34.357  Rappel : aucune balise → aucune allée
+16:15:35.358  Rappel : aucune balise → aucune allée
+16:15:36.358  Rappel : aucune balise → aucune allée
+16:15:37.358  Rappel : aucune balise → aucune allée
+16:15:38.358  Rappel : aucune balise → aucune allée
+16:15:39.358  Rappel : aucune balise → aucune allée
+16:15:40.358  Rappel : aucune balise → aucune allée
+16:15:41.357  Rappel : aucune balise → aucune allée
+16:15:42.358  Rappel : aucune balise → aucune allée
+16:15:43.358  Rappel : aucune balise → aucune allée
+16:15:44.358  Rappel : aucune balise → aucune allée
+16:15:45.358  Rappel : aucune balise → aucune allée
+16:15:46.358  Rappel : aucune balise → aucune allée
+16:15:47.356  Rappel : aucune balise → aucune allée
+16:15:48.358  Rappel : aucune balise → aucune allée
+16:15:49.358  Rappel : aucune balise → aucune allée
+16:15:50.358  Rappel : aucune balise → aucune allée
+16:15:51.358  Rappel : aucune balise → aucune allée
+16:15:52.356  Rappel : aucune balise → aucune allée
+16:15:53.358  Rappel : aucune balise → aucune allée
+16:15:54.358  Rappel : aucune balise → aucune allée
+16:15:55.358  Rappel : aucune balise → aucune allée
+16:15:56.358  Rappel : aucune balise → aucune allée
+16:15:57.358  Rappel : aucune balise → aucune allée
+16:15:58.358  Rappel : aucune balise → aucune allée
+16:15:59.356  Rappel : aucune balise → aucune allée
+16:16:00.354  Rappel : aucune balise → aucune allée
+16:16:01.358  Rappel : aucune balise → aucune allée
+16:16:02.357  Rappel : aucune balise → aucune allée
+16:16:03.358  Rappel : aucune balise → aucune allée
+16:16:04.358  Rappel : aucune balise → aucune allée
+16:16:05.353  Rappel : aucune balise → aucune allée
+16:16:06.358  Rappel : aucune balise → aucune allée
+16:16:07.358  Rappel : aucune balise → aucune allée
+16:16:08.358  Rappel : aucune balise → aucune allée
+16:16:09.358  Rappel : aucune balise → aucune allée
+16:16:10.357  Rappel : aucune balise → aucune allée
+16:16:11.358  Rappel : aucune balise → aucune allée
+16:16:12.358  Rappel : aucune balise → aucune allée
+16:16:13.358  Rappel : aucune balise → aucune allée
+16:16:14.358  Rappel : aucune balise → aucune allée
+16:16:15.358  Rappel : aucune balise → aucune allée
+16:16:16.358  Rappel : aucune balise → aucune allée
+16:16:17.357  Rappel : aucune balise → aucune allée
+16:16:18.358  Rappel : aucune balise → aucune allée
+16:16:19.358  Rappel : aucune balise → aucune allée
+16:16:20.358  Rappel : aucune balise → aucune allée
+16:16:21.358  Rappel : aucune balise → aucune allée
+16:16:22.353  Rappel : aucune balise → aucune allée
+16:16:23.358  Rappel : aucune balise → aucune allée
+16:16:24.357  Rappel : aucune balise → aucune allée
+16:16:25.358  Rappel : aucune balise → aucune allée
+16:16:26.358  Rappel : aucune balise → aucune allée
+16:16:27.357  Rappel : aucune balise → aucune allée
+16:16:28.357  Rappel : aucune balise → aucune allée
+16:16:29.358  Rappel : aucune balise → aucune allée
+16:16:30.357  Rappel : aucune balise → aucune allée
+16:16:31.357  Rappel : aucune balise → aucune allée
+16:16:32.357  Rappel : aucune balise → aucune allée
+16:16:33.357  Rappel : aucune balise → aucune allée
+16:16:34.357  Rappel : aucune balise → aucune allée
+16:16:35.357  Rappel : aucune balise → aucune allée
+16:16:36.357  Rappel : aucune balise → aucune allée
+16:16:37.356  Rappel : aucune balise → aucune allée
+16:16:38.354  Rappel : aucune balise → aucune allée
+16:16:39.357  Rappel : aucune balise → aucune allée
+16:16:40.357  Rappel : aucune balise → aucune allée
+16:16:41.352  Rappel : aucune balise → aucune allée
+16:16:42.353  Rappel : aucune balise → aucune allée
+16:16:43.352  Rappel : aucune balise → aucune allée
+16:16:44.355  Rappel : aucune balise → aucune allée
+16:16:45.357  Rappel : aucune balise → aucune allée
+16:16:46.355  Rappel : aucune balise → aucune allée
+16:16:47.357  Rappel : aucune balise → aucune allée
+16:16:48.358  Rappel : aucune balise → aucune allée
+16:16:49.354  Rappel : aucune balise → aucune allée
+16:16:50.357  Rappel : aucune balise → aucune allée
+16:16:51.352  Rappel : aucune balise → aucune allée
+16:16:52.357  Rappel : aucune balise → aucune allée
+16:16:53.357  Rappel : aucune balise → aucune allée
+16:16:54.352  Rappel : aucune balise → aucune allée
+16:16:55.358  Rappel : aucune balise → aucune allée
+16:16:56.356  Rappel : aucune balise → aucune allée
+16:16:57.357  Rappel : aucune balise → aucune allée
+16:16:58.355  Rappel : aucune balise → aucune allée
+16:16:59.358  Rappel : aucune balise → aucune allée
+16:17:00.357  Rappel : aucune balise → aucune allée
+16:17:01.356  Rappel : aucune balise → aucune allée
+16:17:02.354  Rappel : aucune balise → aucune allée
+16:17:03.357  Rappel : aucune balise → aucune allée
+16:17:04.357  Rappel : aucune balise → aucune allée
+16:17:05.357  Rappel : aucune balise → aucune allée
+16:17:06.357  Rappel : aucune balise → aucune allée
+16:17:07.357  Rappel : aucune balise → aucune allée
+16:17:08.356  Rappel : aucune balise → aucune allée
+16:17:09.356  Rappel : aucune balise → aucune allée
+16:17:10.354  Rappel : aucune balise → aucune allée
+16:17:11.357  Rappel : aucune balise → aucune allée
+16:17:12.357  Rappel : aucune balise → aucune allée
+16:17:13.357  Rappel : aucune balise → aucune allée
+16:17:14.357  Rappel : aucune balise → aucune allée
+16:17:15.357  Rappel : aucune balise → aucune allée
+16:17:16.356  Rappel : aucune balise → aucune allée
+16:17:17.357  Rappel : aucune balise → aucune allée
+16:17:18.357  Rappel : aucune balise → aucune allée
+16:17:19.357  Rappel : aucune balise → aucune allée
+16:17:20.357  Rappel : aucune balise → aucune allée
+16:17:21.357  Rappel : aucune balise → aucune allée
+16:17:22.357  Rappel : aucune balise → aucune allée
+16:17:23.357  Rappel : aucune balise → aucune allée
+16:17:24.357  Rappel : aucune balise → aucune allée
+16:17:25.357  Rappel : aucune balise → aucune allée
+16:17:26.357  Rappel : aucune balise → aucune allée
+16:17:27.354  Rappel : aucune balise → aucune allée
+16:17:28.357  Rappel : aucune balise → aucune allée
+16:17:29.357  Rappel : aucune balise → aucune allée
+16:17:30.353  Rappel : aucune balise → aucune allée
+16:17:31.357  Rappel : aucune balise → aucune allée
+16:17:32.135  Dans la région du parking
+16:17:32.355  Rappel : aucune balise → aucune allée
+16:17:32.425  Écran déverrouillé
+16:17:32.430  Écran déverrouillé
+16:17:33.358  Rappel : 1/3 near 0.5 m -51 dBm, 1/1 near 0.8 m -55 dBm → minor 3
+16:17:34.356  Rappel : 1/3 near 0.5 m -51 dBm, 1/1 near 0.8 m -55 dBm, 1/2 near 1.0 m -57 dBm → minor 3
+16:17:35.358  Rappel : 1/3 immediate 0.3 m -47 dBm, 1/2 near 0.4 m -50 dBm, 1/1 near 0.8 m -55 dBm → minor 3
+16:17:36.355  Rappel : 1/3 immediate 0.3 m -47 dBm, 1/2 near 0.4 m -50 dBm, 1/1 near 0.9 m -57 dBm → minor 3
+16:17:37.356  Rappel : 1/3 immediate 0.4 m -52 dBm, 1/2 near 0.5 m -52 dBm, 1/1 near 0.9 m -58 dBm → minor 3
+16:17:38.356  Rappel : 1/3 near 0.4 m -52 dBm, 1/2 near 0.5 m -52 dBm, 1/1 near 1.2 m -64 dBm → minor 3
+16:17:38.794  Écran verrouillé
+16:17:39.356  Rappel : 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm, 1/2 near 0.6 m -56 dBm → minor 2
+16:17:40.357  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:17:41.356  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:17:42.355  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:17:43.353  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:17:44.357  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:17:45.358  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:17:46.357  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:17:47.357  Rappel : 1/2 unknown -1.0 m 0 dBm → aucune allée
+16:17:48.357  Rappel : aucune balise → aucune allée
+16:17:49.357  Rappel : aucune balise → aucune allée
+16:17:50.357  Rappel : aucune balise → aucune allée
+16:17:51.357  Rappel : aucune balise → aucune allée
+16:17:52.357  Rappel : aucune balise → aucune allée
+16:17:53.357  Rappel : aucune balise → aucune allée
+16:17:54.357  Rappel : aucune balise → aucune allée
+16:17:55.357  Rappel : aucune balise → aucune allée
+16:17:56.353  Rappel : aucune balise → aucune allée
+16:17:57.357  Rappel : aucune balise → aucune allée
+16:17:58.357  Rappel : aucune balise → aucune allée
+16:17:59.357  Rappel : aucune balise → aucune allée
+16:18:00.357  Rappel : aucune balise → aucune allée
+16:18:01.357  Rappel : aucune balise → aucune allée
+16:18:02.358  Rappel : aucune balise → aucune allée
+16:18:02.381  Dans la région du parking
+16:18:02.749  Écran déverrouillé
+16:18:02.749  Écran déverrouillé
+16:18:03.357  Rappel : 1/3 near 0.4 m -50 dBm, 1/1 near 1.5 m -60 dBm → minor 3
+16:18:03.563  App au premier plan
+16:18:04.357  Rappel : 1/3 near 0.4 m -50 dBm, 1/1 near 1.3 m -59 dBm, 1/2 near 2.8 m -65 dBm → minor 3
+16:18:05.209  Session arrêtée
+
+Essaie #2
+
+Palier — diagnostic balises (#14)
+UUID 7B8098B8-9525-4406-AB73-4ABD2095EDC3, major 1
+Survie : échouée, 6 rappels avec balise en 235,9 s, plus grand écart 188,0 s
+Passages réussis : 0 sur 0
+
+16:45:16.846  Session démarrée : UUID 7B8098B8-9525-4406-AB73-4ABD2095EDC3, major 1
+16:45:16.856  Ranging démarré
+16:45:16.857  Autorisation de localisation : toujours
+16:45:16.895  Rappel : aucune balise → aucune allée
+16:45:17.895  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:45:18.895  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:45:19.248  Écran verrouillé
+16:45:19.309  App en arrière-plan
+16:45:19.895  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:45:20.905  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:45:21.894  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:45:22.896  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:45:23.894  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:45:24.896  Hors de la région du parking
+16:45:24.896  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:45:25.895  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:45:26.896  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:45:27.895  Rappel : aucune balise → aucune allée
+16:45:28.892  Rappel : aucune balise → aucune allée
+16:45:29.896  Rappel : aucune balise → aucune allée
+16:45:30.895  Rappel : aucune balise → aucune allée
+16:45:31.891  Rappel : aucune balise → aucune allée
+16:45:32.893  Rappel : aucune balise → aucune allée
+16:45:33.895  Rappel : aucune balise → aucune allée
+16:45:34.895  Rappel : aucune balise → aucune allée
+16:45:35.895  Rappel : aucune balise → aucune allée
+16:45:36.892  Rappel : aucune balise → aucune allée
+16:45:37.893  Rappel : aucune balise → aucune allée
+16:45:38.895  Rappel : aucune balise → aucune allée
+16:45:39.895  Rappel : aucune balise → aucune allée
+16:45:40.896  Rappel : aucune balise → aucune allée
+16:45:41.895  Rappel : aucune balise → aucune allée
+16:45:42.895  Rappel : aucune balise → aucune allée
+16:45:43.895  Rappel : aucune balise → aucune allée
+16:45:44.893  Rappel : aucune balise → aucune allée
+16:45:45.893  Rappel : aucune balise → aucune allée
+16:45:46.893  Rappel : aucune balise → aucune allée
+16:45:47.895  Rappel : aucune balise → aucune allée
+16:45:48.895  Rappel : aucune balise → aucune allée
+16:45:49.893  Rappel : aucune balise → aucune allée
+16:45:50.892  Rappel : aucune balise → aucune allée
+16:45:51.893  Rappel : aucune balise → aucune allée
+16:45:52.895  Rappel : aucune balise → aucune allée
+16:45:53.894  Rappel : aucune balise → aucune allée
+16:45:54.891  Rappel : aucune balise → aucune allée
+16:45:55.293  Écran déverrouillé
+16:45:55.293  Écran déverrouillé
+16:45:55.895  Rappel : aucune balise → aucune allée
+16:45:56.895  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:45:57.019  Dans la région du parking
+16:45:57.895  Rappel : 1/3 unknown -1.0 m 0 dBm, 1/2 far 35.9 m -85 dBm, 1/1 far 46.4 m -87 dBm → minor 2
+16:45:58.730  Écran verrouillé
+16:45:58.896  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm, 1/1 far 46.4 m -87 dBm → minor 1
+16:45:59.894  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:46:00.572  Dans la région du parking
+16:46:00.911  Écran déverrouillé
+16:46:00.911  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:46:01.892  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm, 1/1 far 46.4 m -87 dBm → minor 1
+16:46:02.268  Écran verrouillé
+16:46:02.896  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm, 1/1 far 46.4 m -87 dBm → minor 1
+16:46:03.896  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:46:04.896  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:46:05.893  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:46:06.896  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm → aucune allée
+16:46:07.893  Rappel : 1/1 unknown -1.0 m 0 dBm → aucune allée
+16:46:08.895  Rappel : 1/1 unknown -1.0 m 0 dBm → aucune allée
+16:46:09.895  Rappel : 1/1 unknown -1.0 m 0 dBm → aucune allée
+16:46:10.895  Rappel : 1/1 unknown -1.0 m 0 dBm → aucune allée
+16:46:11.895  Rappel : aucune balise → aucune allée
+16:46:12.895  Rappel : aucune balise → aucune allée
+16:46:13.893  Rappel : aucune balise → aucune allée
+16:46:14.893  Rappel : aucune balise → aucune allée
+16:46:15.895  Rappel : aucune balise → aucune allée
+16:46:16.895  Rappel : aucune balise → aucune allée
+16:46:17.673  Dans la région du parking
+16:46:17.892  Rappel : aucune balise → aucune allée
+16:46:17.972  Écran déverrouillé
+16:46:17.972  Écran déverrouillé
+16:46:18.893  Rappel : aucune balise → aucune allée
+16:46:19.893  Rappel : aucune balise → aucune allée
+16:46:20.245  Écran verrouillé
+16:46:20.892  Rappel : aucune balise → aucune allée
+16:46:21.895  Rappel : aucune balise → aucune allée
+16:46:22.895  Rappel : aucune balise → aucune allée
+16:46:23.895  Rappel : aucune balise → aucune allée
+16:46:24.895  Rappel : aucune balise → aucune allée
+16:46:25.894  Rappel : aucune balise → aucune allée
+16:46:26.895  Rappel : aucune balise → aucune allée
+16:46:27.894  Rappel : aucune balise → aucune allée
+16:46:28.894  Rappel : aucune balise → aucune allée
+16:46:29.895  Rappel : aucune balise → aucune allée
+16:46:30.624  Dans la région du parking
+16:46:30.890  Rappel : aucune balise → aucune allée
+16:46:30.976  Écran déverrouillé
+16:46:30.976  Écran déverrouillé
+16:46:31.895  Rappel : aucune balise → aucune allée
+16:46:32.276  Écran verrouillé
+16:46:32.895  Rappel : aucune balise → aucune allée
+16:46:33.892  Rappel : aucune balise → aucune allée
+16:46:34.895  Rappel : aucune balise → aucune allée
+16:46:35.893  Rappel : aucune balise → aucune allée
+16:46:36.892  Rappel : aucune balise → aucune allée
+16:46:37.914  Rappel : aucune balise → aucune allée
+16:46:38.893  Rappel : aucune balise → aucune allée
+16:46:39.895  Rappel : aucune balise → aucune allée
+16:46:40.895  Rappel : aucune balise → aucune allée
+16:46:41.895  Rappel : aucune balise → aucune allée
+16:46:42.895  Rappel : aucune balise → aucune allée
+16:46:43.895  Rappel : aucune balise → aucune allée
+16:46:44.895  Rappel : aucune balise → aucune allée
+16:46:45.891  Rappel : aucune balise → aucune allée
+16:46:46.893  Rappel : aucune balise → aucune allée
+16:46:47.895  Rappel : aucune balise → aucune allée
+16:46:48.651  Dans la région du parking
+16:46:48.894  Rappel : aucune balise → aucune allée
+16:46:48.936  Écran déverrouillé
+16:46:48.937  Écran déverrouillé
+16:46:49.894  Rappel : aucune balise → aucune allée
+16:46:50.238  Écran verrouillé
+16:46:50.894  Rappel : aucune balise → aucune allée
+16:46:51.894  Rappel : aucune balise → aucune allée
+16:46:52.895  Rappel : aucune balise → aucune allée
+16:46:53.891  Rappel : aucune balise → aucune allée
+16:46:54.895  Rappel : aucune balise → aucune allée
+16:46:55.892  Rappel : aucune balise → aucune allée
+16:46:56.894  Rappel : aucune balise → aucune allée
+16:46:57.865  Hors de la région du parking
+16:46:57.891  Rappel : aucune balise → aucune allée
+16:46:58.892  Rappel : aucune balise → aucune allée
+16:46:59.895  Rappel : aucune balise → aucune allée
+16:47:00.892  Rappel : aucune balise → aucune allée
+16:47:01.893  Rappel : aucune balise → aucune allée
+16:47:02.895  Rappel : aucune balise → aucune allée
+16:47:03.895  Rappel : aucune balise → aucune allée
+16:47:04.892  Rappel : aucune balise → aucune allée
+16:47:05.891  Rappel : aucune balise → aucune allée
+16:47:06.895  Rappel : aucune balise → aucune allée
+16:47:07.894  Rappel : aucune balise → aucune allée
+16:47:08.894  Rappel : aucune balise → aucune allée
+16:47:09.893  Rappel : aucune balise → aucune allée
+16:47:10.226  Écran déverrouillé
+16:47:10.228  Écran déverrouillé
+16:47:10.892  Rappel : aucune balise → aucune allée
+16:47:11.456  Écran verrouillé
+16:47:11.892  Rappel : aucune balise → aucune allée
+16:47:12.892  Rappel : aucune balise → aucune allée
+16:47:13.892  Rappel : aucune balise → aucune allée
+16:47:14.639  Écran déverrouillé
+16:47:14.895  Rappel : aucune balise → aucune allée
+16:47:16.498  Rappel : aucune balise → aucune allée
+16:47:16.898  Rappel : aucune balise → aucune allée
+16:47:17.894  Rappel : aucune balise → aucune allée
+16:47:18.890  Rappel : aucune balise → aucune allée
+16:47:19.890  Rappel : aucune balise → aucune allée
+16:47:20.893  Rappel : aucune balise → aucune allée
+16:47:21.891  Rappel : aucune balise → aucune allée
+16:47:22.247  Écran verrouillé
+16:47:22.892  Rappel : aucune balise → aucune allée
+16:47:23.894  Rappel : aucune balise → aucune allée
+16:47:24.892  Rappel : aucune balise → aucune allée
+16:47:25.892  Rappel : aucune balise → aucune allée
+16:47:26.891  Rappel : aucune balise → aucune allée
+16:47:27.892  Rappel : aucune balise → aucune allée
+16:47:28.895  Rappel : aucune balise → aucune allée
+16:47:29.894  Rappel : aucune balise → aucune allée
+16:47:30.891  Rappel : aucune balise → aucune allée
+16:47:31.895  Rappel : aucune balise → aucune allée
+16:47:32.895  Rappel : aucune balise → aucune allée
+16:47:33.892  Rappel : aucune balise → aucune allée
+16:47:34.893  Rappel : aucune balise → aucune allée
+16:47:35.892  Rappel : aucune balise → aucune allée
+16:47:36.892  Rappel : aucune balise → aucune allée
+16:47:37.894  Rappel : aucune balise → aucune allée
+16:47:38.894  Rappel : aucune balise → aucune allée
+16:47:39.889  Rappel : aucune balise → aucune allée
+16:47:40.891  Rappel : aucune balise → aucune allée
+16:47:41.892  Rappel : aucune balise → aucune allée
+16:47:42.891  Rappel : aucune balise → aucune allée
+16:47:43.891  Rappel : aucune balise → aucune allée
+16:47:44.892  Rappel : aucune balise → aucune allée
+16:47:45.895  Rappel : aucune balise → aucune allée
+16:47:46.895  Rappel : aucune balise → aucune allée
+16:47:47.893  Rappel : aucune balise → aucune allée
+16:47:48.894  Rappel : aucune balise → aucune allée
+16:47:49.892  Rappel : aucune balise → aucune allée
+16:47:50.894  Rappel : aucune balise → aucune allée
+16:47:51.894  Rappel : aucune balise → aucune allée
+16:47:52.894  Rappel : aucune balise → aucune allée
+16:47:53.894  Rappel : aucune balise → aucune allée
+16:47:54.904  Rappel : aucune balise → aucune allée
+16:47:55.369  Écran déverrouillé
+16:47:55.370  Écran déverrouillé
+16:47:55.891  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:47:56.894  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:47:57.890  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:47:58.387  Écran verrouillé
+16:47:58.890  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:47:59.892  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:48:00.895  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:48:01.894  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:48:02.895  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:48:03.890  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:48:04.894  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:48:05.892  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:48:06.895  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+16:48:07.894  Rappel : aucune balise → aucune allée
+16:48:08.892  Rappel : aucune balise → aucune allée
+16:48:09.894  Rappel : aucune balise → aucune allée
+16:48:10.894  Rappel : aucune balise → aucune allée
+16:48:11.894  Rappel : aucune balise → aucune allée
+16:48:12.891  Rappel : aucune balise → aucune allée
+16:48:13.893  Rappel : aucune balise → aucune allée
+16:48:14.893  Rappel : aucune balise → aucune allée
+16:48:15.894  Rappel : aucune balise → aucune allée
+16:48:16.892  Rappel : aucune balise → aucune allée
+16:48:17.894  Rappel : aucune balise → aucune allée
+16:48:18.892  Rappel : aucune balise → aucune allée
+16:48:19.894  Rappel : aucune balise → aucune allée
+16:48:20.894  Rappel : aucune balise → aucune allée
+16:48:21.894  Rappel : aucune balise → aucune allée
+16:48:22.890  Rappel : aucune balise → aucune allée
+16:48:23.892  Rappel : aucune balise → aucune allée
+16:48:24.892  Rappel : aucune balise → aucune allée
+16:48:25.895  Rappel : aucune balise → aucune allée
+16:48:26.894  Rappel : aucune balise → aucune allée
+16:48:27.892  Rappel : aucune balise → aucune allée
+16:48:28.894  Rappel : aucune balise → aucune allée
+16:48:29.894  Rappel : aucune balise → aucune allée
+16:48:30.893  Rappel : aucune balise → aucune allée
+16:48:31.894  Rappel : aucune balise → aucune allée
+16:48:32.892  Rappel : aucune balise → aucune allée
+16:48:33.893  Rappel : aucune balise → aucune allée
+16:48:34.891  Rappel : aucune balise → aucune allée
+16:48:35.892  Rappel : aucune balise → aucune allée
+16:48:36.892  Rappel : aucune balise → aucune allée
+16:48:37.891  Rappel : aucune balise → aucune allée
+16:48:38.891  Rappel : aucune balise → aucune allée
+16:48:39.894  Rappel : aucune balise → aucune allée
+16:48:40.894  Rappel : aucune balise → aucune allée
+16:48:41.892  Rappel : aucune balise → aucune allée
+16:48:42.894  Rappel : aucune balise → aucune allée
+16:48:43.894  Rappel : aucune balise → aucune allée
+16:48:44.891  Rappel : aucune balise → aucune allée
+16:48:45.893  Rappel : aucune balise → aucune allée
+16:48:46.889  Rappel : aucune balise → aucune allée
+16:48:47.890  Rappel : aucune balise → aucune allée
+16:48:48.894  Rappel : aucune balise → aucune allée
+16:48:49.891  Rappel : aucune balise → aucune allée
+16:48:50.894  Rappel : aucune balise → aucune allée
+16:48:51.891  Rappel : aucune balise → aucune allée
+16:48:52.894  Rappel : aucune balise → aucune allée
+16:48:53.891  Rappel : aucune balise → aucune allée
+16:48:54.893  Rappel : aucune balise → aucune allée
+16:48:55.893  Rappel : aucune balise → aucune allée
+16:48:56.891  Rappel : aucune balise → aucune allée
+16:48:57.893  Rappel : aucune balise → aucune allée
+16:48:58.888  Rappel : aucune balise → aucune allée
+16:48:59.890  Rappel : aucune balise → aucune allée
+16:49:00.893  Rappel : aucune balise → aucune allée
+16:49:01.890  Rappel : aucune balise → aucune allée
+16:49:02.892  Rappel : aucune balise → aucune allée
+16:49:03.890  Rappel : aucune balise → aucune allée
+16:49:04.893  Rappel : aucune balise → aucune allée
+16:49:05.892  Rappel : aucune balise → aucune allée
+16:49:06.892  Rappel : aucune balise → aucune allée
+16:49:07.892  Rappel : aucune balise → aucune allée
+16:49:08.892  Rappel : aucune balise → aucune allée
+16:49:09.890  Rappel : aucune balise → aucune allée
+16:49:10.459  Dans la région du parking
+16:49:10.563  Écran déverrouillé
+16:49:10.568  Écran déverrouillé
+16:49:10.887  Rappel : 1/3 unknown -1.0 m 0 dBm, 1/1 far 27.8 m -83 dBm → minor 1
+16:49:10.962  App au premier plan
+16:49:11.892  Rappel : 1/3 unknown -1.0 m 0 dBm, 1/1 far 26.9 m -82 dBm → minor 1
+16:49:12.778  Session arrêtée
+
+Essaie #3
+
+Palier — diagnostic balises (#14)
+UUID 7B8098B8-9525-4406-AB73-4ABD2095EDC3, major 1
+Survie : échouée, 10 rappels avec balise en 241,5 s, plus grand écart 203,0 s
+Passages réussis : 0 sur 0
+
+17:00:03.380  Session démarrée : UUID 7B8098B8-9525-4406-AB73-4ABD2095EDC3, major 1
+17:00:03.390  Ranging démarré
+17:00:03.395  Autorisation de localisation : toujours
+17:00:03.424  Rappel : aucune balise → aucune allée
+17:00:03.490  Dans la région du parking
+17:00:04.929  Rappel : 1/1 far 40.8 m -86 dBm → minor 1
+17:00:05.423  Rappel : 1/1 unknown -1.0 m 0 dBm → aucune allée
+17:00:06.425  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:00:07.428  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 far 27.8 m -83 dBm → minor 3
+17:00:08.424  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/3 far 27.8 m -83 dBm, 1/1 far 39.4 m -83 dBm → minor 3
+17:00:09.433  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 far 27.8 m -83 dBm → minor 3
+17:00:10.427  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 far 37.9 m -84 dBm, 1/3 far 58.8 m -85 dBm → minor 1
+17:00:11.427  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:00:12.046  Écran verrouillé
+17:00:12.131  App en arrière-plan
+17:00:12.424  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:00:13.424  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:00:14.423  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:00:15.426  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:00:16.424  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:00:17.424  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:00:18.424  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:00:19.424  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:00:20.427  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:00:21.424  Rappel : 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:00:22.423  Rappel : aucune balise → aucune allée
+17:00:23.423  Rappel : aucune balise → aucune allée
+17:00:24.423  Rappel : aucune balise → aucune allée
+17:00:25.423  Rappel : aucune balise → aucune allée
+17:00:26.423  Rappel : aucune balise → aucune allée
+17:00:27.423  Rappel : aucune balise → aucune allée
+17:00:28.423  Rappel : aucune balise → aucune allée
+17:00:29.423  Rappel : aucune balise → aucune allée
+17:00:30.423  Rappel : aucune balise → aucune allée
+17:00:31.423  Rappel : aucune balise → aucune allée
+17:00:32.423  Rappel : aucune balise → aucune allée
+17:00:33.423  Rappel : aucune balise → aucune allée
+17:00:34.423  Rappel : aucune balise → aucune allée
+17:00:35.423  Rappel : aucune balise → aucune allée
+17:00:36.423  Rappel : aucune balise → aucune allée
+17:00:37.423  Rappel : aucune balise → aucune allée
+17:00:38.423  Rappel : aucune balise → aucune allée
+17:00:39.423  Rappel : aucune balise → aucune allée
+17:00:40.423  Rappel : aucune balise → aucune allée
+17:00:41.423  Rappel : aucune balise → aucune allée
+17:00:42.423  Rappel : aucune balise → aucune allée
+17:00:43.423  Rappel : aucune balise → aucune allée
+17:00:44.424  Rappel : aucune balise → aucune allée
+17:00:45.423  Rappel : aucune balise → aucune allée
+17:00:46.423  Rappel : aucune balise → aucune allée
+17:00:47.423  Rappel : aucune balise → aucune allée
+17:00:48.423  Rappel : aucune balise → aucune allée
+17:00:49.423  Rappel : aucune balise → aucune allée
+17:00:50.422  Rappel : aucune balise → aucune allée
+17:00:51.423  Rappel : aucune balise → aucune allée
+17:00:52.423  Rappel : aucune balise → aucune allée
+17:00:53.423  Rappel : aucune balise → aucune allée
+17:00:54.425  Rappel : aucune balise → aucune allée
+17:00:55.422  Rappel : aucune balise → aucune allée
+17:00:56.425  Rappel : aucune balise → aucune allée
+17:00:57.425  Rappel : aucune balise → aucune allée
+17:00:58.423  Rappel : aucune balise → aucune allée
+17:00:59.422  Rappel : aucune balise → aucune allée
+17:01:00.421  Rappel : aucune balise → aucune allée
+17:01:01.423  Rappel : aucune balise → aucune allée
+17:01:02.423  Rappel : aucune balise → aucune allée
+17:01:03.426  Rappel : aucune balise → aucune allée
+17:01:04.423  Rappel : aucune balise → aucune allée
+17:01:05.423  Rappel : aucune balise → aucune allée
+17:01:06.423  Rappel : aucune balise → aucune allée
+17:01:07.423  Rappel : aucune balise → aucune allée
+17:01:08.423  Rappel : aucune balise → aucune allée
+17:01:09.423  Rappel : aucune balise → aucune allée
+17:01:10.423  Rappel : aucune balise → aucune allée
+17:01:11.425  Rappel : aucune balise → aucune allée
+17:01:12.423  Rappel : aucune balise → aucune allée
+17:01:13.423  Rappel : aucune balise → aucune allée
+17:01:14.423  Rappel : aucune balise → aucune allée
+17:01:15.423  Rappel : aucune balise → aucune allée
+17:01:16.423  Rappel : aucune balise → aucune allée
+17:01:17.423  Rappel : aucune balise → aucune allée
+17:01:18.423  Rappel : aucune balise → aucune allée
+17:01:19.423  Rappel : aucune balise → aucune allée
+17:01:20.423  Rappel : aucune balise → aucune allée
+17:01:21.423  Rappel : aucune balise → aucune allée
+17:01:22.423  Rappel : aucune balise → aucune allée
+17:01:23.423  Rappel : aucune balise → aucune allée
+17:01:24.423  Rappel : aucune balise → aucune allée
+17:01:25.423  Rappel : aucune balise → aucune allée
+17:01:26.423  Rappel : aucune balise → aucune allée
+17:01:27.423  Rappel : aucune balise → aucune allée
+17:01:28.423  Rappel : aucune balise → aucune allée
+17:01:29.423  Rappel : aucune balise → aucune allée
+17:01:30.423  Rappel : aucune balise → aucune allée
+17:01:31.423  Rappel : aucune balise → aucune allée
+17:01:32.422  Rappel : aucune balise → aucune allée
+17:01:33.422  Rappel : aucune balise → aucune allée
+17:01:34.423  Rappel : aucune balise → aucune allée
+17:01:35.422  Rappel : aucune balise → aucune allée
+17:01:36.423  Rappel : aucune balise → aucune allée
+17:01:37.425  Rappel : aucune balise → aucune allée
+17:01:38.422  Rappel : aucune balise → aucune allée
+17:01:39.423  Rappel : aucune balise → aucune allée
+17:01:40.422  Rappel : aucune balise → aucune allée
+17:01:41.422  Rappel : aucune balise → aucune allée
+17:01:42.422  Rappel : aucune balise → aucune allée
+17:01:43.422  Rappel : aucune balise → aucune allée
+17:01:44.422  Rappel : aucune balise → aucune allée
+17:01:45.423  Rappel : aucune balise → aucune allée
+17:01:46.422  Rappel : aucune balise → aucune allée
+17:01:47.423  Rappel : aucune balise → aucune allée
+17:01:48.423  Rappel : aucune balise → aucune allée
+17:01:49.423  Rappel : aucune balise → aucune allée
+17:01:50.422  Rappel : aucune balise → aucune allée
+17:01:51.422  Rappel : aucune balise → aucune allée
+17:01:52.422  Rappel : aucune balise → aucune allée
+17:01:53.422  Rappel : aucune balise → aucune allée
+17:01:54.423  Rappel : aucune balise → aucune allée
+17:01:55.422  Rappel : aucune balise → aucune allée
+17:01:56.422  Rappel : aucune balise → aucune allée
+17:01:57.422  Rappel : aucune balise → aucune allée
+17:01:58.423  Rappel : aucune balise → aucune allée
+17:01:59.422  Rappel : aucune balise → aucune allée
+17:02:00.420  Rappel : aucune balise → aucune allée
+17:02:01.422  Rappel : aucune balise → aucune allée
+17:02:02.423  Rappel : aucune balise → aucune allée
+17:02:03.422  Rappel : aucune balise → aucune allée
+17:02:04.421  Rappel : aucune balise → aucune allée
+17:02:05.421  Rappel : aucune balise → aucune allée
+17:02:06.422  Rappel : aucune balise → aucune allée
+17:02:07.422  Rappel : aucune balise → aucune allée
+17:02:08.422  Rappel : aucune balise → aucune allée
+17:02:09.422  Rappel : aucune balise → aucune allée
+17:02:10.422  Rappel : aucune balise → aucune allée
+17:02:11.422  Rappel : aucune balise → aucune allée
+17:02:12.422  Rappel : aucune balise → aucune allée
+17:02:13.422  Rappel : aucune balise → aucune allée
+17:02:14.422  Rappel : aucune balise → aucune allée
+17:02:15.422  Rappel : aucune balise → aucune allée
+17:02:16.422  Rappel : aucune balise → aucune allée
+17:02:17.422  Rappel : aucune balise → aucune allée
+17:02:18.422  Rappel : aucune balise → aucune allée
+17:02:19.422  Rappel : aucune balise → aucune allée
+17:02:20.422  Rappel : aucune balise → aucune allée
+17:02:21.422  Rappel : aucune balise → aucune allée
+17:02:22.422  Rappel : aucune balise → aucune allée
+17:02:23.422  Rappel : aucune balise → aucune allée
+17:02:24.422  Rappel : aucune balise → aucune allée
+17:02:25.422  Rappel : aucune balise → aucune allée
+17:02:26.422  Rappel : aucune balise → aucune allée
+17:02:27.421  Rappel : aucune balise → aucune allée
+17:02:28.423  Rappel : aucune balise → aucune allée
+17:02:29.422  Rappel : aucune balise → aucune allée
+17:02:30.422  Rappel : aucune balise → aucune allée
+17:02:31.422  Rappel : aucune balise → aucune allée
+17:02:32.422  Rappel : aucune balise → aucune allée
+17:02:33.422  Rappel : aucune balise → aucune allée
+17:02:34.422  Rappel : aucune balise → aucune allée
+17:02:35.421  Rappel : aucune balise → aucune allée
+17:02:36.422  Rappel : aucune balise → aucune allée
+17:02:37.422  Rappel : aucune balise → aucune allée
+17:02:38.422  Rappel : aucune balise → aucune allée
+17:02:39.422  Rappel : aucune balise → aucune allée
+17:02:40.423  Rappel : aucune balise → aucune allée
+17:02:41.422  Rappel : aucune balise → aucune allée
+17:02:42.422  Rappel : aucune balise → aucune allée
+17:02:43.422  Rappel : aucune balise → aucune allée
+17:02:44.422  Rappel : aucune balise → aucune allée
+17:02:45.424  Rappel : aucune balise → aucune allée
+17:02:46.422  Rappel : aucune balise → aucune allée
+17:02:47.422  Rappel : aucune balise → aucune allée
+17:02:48.421  Rappel : aucune balise → aucune allée
+17:02:49.423  Rappel : aucune balise → aucune allée
+17:02:50.422  Rappel : aucune balise → aucune allée
+17:02:51.422  Rappel : aucune balise → aucune allée
+17:02:52.421  Rappel : aucune balise → aucune allée
+17:02:53.422  Rappel : aucune balise → aucune allée
+17:02:54.422  Rappel : aucune balise → aucune allée
+17:02:55.422  Rappel : aucune balise → aucune allée
+17:02:56.422  Rappel : aucune balise → aucune allée
+17:02:57.422  Rappel : aucune balise → aucune allée
+17:02:58.422  Rappel : aucune balise → aucune allée
+17:02:59.422  Rappel : aucune balise → aucune allée
+17:03:00.424  Rappel : aucune balise → aucune allée
+17:03:01.422  Rappel : aucune balise → aucune allée
+17:03:02.422  Rappel : aucune balise → aucune allée
+17:03:03.422  Rappel : aucune balise → aucune allée
+17:03:04.422  Rappel : aucune balise → aucune allée
+17:03:05.422  Rappel : aucune balise → aucune allée
+17:03:06.422  Rappel : aucune balise → aucune allée
+17:03:07.422  Rappel : aucune balise → aucune allée
+17:03:08.422  Rappel : aucune balise → aucune allée
+17:03:09.422  Rappel : aucune balise → aucune allée
+17:03:10.422  Rappel : aucune balise → aucune allée
+17:03:11.422  Rappel : aucune balise → aucune allée
+17:03:12.422  Rappel : aucune balise → aucune allée
+17:03:13.422  Rappel : aucune balise → aucune allée
+17:03:14.422  Rappel : aucune balise → aucune allée
+17:03:15.422  Rappel : aucune balise → aucune allée
+17:03:16.422  Rappel : aucune balise → aucune allée
+17:03:17.422  Rappel : aucune balise → aucune allée
+17:03:18.421  Rappel : aucune balise → aucune allée
+17:03:19.422  Rappel : aucune balise → aucune allée
+17:03:20.422  Rappel : aucune balise → aucune allée
+17:03:21.422  Rappel : aucune balise → aucune allée
+17:03:22.421  Rappel : aucune balise → aucune allée
+17:03:23.422  Rappel : aucune balise → aucune allée
+17:03:24.421  Rappel : aucune balise → aucune allée
+17:03:25.422  Rappel : aucune balise → aucune allée
+17:03:26.422  Rappel : aucune balise → aucune allée
+17:03:27.422  Rappel : aucune balise → aucune allée
+17:03:28.422  Rappel : aucune balise → aucune allée
+17:03:29.422  Rappel : aucune balise → aucune allée
+17:03:30.421  Rappel : aucune balise → aucune allée
+17:03:31.421  Rappel : aucune balise → aucune allée
+17:03:31.642  Dans la région du parking
+17:03:32.427  Rappel : aucune balise → aucune allée
+17:03:33.422  Rappel : 1/1 unknown -1.0 m 0 dBm, 1/3 far 16.7 m -79 dBm, 1/2 far 21.5 m -81 dBm → minor 3
+17:03:34.422  Rappel : 1/3 far 17.5 m -80 dBm, 1/2 far 25.3 m -86 dBm, 1/1 far 39.2 m -79 dBm → minor 3
+17:03:35.422  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:03:36.422  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:03:37.422  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:03:38.424  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:03:39.422  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:03:40.423  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:03:41.422  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:03:42.422  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:03:43.422  Rappel : 1/2 unknown -1.0 m 0 dBm, 1/1 unknown -1.0 m 0 dBm, 1/3 unknown -1.0 m 0 dBm → aucune allée
+17:03:44.420  Rappel : aucune balise → aucune allée
+17:03:45.421  Rappel : aucune balise → aucune allée
+17:03:46.422  Rappel : aucune balise → aucune allée
+17:03:47.421  Rappel : aucune balise → aucune allée
+17:03:48.424  Rappel : aucune balise → aucune allée
+17:03:49.421  Rappel : aucune balise → aucune allée
+17:03:50.421  Rappel : aucune balise → aucune allée
+17:03:51.421  Rappel : aucune balise → aucune allée
+17:03:52.421  Rappel : aucune balise → aucune allée
+17:03:53.421  Rappel : aucune balise → aucune allée
+17:03:54.421  Rappel : aucune balise → aucune allée
+17:03:55.421  Rappel : aucune balise → aucune allée
+17:03:56.421  Rappel : aucune balise → aucune allée
+17:03:57.420  Rappel : aucune balise → aucune allée
+17:03:58.421  Rappel : aucune balise → aucune allée
+17:03:59.421  Rappel : aucune balise → aucune allée
+17:04:00.421  Rappel : aucune balise → aucune allée
+17:04:01.275  Dans la région du parking
+17:04:01.419  Rappel : aucune balise → aucune allée
+17:04:01.644  Écran déverrouillé
+17:04:01.648  Écran déverrouillé
+17:04:02.146  App au premier plan
+17:04:02.422  Rappel : 1/3 far 19.0 m -80 dBm, 1/2 far 27.8 m -83 dBm → minor 3
+17:04:03.421  Rappel : 1/3 unknown -1.0 m 0 dBm, 1/1 far 21.5 m -81 dBm, 1/2 far 27.8 m -83 dBm → minor 1
+17:04:04.481  Rappel : 1/3 unknown -1.0 m 0 dBm, 1/1 far 20.7 m -80 dBm, 1/2 far 27.0 m -82 dBm → minor 1
+17:04:04.852  Session arrêtée
