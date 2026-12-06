@@ -17,6 +17,7 @@ export const SESSION_EVENT_KINDS = [
   'EXIT_LOOP_CLOSED',
   'PRESENCE_CONFIRMED',
   'CLOSED_BY_STAFF',
+  'SPOT_REPORTED_TAKEN',
 ] as const;
 
 export type SessionEventKind = (typeof SESSION_EVENT_KINDS)[number];
@@ -96,6 +97,13 @@ export type PresenceConfirmedPayload = Record<string, never>;
 // The operator closed the stale session at its last proof, dated by exit_at; who did it is stored on the session, never here (decision 037).
 export type ClosedByStaffPayload = Record<string, never>;
 
+// The spots come from the rows the report locked and claimed, never from the number the driver typed (decision 022).
+export type SpotReportedTakenPayload = {
+  readonly reportedSpotId: string;
+  readonly reportedSpotNumber: string;
+  readonly flaggedToCheck: boolean;
+} & ({ readonly outcome: 'REASSIGNED'; readonly newSpotId: string; readonly newSpotNumber: string } | { readonly outcome: 'NONE_FREE' });
+
 export interface SessionEventPayloads {
   readonly ENTRY_SCANNED: EntryScannedPayload;
   readonly GATE_OPENED: GateOpenedPayload;
@@ -110,6 +118,7 @@ export interface SessionEventPayloads {
   readonly EXIT_LOOP_CLOSED: ExitLoopClosedPayload;
   readonly PRESENCE_CONFIRMED: PresenceConfirmedPayload;
   readonly CLOSED_BY_STAFF: ClosedByStaffPayload;
+  readonly SPOT_REPORTED_TAKEN: SpotReportedTakenPayload;
 }
 
 // Each payload holds the facts of its step only: never an email, a card, a Stripe id or a user id.

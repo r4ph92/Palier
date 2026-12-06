@@ -1,5 +1,6 @@
 import { act, screen, userEvent } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
+import { PLACEHOLDER_DELAY_MILLISECONDS } from '../src/components/usePlaceholderVisibility';
 import { FakeDeviceLocationClient, LOCATION_DENIED_NOTICE_FR } from './fakeDeviceLocationClient';
 import { FakeLotsClient, parkingDemoWith } from './fakeLotsClient';
 import { findFreeSpotCount, getFreeSpotCount } from './freeSpotCountQueries';
@@ -69,6 +70,8 @@ describe('HomeScreen automatic refresh', () => {
     const locationClient = new FakeDeviceLocationClient('pending');
     const client = new FakeLotsClient(parkingDemoWith(2), parkingDemoWith(0));
     await renderHomeScreen(client, 'fr', locationClient);
+    // One act per step lets the placeholders render at 300 ms, as on a device, so their minimum time ends before the answer.
+    await act(() => jest.advanceTimersByTimeAsync(PLACEHOLDER_DELAY_MILLISECONDS));
     await act(() => jest.advanceTimersByTimeAsync(20_000));
     await act(async () => locationClient.answerPrompt('granted'));
     await findFreeSpotCount('2 places libres');

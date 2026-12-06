@@ -51,8 +51,8 @@ import { registerStripeWebhookRoute } from './routes/stripeWebhookRoute.ts';
 import { registerPaymentMethodRoutes } from './routes/paymentMethodRoutes.ts';
 import { registerSpotHoldRoutes, type SpotHoldServices } from './routes/spotHoldRoutes.ts';
 import { registerVehicleRoutes } from './routes/vehicleRoutes.ts';
-import { registerTestClockRoutes, type TestClockRouteDependencies } from './routes/testClockRoutes.ts';
-import { registerTestSignInRoutes } from './routes/testSignInRoutes.ts';
+import type { TestClockRouteDependencies } from './routes/testClockRoutes.ts';
+import { registerTestRoutes } from './routes/testRoutes.ts';
 import type { IdentitySignInServices } from './routes/identitySignInRoutes.ts';
 
 // Gateway and webhook reader are null without their Stripe settings: onboarding answers 503 and the webhook route does not exist.
@@ -184,8 +184,7 @@ function registerAppRoutes(server: FastifyInstance, { repositories, cardGateway,
   registerExitRoute(server, driverAccess, exits === undefined ? undefined : { exit: exits, clock });
   registerSpotHoldRoutes(server, driverAccess, { services: spotHolds, clock });
   if (testTools !== null) {
-    registerTestSignInRoutes(server, { users: repositories.userDirectory, sessions: repositories.sessionTokenRepository });
-    registerTestClockRoutes(server, testTools);
+    registerTestRoutes(server, { users: repositories.userDirectory, sessions: repositories.sessionTokenRepository }, testTools);
   }
 }
 

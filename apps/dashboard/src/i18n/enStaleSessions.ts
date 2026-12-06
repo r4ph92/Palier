@@ -5,6 +5,7 @@ export const enStaleSessions: typeof frStaleSessions = {
   titleInLot: 'Sessions with no exit — %{lot}',
   back: 'Back to the parking lot',
   count: { one: '%{count} session with no exit', other: '%{count} sessions with no exit' },
+  countCapped: 'The first %{count} sessions with no exit, oldest first',
   hint: 'No proof of presence and no exit for 7 days. Go and look on site. If the vehicle is there, confirm it: the session stays open. If the spot is empty, close the session at its last known proof: nothing is charged and the spot is to check.',
   columns: { plate: 'Plate', spot: 'Spot', lastProof: 'Last proof', flagged: 'Flagged on', check: 'Check' },
   place: '%{level} · aisle %{aisle}',

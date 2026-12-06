@@ -57,6 +57,13 @@ describe('the timeline of a session', () => {
     expect(entry).toEqual({ step: 1, kind: 'UNKNOWN', occurredAt: AT.toISOString(), details: {} });
   });
 
+  it('shows a spot-taken report as a step with its time only, until the timeline gives it a display (#72)', () => {
+    const payload = { reportedSpotId: SPOT, reportedSpotNumber: 'A-1', flaggedToCheck: true, outcome: 'NONE_FREE' };
+    const [entry] = timelineOf([{ sequence: 5, kind: 'SPOT_REPORTED_TAKEN', occurredAt: AT, payload }]);
+
+    expect(entry).toEqual({ step: 1, kind: 'UNKNOWN', occurredAt: AT.toISOString(), details: {} });
+  });
+
   it('leaves out a field the payload lacks or holds with the wrong type, and never fails', () => {
     const entries = timelineOf([
       { sequence: 1, kind: 'CAPTURED', occurredAt: AT, payload: { capturedCents: '1200' } },

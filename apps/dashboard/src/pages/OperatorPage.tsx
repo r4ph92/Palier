@@ -18,8 +18,8 @@ import { StaleSessionsPage } from './StaleSessionsPage.tsx';
 type OperatorRoute = Exclude<Route, { page: 'notFound' }>;
 type Page = OperatorRoute['page'];
 
-interface OperatorPageProps {
-  readonly route: OperatorRoute;
+interface OperatorPageProps<P extends Page> {
+  readonly route: Extract<OperatorRoute, { page: P }>;
   readonly operator: DashboardOperator;
 }
 
@@ -40,10 +40,6 @@ const PAGES: { readonly [P in Page]: (route: Extract<OperatorRoute, { page: P }>
   session: ({ lotId, sessionId }) => <SessionPage key={lotId} lotId={lotId} sessionId={sessionId} />,
 };
 
-export function OperatorPage({ route, operator }: OperatorPageProps) {
-  return renderPage(route, operator);
-}
-
-function renderPage<P extends Page>(route: Extract<OperatorRoute, { page: P }>, operator: DashboardOperator): ReactElement {
+export function OperatorPage<P extends Page>({ route, operator }: OperatorPageProps<P>): ReactElement {
   return PAGES[route.page as P](route, operator);
 }

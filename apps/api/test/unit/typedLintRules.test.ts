@@ -12,11 +12,11 @@ const FILE_PER_WORKSPACE = [
 ];
 
 describe('the lint configuration', () => {
-  it.each(FILE_PER_WORKSPACE)('runs the type-checked rules on %s', async (file) => {
+  it.each(FILE_PER_WORKSPACE)('runs the type-checked rules on %s, with no default project', async (file) => {
     const config = await new ESLint({ cwd: REPOSITORY_ROOT }).calculateConfigForFile(file);
 
     expect(config.rules?.['@typescript-eslint/no-floating-promises']?.[0]).toBe(2);
     expect(config.rules?.['@typescript-eslint/switch-exhaustiveness-check']?.[0]).toBe(2);
-    expect(config.languageOptions?.parserOptions?.projectService).toBeTruthy();
+    expect(config.languageOptions?.parserOptions?.projectService).toBe(true);
   });
 });

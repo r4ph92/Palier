@@ -4,6 +4,7 @@ export const frStaleSessions = {
   titleInLot: 'Sessions sans sortie — %{lot}',
   back: 'Retour au stationnement',
   count: { one: '%{count} session sans sortie', other: '%{count} sessions sans sortie' },
+  countCapped: 'Les %{count} premières sessions sans sortie, les plus anciennes d’abord',
   hint: 'Aucune preuve de présence ni sortie depuis 7 jours. Allez voir sur place. Si le véhicule est là, confirmez sa présence : la session reste ouverte. Si la place est vide, clôturez la session à sa dernière preuve : rien n’est prélevé et la place est à vérifier.',
   columns: { plate: 'Plaque', spot: 'Place', lastProof: 'Dernière preuve', flagged: 'Signalée le', check: 'Vérification' },
   place: '%{level} · allée %{aisle}',

@@ -17,7 +17,7 @@ import { currentLanguage, i18n } from '../i18n/i18n';
 import type { DeviceLocationClient } from '../deviceLocation/DeviceLocationClient';
 import type { DriverLocation } from '../deviceLocation/locateDriver';
 import { NEARBY_RADIUS_METRES, type NearbyLot } from '../lots/nearbyLots';
-import { useLots, type LotsController, type LotsState } from '../lots/useLots';
+import type { LotsController, LotsState } from '../lots/useLots';
 import type { ReleaseCallbacks } from '../spotHolds/spotHoldRequests';
 import type { SpotHoldController } from '../spotHolds/useSpotHold';
 import { useColors } from '../theme/useColors';
@@ -26,6 +26,7 @@ import { typography } from '../theme/typography';
 import { LocationNotice } from './LocationNotice';
 import { HeldSpotSection } from './HeldSpotSection';
 import { LotSpotHold } from './LotSpotHold';
+import { useHomeLots } from './useHomeLots';
 
 const NO_LOTS: readonly NearbyLot[] = [];
 
@@ -48,7 +49,7 @@ interface HomeHeaderProps {
 
 // A new hold or a release refreshes the list, so the lot's count shows the spot gone or back.
 export function HomeScreen({ receipts, firstName, lotsClient, locationClient, spotHold }: HomeScreenProps) {
-  const controller = useLots(lotsClient, locationClient);
+  const { controller, arePlaceholdersVisible } = useHomeLots(lotsClient, locationClient);
   const refreshByDriver = useHomeRefresh(controller, spotHold);
   const onRelease = useReleaseCallbacks(controller.refresh);
   const colors = useColors();
@@ -59,7 +60,7 @@ export function HomeScreen({ receipts, firstName, lotsClient, locationClient, sp
         keyExtractor={({ lot }) => lot.id}
         renderItem={({ item }) => <LotRow nearbyLot={item} action={<LotSpotHold lot={item.lot} spotHold={spotHold} onHeld={controller.refresh} />} />}
         ListHeaderComponent={<HomeHeader receipts={receipts} controller={controller} firstName={firstName} spotHold={spotHold} onRefresh={refreshByDriver} onRelease={onRelease} />}
-        ListEmptyComponent={<HomeStateMessage controller={controller} />}
+        ListEmptyComponent={<HomeStateMessage controller={controller} arePlaceholdersVisible={arePlaceholdersVisible} />}
         refreshControl={<RefreshControl refreshing={controller.isRefreshing} onRefresh={refreshByDriver} />}
         contentContainerStyle={styles.content}
         testID="lot-list"
@@ -123,10 +124,15 @@ function freshnessStamp(state: LotsState): string {
   return i18n.t('home.updatedAt', { time: formatClockTime(state.updatedAt, currentLanguage()) });
 }
 
-function HomeStateMessage({ controller }: { readonly controller: LotsController }): ReactElement {
+interface HomeStateMessageProps {
+  readonly controller: LotsController;
+  readonly arePlaceholdersVisible: boolean;
+}
+
+function HomeStateMessage({ controller, arePlaceholdersVisible }: HomeStateMessageProps): ReactElement {
   switch (controller.state.status) {
     case 'loading':
-      return <LotListLoading />;
+      return <LotListLoading arePlaceholdersVisible={arePlaceholdersVisible} />;
     case 'error':
       return <ErrorState onRetry={controller.retry} repeatKey={controller.state.failureCount} />;
     case 'loaded':
