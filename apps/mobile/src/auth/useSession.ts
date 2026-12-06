@@ -13,7 +13,7 @@ export type SessionState =
 
 export interface SessionController {
   readonly state: SessionState;
-  signIn(token: string, restored?: boolean): Promise<void>;
+  signInWithToken(token: string, restored?: boolean): Promise<void>;
   acceptNotice(): Promise<void>;
   saveName(firstName: string, lastName: string): Promise<void>;
   signOut(): Promise<void>;
@@ -26,7 +26,7 @@ const SIGNED_OUT: SessionState = { status: 'signedOut' };
 
 export function useSession(authClient: AuthClient, tokenStore: TokenStore): SessionController {
   const [state, setState, retry] = useRestoredSession(authClient, tokenStore);
-  const signIn = useSignIn(authClient, tokenStore, setState);
+  const signInWithToken = useSignIn(authClient, tokenStore, setState);
   const expire = useCallback(() => {
     setState(SIGNED_OUT);
     void tokenStore.clear();
@@ -41,7 +41,7 @@ export function useSession(authClient: AuthClient, tokenStore: TokenStore): Sess
   const acceptNotice = useAcceptNotice({ authClient, state, setState, expire });
   const saveName = useSaveName({ authClient, state, setState, expire });
   const refreshDriver = useRefreshDriver(authClient, setState);
-  return { state, signIn, acceptNotice, saveName, signOut, expire, retry, refreshDriver };
+  return { state, signInWithToken, acceptNotice, saveName, signOut, expire, retry, refreshDriver };
 }
 
 interface AcceptNoticeDependencies {

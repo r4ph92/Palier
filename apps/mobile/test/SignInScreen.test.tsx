@@ -16,7 +16,7 @@ interface RenderOptions {
   readonly testSignInEnabled?: boolean;
   readonly language?: SupportedLanguage;
   readonly testSignInClient?: FakeTestSignInClient;
-  readonly onSignIn?: (driverId: string) => Promise<void>;
+  readonly onSignedIn?: (driverId: string) => Promise<void>;
 }
 
 async function renderSignInScreen(options: RenderOptions = {}) {
@@ -27,7 +27,7 @@ async function renderSignInScreen(options: RenderOptions = {}) {
     <SafeAreaProvider initialMetrics={SAFE_AREA_METRICS}>
       <SignInScreen
         testSignIn={testSignIn}
-        onSignIn={options.onSignIn ?? (() => Promise.resolve())}
+        onSignedIn={options.onSignedIn ?? (() => Promise.resolve())}
         onContinueWith={() => Promise.resolve()}
       />
     </SafeAreaProvider>,
@@ -45,14 +45,14 @@ describe('SignInScreen with test sign-in enabled', () => {
   });
 
   it('signs in as the driver who is picked', async () => {
-    const onSignIn = jest.fn(() => Promise.resolve());
-    await renderSignInScreen({ onSignIn });
+    const onSignedIn = jest.fn(() => Promise.resolve());
+    await renderSignInScreen({ onSignedIn });
     const user = userEvent.setup();
 
     await user.press(screen.getByRole('button', { name: 'Connexion de test' }));
     await user.press(await screen.findByRole('button', { name: 'Julie Tremblay' }));
 
-    expect(onSignIn).toHaveBeenCalledWith(`${julie.id}-token`);
+    expect(onSignedIn).toHaveBeenCalledWith(`${julie.id}-token`);
   });
 
   it('offers to try again when the drivers cannot be loaded', async () => {
@@ -74,8 +74,8 @@ describe('SignInScreen with test sign-in enabled', () => {
     const testSignInClient = new FakeTestSignInClient(new FakeAuthClient());
     const listDrivers = jest.spyOn(testSignInClient, 'listTestDrivers');
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
-    const onSignIn = jest.fn(() => Promise.reject(new PalierStatusError(404)));
-    await renderSignInScreen({ testSignInClient, onSignIn });
+    const onSignedIn = jest.fn(() => Promise.reject(new PalierStatusError(404)));
+    await renderSignInScreen({ testSignInClient, onSignedIn });
     const user = userEvent.setup();
 
     await user.press(screen.getByRole('button', { name: 'Connexion de test' }));

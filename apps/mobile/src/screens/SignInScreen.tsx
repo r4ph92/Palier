@@ -18,18 +18,18 @@ const CONFLICT = 409;
 
 interface SignInScreenProps {
   readonly testSignIn: TestSignIn | null;
-  readonly onSignIn: (token: string, restored?: boolean) => Promise<void>;
+  readonly onSignedIn: (token: string, restored?: boolean) => Promise<void>;
   readonly onContinueWith: (provider: IdentityProviderName) => Promise<void>;
 }
 
-export function SignInScreen({ testSignIn, onSignIn, onContinueWith }: SignInScreenProps) {
+export function SignInScreen({ testSignIn, onSignedIn, onContinueWith }: SignInScreenProps) {
   return (
     <ScreenFrame>
       <Monogram />
       <ScreenHeader eyebrow="Palier" title={i18n.t('signIn.title')} />
-      <BiometricUnlock onSignIn={(token, restored) => onSignIn(token, restored)} />
+      <BiometricUnlock onSignedIn={(token, restored) => onSignedIn(token, restored)} />
       <ProviderButtons onContinueWith={onContinueWith} />
-      {testSignIn === null ? null : <testSignIn.Section client={testSignIn.client} onSignedIn={onSignIn} />}
+      {testSignIn === null ? null : <testSignIn.Section client={testSignIn.client} onSignedIn={onSignedIn} />}
     </ScreenFrame>
   );
 }

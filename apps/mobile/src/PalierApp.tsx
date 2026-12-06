@@ -58,18 +58,18 @@ export function PalierApp(props: PalierAppProps) {
 
 function SignedOutApp({ app, session }: { readonly app: PalierAppProps; readonly session: SessionController }) {
   const continueWith = useContinueWith(app, session);
-  return <SignInScreen testSignIn={app.testSignIn} onSignIn={session.signIn} onContinueWith={continueWith} />;
+  return <SignInScreen testSignIn={app.testSignIn} onSignedIn={session.signInWithToken} onContinueWith={continueWith} />;
 }
 
-function useContinueWith({ providerSignIn, authClient }: PalierAppProps, { signIn }: SessionController) {
+function useContinueWith({ providerSignIn, authClient }: PalierAppProps, { signInWithToken }: SessionController) {
   return useCallback(
     async (provider: IdentityProviderName) => {
       const token = await continueWithProvider(provider, providerSignIn, authClient);
       if (token !== null) {
-        await signIn(token);
+        await signInWithToken(token);
       }
     },
-    [providerSignIn, authClient, signIn],
+    [providerSignIn, authClient, signInWithToken],
   );
 }
 
