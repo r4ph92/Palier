@@ -1,10 +1,12 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest, onRequestAsyncHookHandler } from 'fastify';
 import { qrLinkOfMember, replaceDeviceKeyOfMember, replaceQrSecretOfMember, type GateSecretSources } from '../../domain/dashboard/gateSecrets.ts';
+import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
 import { gateDeviceKeySchema, gateQrLinkSchema, lotGateParametersSchema } from '../schemas/lotGateSchemas.ts';
 import type { DashboardRouteDependencies } from './DashboardRouteDependencies.ts';
 import { keptNowhere, memberGateOf, type GateParams } from './gateRequest.ts';
 import { refuseMalformedRequest } from './memberRequest.ts';
-import { requireDashboardUser } from './requireDashboardUser.ts';
+import { DashboardHttpRefusal } from './DashboardHttpRefusal.ts';
+import { requireDashboardUser, signedInDashboardUser } from './requireDashboardUser.ts';
 
 interface SecretRoutesContext {
   readonly scope: FastifyInstance;
@@ -15,20 +17,27 @@ interface SecretRoutesContext {
 type GateRequest = FastifyRequest<{ readonly Params: GateParams }>;
 
 const NO_CONTENT = 204;
+// Each regeneration revokes the gate's live key, so one member's burst must not keep cutting the controllers off.
+const KEY_REGENERATION_LIMIT = 10;
+const KEY_REGENERATION_WINDOW_SECONDS = 10 * 60;
 const GATE_ROUTE = '/v1/dashboard/lots/:id/gates/:gateId';
 
 // No route ever answers a stored secret: a new device key once, and the QR's signed link.
 export function registerDashboardGateSecretRoutes(scope: FastifyInstance, { access, operators, gateSecrets }: DashboardRouteDependencies): void {
   const context: SecretRoutesContext = { scope, sources: { operators, secrets: gateSecrets }, onRequest: requireDashboardUser(access.sessions) };
-  registerReplaceDeviceKeyRoute(context);
+  registerReplaceDeviceKeyRoute(context, createSetupLimiter(KEY_REGENERATION_LIMIT, KEY_REGENERATION_WINDOW_SECONDS * 1000));
   registerReplaceQrSecretRoute(context);
   registerQrLinkRoute(context);
 }
 
-function registerReplaceDeviceKeyRoute({ scope, sources, onRequest }: SecretRoutesContext): void {
+function registerReplaceDeviceKeyRoute({ scope, sources, onRequest }: SecretRoutesContext, limiter: SetupLimiter): void {
   const schema = { params: lotGateParametersSchema, response: { 200: gateDeviceKeySchema } };
   scope.post<{ readonly Params: GateParams }>(`${GATE_ROUTE}/device-key`, { onRequest, attachValidation: true, schema }, async (request: GateRequest, reply: FastifyReply) => {
     refuseMalformedRequest(request);
+    if (!limiter.allow(signedInDashboardUser(request).id)) {
+      reply.header('Retry-After', KEY_REGENERATION_WINDOW_SECONDS);
+      throw new DashboardHttpRefusal('TOO_MANY_KEY_REGENERATIONS');
+    }
     return keptNowhere(reply).send(await replaceDeviceKeyOfMember(sources, memberGateOf(request)));
   });
 }

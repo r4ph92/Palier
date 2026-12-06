@@ -11,6 +11,7 @@ export const GATE_ERROR_CODES = [
   'GATE_EXIT_ID_ON_ENTRY',
   'GATE_EXIT_LIMIT',
   'GATE_LIMIT_REACHED',
+  'TOO_MANY_KEY_REGENERATIONS',
 ] as const;
 
 // A gate as the operator configures it; its device key and QR secret are never read back.
