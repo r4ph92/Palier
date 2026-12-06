@@ -1,0 +1,2 @@
+ALTER TABLE "parking_lot" DROP CONSTRAINT "parking_lot_name_not_blank";--> statement-breakpoint
+ALTER TABLE "parking_lot" ADD CONSTRAINT "parking_lot_name_not_blank" CHECK (btrim("parking_lot"."name", U&'\+000009\+00000a\+00000b\+00000c\+00000d\+000020\+0000a0\+001680\+002000\+002001\+002002\+002003\+002004\+002005\+002006\+002007\+002008\+002009\+00200a\+002028\+002029\+00202f\+00205f\+003000\+00feff') <> '');

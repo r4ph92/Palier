@@ -5,6 +5,7 @@ import { AISLE_MINOR_LIMITS, EXIT_LANE_MINOR } from '@palier/shared-types/beacon
 import { DEFAULT_HOLD_QUOTA, HOLD_QUOTA_LIMITS } from '@palier/shared-types/lotPricing';
 import { SPOT_CHECK_REASONS } from '@palier/shared-types/dashboard';
 import { SPOT_STATES } from '../../domain/spots/spotStates.ts';
+import { LOT_NAME_BLANK_CHARACTERS } from './lotNameBlankCharacters.ts';
 import { canonicalNumberOf } from './canonicalNumberSql.ts';
 
 export const kycStatus = pgEnum('kyc_status', ['NOT_STARTED', 'PENDING', 'ACTION_REQUIRED', 'VERIFIED']);
@@ -56,7 +57,7 @@ export const parkingLot = pgTable(
   },
   (table) => [
     index('parking_lot_operator_id_index').on(table.operatorId),
-    check('parking_lot_name_not_blank', sql`btrim(${table.name}) <> ''`),
+    check('parking_lot_name_not_blank', sql`btrim(${table.name}, ${sql.raw(LOT_NAME_BLANK_CHARACTERS)}) <> ''`),
     check('parking_lot_capacity_not_negative', sql`${table.capacity} >= 0`),
     check('parking_lot_vehicle_count_not_negative', sql`${table.vehicleCount} >= 0`),
     check('parking_lot_pricing_complete', sql`(${table.pricingPolicy} is null) = (${table.dailyCapCents} is null)`),
