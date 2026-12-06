@@ -14,7 +14,7 @@
 - Écran : **Compte > Développeur > Diagnostic balises**. Boutons « Démarrer » / « Arrêter », « Ligne du milieu », « Fin du passage », « Exporter le journal » (feuille de partage iOS).
 - Allée la plus proche : la balise du major 1 de plus petite distance estimée ; une balise de proximité inconnue ou de distance négative est ignorée (`nearestAisle.ts`). Aucun lissage : le spike mesure le signal brut.
 - Verdicts calculés par l'écran et repris en tête de l'export :
-  - **Survie** (`survivalVerdict.ts`) : session d'au moins 3 min, plus grand écart entre deux rappels ≤ 10 s, en comptant le début de session jusqu'au premier rappel et le dernier rappel jusqu'à l'arrêt.
+  - **Survie** (`survivalVerdict.ts`) : session d'au moins 3 min, plus grand écart entre deux rappels avec balise ≤ 10 s, en comptant le début de session jusqu'au premier rappel avec balise et le dernier jusqu'à l'arrêt. Un rappel avec balise entend au moins une balise du major 1 de distance utilisable : écran verrouillé, iOS rappelle encore chaque seconde sans rien entendre (« aucune balise »), et ces rappels ne prouvent pas que le ranging fonctionne.
   - **Passages** (`walkVerdict.ts`) : la dernière allée vue avant « Ligne du milieu » est le minor 1, l'allée la plus proche devient le minor 2 dans les 5 s suivantes, et aucune autre allée (voie de sortie comprise) n'apparaît ensuite avant « Fin du passage » ; critère atteint à 10 passages ou plus, dont au moins 90 % réussis. Un rappel sans balise utilisable ne compte pas comme un retour.
   - Au-delà de 4000 lignes (environ une heure), l'export tronque les plus anciennes et le dit en tête ; les verdicts comptent toute la session.
 
@@ -35,7 +35,7 @@ npx expo run:ios --device
 
 1. Les trois balises émettent l'UUID de la plateforme, major 1, minors 1, 2 et 0, à portée du téléphone. L'iPhone a un code de verrouillage.
 2. « Démarrer », vérifier un premier rappel dans le journal, verrouiller l'écran aussitôt.
-3. Attendre au moins 3 min 30 s, déverrouiller, « Arrêter », « Exporter le journal ». Le verdict de survie compte depuis « Démarrer » : vérifier aussi dans l'export qu'au moins 3 min séparent « Écran verrouillé » de « Écran déverrouillé », sans écart de plus de 10 s entre deux rappels dans cet intervalle.
+3. Attendre au moins 3 min 30 s, déverrouiller, « Arrêter », « Exporter le journal ». Le verdict de survie compte depuis « Démarrer » : vérifier aussi dans l'export qu'au moins 3 min séparent « Écran verrouillé » de « Écran déverrouillé », sans écart de plus de 10 s entre deux rappels avec balise dans cet intervalle.
 4. Recommencer 5 fois. Joindre les 5 exports.
 
 ### Mesure 2 — deux allées voisines (10 passages)
