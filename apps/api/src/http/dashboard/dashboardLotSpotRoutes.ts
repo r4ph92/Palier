@@ -3,9 +3,11 @@ import type { AddSpotsRequest, SpotAttributes } from '@palier/shared-types/spotD
 import type { FastifyInstance, FastifyReply, FastifyRequest, onRequestAsyncHookHandler } from 'fastify';
 import { addSpotsOfMember, changeSpotOfMember, readAisleSpotsOfMember, putSpotBackInServiceOfMember, removeSpotOfMember, takeSpotOutOfServiceOfMember, type LotSpotSources, type MemberAisle } from '../../domain/dashboard/lotSpots.ts';
 import { addSpotsBodySchema, dashboardAisleSpotsSchema, lotAisleParametersSchema, lotSpotParametersSchema, spotAttributesBodySchema, spotServiceBodySchema } from '../schemas/lotSpotSchemas.ts';
+import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
 import type { DashboardRouteDependencies } from './DashboardRouteDependencies.ts';
 import { memberLotOf, memberSpotOf, refuseMalformedRequest, SPOT_ROUTE, type AisleParams, type SpotParams } from './memberRequest.ts';
-import { requireDashboardUser } from './requireDashboardUser.ts';
+import { DashboardHttpRefusal } from './DashboardHttpRefusal.ts';
+import { requireDashboardUser, signedInDashboardUser } from './requireDashboardUser.ts';
 
 interface SpotRoutesContext {
   readonly scope: FastifyInstance;
@@ -17,6 +19,9 @@ interface SpotRoutesContext {
 const CREATED = 201;
 const AISLE_SPOTS_ROUTE = '/v1/dashboard/lots/:id/aisles/:aisleId/spots';
 const SPOT_SERVICE_ROUTE = `${SPOT_ROUTE}/service`;
+// A burst of service changes makes the drivers' free-spot count flicker and costs a write each time.
+const SERVICE_CHANGE_LIMIT = 30;
+const SERVICE_CHANGE_WINDOW_SECONDS = 10 * 60;
 
 export function registerDashboardLotSpotRoutes(scope: FastifyInstance, { access, operators, spots }: DashboardRouteDependencies): void {
   const context: SpotRoutesContext = { scope, sources: { operators, spots }, onRequest: requireDashboardUser(access.sessions) };
@@ -24,7 +29,7 @@ export function registerDashboardLotSpotRoutes(scope: FastifyInstance, { access,
   registerAddSpotsRoute(context);
   registerChangeSpotRoute(context);
   registerRemoveSpotRoute(context);
-  registerSpotServiceRoute(context);
+  registerSpotServiceRoute(context, createSetupLimiter(SERVICE_CHANGE_LIMIT, SERVICE_CHANGE_WINDOW_SECONDS * 1000));
 }
 
 // A malformed aisle or spot id answers the lot's 404 too: the answer never tells which id was wrong.
@@ -61,10 +66,14 @@ function registerRemoveSpotRoute({ scope, sources, onRequest }: SpotRoutesContex
   });
 }
 
-function registerSpotServiceRoute({ scope, sources, onRequest }: SpotRoutesContext): void {
+function registerSpotServiceRoute({ scope, sources, onRequest }: SpotRoutesContext, limiter: SetupLimiter): void {
   const schema = { params: lotSpotParametersSchema, body: spotServiceBodySchema, response: { 200: dashboardAisleSpotsSchema } };
-  scope.put<{ readonly Params: SpotParams; readonly Body: { readonly outOfService: boolean } }>(SPOT_SERVICE_ROUTE, { onRequest, attachValidation: true, schema }, (request): Promise<DashboardAisleSpots> => {
+  scope.put<{ readonly Params: SpotParams; readonly Body: { readonly outOfService: boolean } }>(SPOT_SERVICE_ROUTE, { onRequest, attachValidation: true, schema }, (request, reply): Promise<DashboardAisleSpots> => {
     refuseMalformedRequest(request);
+    if (!limiter.allow(signedInDashboardUser(request).id)) {
+      reply.header('Retry-After', SERVICE_CHANGE_WINDOW_SECONDS);
+      throw new DashboardHttpRefusal('TOO_MANY_SPOT_SERVICE_CHANGES');
+    }
     const spot = memberSpotOf(request);
     return request.body.outOfService ? takeSpotOutOfServiceOfMember(sources, spot) : putSpotBackInServiceOfMember(sources, spot);
   });

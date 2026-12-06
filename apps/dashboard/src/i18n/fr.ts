@@ -158,6 +158,7 @@ export const fr = {
     BEACON_MAJORS_EXHAUSTED: 'La création de stationnements est momentanément indisponible. Réessayez plus tard.',
     TOO_MANY_LOTS: 'Trop de stationnements créés en peu de temps. Réessayez dans une heure.',
     TOO_MANY_PRICING_CHANGES: 'Trop de modifications de tarif en peu de temps. Réessayez dans quelques minutes.',
+    TOO_MANY_SPOT_SERVICE_CHANGES: 'Trop de changements de service en peu de temps. Réessayez dans quelques minutes.',
     TOO_MANY_KEY_REGENERATIONS: 'Trop de régénérations de clé en peu de temps. Réessayez dans quelques minutes.',
     LOT_BUSY: 'Le stationnement est occupé par une autre opération. Réessayez dans quelques secondes.',
     LEVEL_CODE_INVALID: 'Le code du niveau doit compter de 1 à %{levelCodeMaximum} caractères, sans caractère invisible.',

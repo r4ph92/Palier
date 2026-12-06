@@ -159,6 +159,7 @@ export const en: Dictionary = {
     BEACON_MAJORS_EXHAUSTED: 'Lot creation is temporarily unavailable. Try again later.',
     TOO_MANY_LOTS: 'Too many lots created in a short time. Try again in an hour.',
     TOO_MANY_PRICING_CHANGES: 'Too many pricing changes in a short time. Try again in a few minutes.',
+    TOO_MANY_SPOT_SERVICE_CHANGES: 'Too many service changes in a short time. Try again in a few minutes.',
     TOO_MANY_KEY_REGENERATIONS: 'Too many key regenerations in a short time. Try again in a few minutes.',
     LOT_BUSY: 'The parking lot is busy with another operation. Try again in a few seconds.',
     LEVEL_CODE_INVALID: 'The level code must be 1 to %{levelCodeMaximum} characters, with no invisible characters.',
