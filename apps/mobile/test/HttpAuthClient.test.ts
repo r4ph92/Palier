@@ -127,4 +127,10 @@ describe('HttpAuthClient', () => {
 
     await expect(client.fetchMe('julie-token')).rejects.toBeInstanceOf(PalierUnreachableError);
   });
+
+  it('treats a body that is not JSON as unreachable', async () => {
+    const { client } = clientRecording(() => Promise.resolve(new Response('<html>gateway</html>', { status: 200 })));
+
+    await expect(client.fetchMe('julie-token')).rejects.toBeInstanceOf(PalierUnreachableError);
+  });
 });
