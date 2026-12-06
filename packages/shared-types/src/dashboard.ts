@@ -6,7 +6,7 @@ import { PRICING_ERROR_CODES, type LotPricingSettings } from './lotPricing.ts';
 import { PUBLICATION_ERROR_CODES } from './publication.ts';
 import type { AisleRectangle } from './parkingSessions.ts';
 import { SESSION_ERROR_CODES } from './sessionTimeline.ts';
-import { SPOT_CHECK_ERROR_CODES, SPOT_SERVICE_ERROR_CODES } from './spotErrors.ts';
+import { SPOT_ERROR_CODES } from './spotErrors.ts';
 import type { SpotState } from './spotStates.ts';
 
 // Every mutating /v1/dashboard request carries this header; a cross-site form cannot set it.
@@ -238,8 +238,7 @@ export const DASHBOARD_ERROR_CODES = [
   'SPOT_LIMIT_REACHED',
   'SPOT_NUMBER_TAKEN',
   'SPOT_IN_USE',
-  ...SPOT_CHECK_ERROR_CODES,
-  ...SPOT_SERVICE_ERROR_CODES,
+  ...SPOT_ERROR_CODES,
   ...SESSION_ERROR_CODES,
   ...GATE_ERROR_CODES,
   ...PUBLICATION_ERROR_CODES,
