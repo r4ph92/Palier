@@ -5,6 +5,7 @@ import type { ExitIdentificationReader } from '../domain/dashboard/ExitIdentific
 import type { LevelOccupancyReader } from '../domain/dashboard/LevelOccupancyReader.ts';
 import type { LotEquipmentReader } from '../domain/dashboard/LotEquipmentReader.ts';
 import type { LotGateRepository } from '../domain/dashboard/LotGateRepository.ts';
+import type { AisleMinorRepository } from '../domain/dashboard/AisleMinorRepository.ts';
 import type { LotMapRepository } from '../domain/dashboard/LotMapRepository.ts';
 import type { LotSpotRepository } from '../domain/dashboard/LotSpotRepository.ts';
 import type { SessionTimelineRepository } from '../domain/dashboard/SessionTimelineRepository.ts';
@@ -69,6 +70,7 @@ export interface ServerDependencies {
     readonly lotSetupRepository: LotSetupRepository;
     readonly levelOccupancy: LevelOccupancyReader;
     readonly lotMaps: LotMapRepository;
+    readonly aisleMinors: AisleMinorRepository;
     readonly lotEquipment: LotEquipmentReader;
     readonly lotSpots: LotSpotRepository;
     readonly spotChecks: SpotCheckRepository;
@@ -153,6 +155,7 @@ function dashboardDependencies({ repositories, settings = {}, operatorStripe, te
     lots: repositories.lotSetupRepository,
     occupancy: repositories.levelOccupancy,
     maps: repositories.lotMaps,
+    aisleMinors: repositories.aisleMinors,
     equipment: repositories.lotEquipment,
     clock: composedClockOf(settings, repositories, testClock),
     ...lotFeatureRepositories(repositories),
