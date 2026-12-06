@@ -52,11 +52,22 @@ export class PostgresParkingSessionRepository implements ParkingSessionRepositor
   }
 
   async openOrReplay(draft: SessionDraft): Promise<SessionOpening | null> {
+    const replay = await this.#replayWithoutLotLock(draft);
+    if (replay !== null) {
+      return replay;
+    }
     try {
       return await inLotLock(this.#database, draft.lotId, (tx, lot) => this.#openUnderLotLock(tx, draft, lot));
     } catch (error) {
       throw admissionRefusalOf(error, draft.lotId);
     }
+  }
+
+  // A committed CREATED session is only read: rescans in bursts never queue on the lot lock (#227).
+  // Anything else, an entry not committed yet included, takes the locked path, which reads the session again.
+  async #replayWithoutLotLock(draft: SessionDraft): Promise<SessionOpening | null> {
+    const decision = decideRepeatedScan(await findActiveSessionFacts(this.#database, draft.driverId, this.#openingWindow), draft);
+    return decision.kind === 'replay' ? { kind: 'replayed', session: decision.session } : null;
   }
 
   async #openUnderLotLock(tx: Transaction, draft: SessionDraft, lot: LockedParkingLot | undefined): Promise<SessionOpening | null> {

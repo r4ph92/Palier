@@ -44,20 +44,22 @@ async function openEntry(scripted: ScriptedSql) {
 }
 
 describe('opening an entry under the lot lock', () => {
-  it('bounds the lock wait, locks the lot, then reads the driver and the room, claims a spot and inserts the session', async () => {
+  it('reads the driver without the lock, then bounds the lock wait, locks the lot, reads the driver again and the room, claims a spot and inserts the session', async () => {
     const scripted = scriptedEntry();
 
     await openEntry(scripted);
 
-    expect(scripted.labels()).toEqual(['limit-lock-wait', 'lock-lot', 'read-active-session', 'read-held-spot', 'read-lot-occupancy', 'read-free-spots', 'claim-spot', 'insert-session', 'append-session-event']);
+    expect(scripted.labels()).toEqual(['read-active-session', 'limit-lock-wait', 'lock-lot', 'read-active-session', 'read-held-spot', 'read-lot-occupancy', 'read-free-spots', 'claim-spot', 'insert-session', 'append-session-event']);
   });
 
-  it('runs every statement on the transaction, never on the shared connection', async () => {
+  it('runs every statement after the lock-free read of the driver on the transaction, never on the shared connection', async () => {
     const scripted = scriptedEntry();
 
     await openEntry(scripted);
 
-    expect(scripted.statements.every(({ onTransaction }) => onTransaction)).toBe(true);
+    const [lockFreeRead, ...locked] = scripted.statements;
+    expect(lockFreeRead).toMatchObject({ label: 'read-active-session', onTransaction: false });
+    expect(locked.every(({ onTransaction }) => onTransaction)).toBe(true);
   });
 
   it('opens its transaction in READ COMMITTED, so the reads after the lock wait see the previous holder', async () => {
@@ -99,7 +101,7 @@ describe('opening an entry for a driver who holds a spot', () => {
     const opening = await openEntry(scripted);
 
     expect(opening).toEqual({ kind: 'opened', session: { id: 'session-1', spot: { number: 'B-2', levelCode: 'P1', aisleCode: 'B' } } });
-    expect(scripted.labels()).toEqual(['limit-lock-wait', 'lock-lot', 'read-active-session', 'read-held-spot', 'use-spot-hold', 'assign-held-spot', 'insert-session', 'append-session-event']);
+    expect(scripted.labels()).toEqual(['read-active-session', 'limit-lock-wait', 'lock-lot', 'read-active-session', 'read-held-spot', 'use-spot-hold', 'assign-held-spot', 'insert-session', 'append-session-event']);
   });
 
   it('looks for the hold of this driver in the scanned lot only, still running at the API clock instant', async () => {
@@ -138,7 +140,7 @@ describe('opening an entry for a driver who holds a spot', () => {
     const scripted = new ScriptedSql().answer('read-lot-occupancy', [PARKING_DEMO_OCCUPANCY_ROW]);
 
     expect(await openEntry(scripted)).toBeNull();
-    expect(scripted.labels()).toEqual(['limit-lock-wait', 'lock-lot', 'read-active-session', 'read-held-spot', 'read-lot-occupancy', 'read-free-spots']);
+    expect(scripted.labels()).toEqual(['read-active-session', 'limit-lock-wait', 'lock-lot', 'read-active-session', 'read-held-spot', 'read-lot-occupancy', 'read-free-spots']);
   });
 
   interface UnfitAnswers {
@@ -162,7 +164,7 @@ describe('opening an entry for a driver who holds a spot', () => {
     await openEntry(scripted);
 
     expect(scripted.labels()).toEqual([
-      'limit-lock-wait', 'lock-lot', 'read-active-session', 'read-held-spot', 'read-free-spots', 'claim-spot', 'release-spot-hold', 'free-held-spot', 'insert-session',
+      'read-active-session', 'limit-lock-wait', 'lock-lot', 'read-active-session', 'read-held-spot', 'read-free-spots', 'claim-spot', 'release-spot-hold', 'free-held-spot', 'insert-session',
       'append-session-event',
     ]);
     expect(scripted.count('use-spot-hold')).toBe(0);

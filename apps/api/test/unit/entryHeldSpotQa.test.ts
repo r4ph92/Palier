@@ -74,7 +74,7 @@ describe('QA #9: the held spot at the entry, under the lot lock', () => {
       aisle_code: 'A',
       level_code: 'P1',
     };
-    const scripted = new ScriptedSql().answer('read-active-session', [otherLotSession]);
+    const scripted = new ScriptedSql().answer('read-active-session', [otherLotSession], [otherLotSession]);
 
     const refusal = await openEntry(scripted, draftWith(standardNeeds)).catch((error: unknown) => error);
 

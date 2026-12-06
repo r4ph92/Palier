@@ -91,7 +91,7 @@ describe('a scan that opens no session (story #156)', () => {
   });
 
   it('logs nothing when the scan is refused « Vous avez déjà une entrée en cours »', async () => {
-    const scripted = new ScriptedSql().answer('read-active-session', [activeSessionRow('ENTRY_CONFIRMED')]);
+    const scripted = new ScriptedSql().answer('read-active-session', [activeSessionRow('ENTRY_CONFIRMED')], [activeSessionRow('ENTRY_CONFIRMED')]);
 
     await expect(scanWith(scripted)).rejects.toMatchObject({ reason: 'ALREADY_INSIDE' });
     expect(scripted.count('append-session-event')).toBe(0);
