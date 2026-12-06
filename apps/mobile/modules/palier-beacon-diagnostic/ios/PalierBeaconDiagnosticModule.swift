@@ -4,6 +4,7 @@ import UIKit
 
 // #14 spike, development builds only: ranges one lot of the platform region and keeps the app alive in the background,
 // so the diagnostic screen can measure survival with the screen locked and how fast the nearest aisle switches.
+// It can then stop keeping the app alive and keep only region monitoring, to check that leaving the lot wakes the app.
 // Not the production module of the bridge contract (#19).
 public class PalierBeaconDiagnosticModule: Module {
   private var ranger: BeaconRanger?
@@ -21,6 +22,8 @@ public class PalierBeaconDiagnosticModule: Module {
         throw InvalidBeaconMajorException(major)
       }
       self.ranger?.stop()
+      RelaunchRegionListener.stop()
+      DiagnosticJournal.clear()
       weak let module = self
       let ranger = BeaconRanger(uuid: proximityUUID, major: beaconMajor) { name, body in
         module?.sendEvent(name, body)
@@ -32,6 +35,15 @@ public class PalierBeaconDiagnosticModule: Module {
     AsyncFunction("stop") {
       self.ranger?.stop()
       self.ranger = nil
+    }.runOnQueue(.main)
+
+    // As after the presumption: the app may be suspended, only region monitoring can wake it.
+    AsyncFunction("stopKeepAlive") {
+      self.ranger?.stopKeepAlive()
+    }.runOnQueue(.main)
+
+    AsyncFunction("readJournal") { () -> [[String: Any]] in
+      try DiagnosticJournal.read()
     }.runOnQueue(.main)
 
     OnDestroy {
@@ -62,6 +74,7 @@ final class BeaconRanger: NSObject, CLLocationManagerDelegate {
   private let send: (String, [String: Any]) -> Void
   private var observers: [NSObjectProtocol] = []
   private var isStarted = false
+  private var isKeepingAlive = false
 
   init(uuid: UUID, major: CLBeaconMajorValue, send: @escaping (String, [String: Any]) -> Void) {
     constraint = CLBeaconIdentityConstraint(uuid: uuid, major: major)
@@ -87,18 +100,31 @@ final class BeaconRanger: NSObject, CLLocationManagerDelegate {
     }
     manager.startRangingBeacons(satisfying: constraint)
     isStarted = true
+    isKeepingAlive = true
     observeAppState()
     status("Ranging démarré")
   }
 
   func stop() {
     isStarted = false
+    isKeepingAlive = false
     manager.stopRangingBeacons(satisfying: constraint)
     manager.stopMonitoring(for: region)
     manager.stopUpdatingLocation()
     manager.allowsBackgroundLocationUpdates = false
     observers.forEach { NotificationCenter.default.removeObserver($0) }
     observers = []
+  }
+
+  func stopKeepAlive() {
+    guard isStarted else {
+      return
+    }
+    manager.stopRangingBeacons(satisfying: constraint)
+    manager.stopUpdatingLocation()
+    manager.allowsBackgroundLocationUpdates = false
+    isKeepingAlive = false
+    status("Localisation en arrière-plan arrêtée, surveillance de région maintenue")
   }
 
   func locationManager(_ manager: CLLocationManager, didRange beacons: [CLBeacon], satisfying constraint: CLBeaconIdentityConstraint) {
@@ -124,18 +150,22 @@ final class BeaconRanger: NSObject, CLLocationManagerDelegate {
     let authorization = manager.authorizationStatus
     status("Autorisation de localisation : \(authorizationName(authorization))")
     // On the first launch, ranging started before the person answered the prompt; start it again once they grant access.
-    if isStarted && (authorization == .authorizedAlways || authorization == .authorizedWhenInUse) {
+    if isKeepingAlive && (authorization == .authorizedAlways || authorization == .authorizedWhenInUse) {
       manager.startUpdatingLocation()
       manager.startRangingBeacons(satisfying: constraint)
     }
   }
 
   func locationManager(_ manager: CLLocationManager, didDetermineState state: CLRegionState, for region: CLRegion) {
-    switch state {
-    case .inside: status("Dans la région du parking")
-    case .outside: status("Hors de la région du parking")
-    default: status("État de la région inconnu")
-    }
+    status(RegionLine.state(state))
+  }
+
+  func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
+    status(RegionLine.enter())
+  }
+
+  func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
+    status(RegionLine.exit())
   }
 
   func locationManager(_ manager: CLLocationManager, monitoringDidFailFor region: CLRegion?, withError error: Error) {
@@ -160,8 +190,11 @@ final class BeaconRanger: NSObject, CLLocationManagerDelegate {
     }
   }
 
+  // Also written to the journal file, which outlives the JavaScript log if iOS terminates the app.
   private func status(_ text: String) {
-    send("onStatus", ["at": now(), "text": text])
+    let at = now()
+    DiagnosticJournal.append(at: at, text: text)
+    send("onStatus", ["at": at, "text": text])
   }
 
   private func now() -> Double {
