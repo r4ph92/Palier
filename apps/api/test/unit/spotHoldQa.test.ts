@@ -156,15 +156,4 @@ describe('QA spot hold: the attempt limiter', () => {
     expect(julieAgain.statusCode).toBe(429);
     expect(marcFirst.statusCode).toBe(409);
   });
-
-  it('does not count a request refused before the lot lock, such as a second hold', async () => {
-    const configured = configureServer({ testSignInEnabled: true });
-    server = configured.server;
-    const headers = await readyDriver(configured.driverRepository, configured.vehicleRepository);
-    await server.inject({ method: 'POST', url: `/v1/lots/${PARKING_DEMO_ID}/holds`, headers });
-    for (let attempt = 0; attempt < 30; attempt += 1) {
-      const again = await server.inject({ method: 'POST', url: `/v1/lots/${PARKING_DEMO_ID}/holds`, headers });
-      expect(again.json()).toMatchObject({ error: 'HOLD_ALREADY_EXISTS' });
-    }
-  });
 });

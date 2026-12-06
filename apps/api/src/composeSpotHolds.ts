@@ -1,7 +1,12 @@
 import type { ParkingSessionRepository } from './domain/entries/ParkingSessionRepository.ts';
 import type { DriverPrerequisiteSources } from './domain/drivers/driverPrerequisites.ts';
 import { entryPolicyFor, type EntryPolicy } from './domain/payments/EntryPolicy.ts';
-import { SPOT_HOLD_ATTEMPT_LIMIT, SPOT_HOLD_ATTEMPT_WINDOW_MILLISECONDS } from './domain/spotHolds/spotHoldAttemptLimit.ts';
+import {
+  SPOT_HOLD_ATTEMPT_LIMIT,
+  SPOT_HOLD_ATTEMPT_WINDOW_MILLISECONDS,
+  SPOT_HOLD_BURST_LIMIT,
+  SPOT_HOLD_BURST_WINDOW_MILLISECONDS,
+} from './domain/spotHolds/spotHoldAttemptLimit.ts';
 import { SpotHoldEligibility } from './domain/spotHolds/SpotHoldEligibility.ts';
 import type { SpotHoldRepository } from './domain/spotHolds/SpotHoldRepository.ts';
 import type { SpotHoldServices } from './http/routes/spotHoldRoutes.ts';
@@ -33,6 +38,13 @@ export function spotHoldServicesOf({ repository, prerequisites, sessions, policy
   return {
     eligibility: new SpotHoldEligibility({ prerequisites, spotHolds: repository, sessions, policy }),
     spotHolds: repository,
+    ...spotHoldLimiters(),
+  };
+}
+
+function spotHoldLimiters(): Pick<SpotHoldServices, 'attempts' | 'bursts'> {
+  return {
     attempts: createSetupLimiter(SPOT_HOLD_ATTEMPT_LIMIT, SPOT_HOLD_ATTEMPT_WINDOW_MILLISECONDS),
+    bursts: createSetupLimiter(SPOT_HOLD_BURST_LIMIT, SPOT_HOLD_BURST_WINDOW_MILLISECONDS),
   };
 }

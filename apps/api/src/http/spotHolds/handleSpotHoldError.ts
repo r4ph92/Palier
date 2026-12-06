@@ -1,6 +1,7 @@
 import type { SpotHoldRefusalBody, SpotHoldRefusalCode } from '@palier/shared-types';
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { SpotHoldRefusedError } from '../../domain/spotHolds/SpotHoldRefusedError.ts';
+import { SPOT_HOLD_ATTEMPT_WINDOW_MINUTES } from '../../domain/spotHolds/spotHoldAttemptLimit.ts';
 import { handleServerError } from '../handleServerError.ts';
 import { logLotRefusalCause } from '../logLotRefusalCause.ts';
 
@@ -10,6 +11,9 @@ declare module 'fastify' {
     readonly invalidPathRefusal?: SpotHoldRefusalCode;
   }
 }
+
+// Retry-After is the longest window, which is always enough to clear both limits.
+const RETRY_AFTER_SECONDS = SPOT_HOLD_ATTEMPT_WINDOW_MINUTES * 60;
 
 const STATUS_BY_REASON: Record<SpotHoldRefusalCode, number> = {
   PREREQUISITES_MISSING: 409,
@@ -32,6 +36,7 @@ export function handleSpotHoldError(error: FastifyError, request: FastifyRequest
   }
   logLotRefusalCause(refusal.cause, request, 'spot hold refused');
   const statusCode = STATUS_BY_REASON[refusal.reason];
+  addRetryAfter(refusal, reply);
   const body: SpotHoldRefusalBody = { statusCode, error: refusal.reason, message: refusal.message };
   return reply.status(statusCode).send(body);
 }
@@ -43,4 +48,10 @@ function refusalOf(error: FastifyError, request: FastifyRequest): SpotHoldRefuse
   }
   const notFound = request.routeOptions.config.invalidPathRefusal;
   return error.validation === undefined || notFound === undefined ? undefined : new SpotHoldRefusedError(notFound);
+}
+
+function addRetryAfter(refusal: SpotHoldRefusedError, reply: FastifyReply): void {
+  if (refusal.reason === 'TOO_MANY_HOLD_ATTEMPTS') {
+    reply.header('Retry-After', RETRY_AFTER_SECONDS);
+  }
 }

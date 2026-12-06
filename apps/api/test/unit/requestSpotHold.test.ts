@@ -20,6 +20,7 @@ function requestWith({ refusal = null, attemptLimit = 10 }: { refusal?: SpotHold
     eligibility: { check: (checked) => Promise.resolve({ ...checked, needs: standardNeeds }) },
     spotHolds,
     attempts: createSetupLimiter(attemptLimit, 60_000),
+    bursts: createSetupLimiter(100, 60_000),
     clock: () => {
       clockReadings += 1;
       return new Date(AT_14_02.getTime() + clockReadings - 1);
