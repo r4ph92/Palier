@@ -2,6 +2,7 @@ import { translations } from './consoleTranslations.js';
 
 /** @typedef {keyof typeof translations} Language */
 /** @typedef {keyof typeof translations.fr} TextKey */
+/** @typedef {'gateVerified' | 'armed'} DatedTextKey */
 
 const HOURS_PER_HALF_DAY = 12;
 const NO_BREAK_SPACE = ' ';
@@ -32,7 +33,7 @@ export function formatPassageTime(moment, language) {
 }
 
 /**
- * The seconds tell two presses of the arming loop apart; a 24-hour clock reads the same in both languages.
+ * The passage line keeps its seconds and its 24-hour clock, which read the same in both languages.
  * @param {Date} moment
  * @returns {string}
  */
@@ -73,8 +74,7 @@ export function passagesReplayed(count, vehicleCount, language) {
  * @typedef {{ key: TextKey, isError: boolean, tone?: 'degraded' | 'muted' }
  *   | { replayed: { count: number, vehicleCount: number }, isError: false }
  *   | { recorded: { closedAt: Date, vehicleCount: number }, isError: false }
- *   | { verifiedAt: Date, isError: false }
- *   | { armedAt: Date, isError: false }} ConsoleMessage
+ *   | { datedKey: DatedTextKey, at: Date, isError: false }} ConsoleMessage
  */
 
 /**
@@ -90,11 +90,8 @@ export function messageText(language, message) {
     const { closedAt, vehicleCount } = message.recorded;
     return translate(language, 'passageRecorded', { time: formatTimeWithSeconds(closedAt), vehicles: vehiclesInside(vehicleCount, language) });
   }
-  if ('verifiedAt' in message) {
-    return translate(language, 'gateVerified', { time: formatPassageTime(message.verifiedAt, language) });
-  }
-  if ('armedAt' in message) {
-    return translate(language, 'armed', { time: formatTimeWithSeconds(message.armedAt) });
+  if ('datedKey' in message) {
+    return translate(language, message.datedKey, { time: formatPassageTime(message.at, language) });
   }
   return translate(language, message.key);
 }

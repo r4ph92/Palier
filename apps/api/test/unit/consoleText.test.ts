@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { figureSegments, formatPassageTime, formatTimeWithSeconds, messageText, passagesReplayed, pendingPassages, translate, vehiclesInside } from '../../src/http/demo/consoleText.js';
+import { figureSegments, formatPassageTime, messageText, passagesReplayed, pendingPassages, translate, vehiclesInside } from '../../src/http/demo/consoleText.js';
 import { translations } from '../../src/http/demo/consoleTranslations.js';
 
 describe('console translations', () => {
@@ -86,12 +86,20 @@ describe('offline texts', () => {
     expect(messageText('fr', { replayed: { count: 2, vehicleCount: 3 }, isError: false })).toBe(passagesReplayed(2, 3, 'fr'));
   });
 
-  it('writes the arming instant to the second, so two presses are told apart', () => {
-    const armedAt = new Date(2026, 10, 16, 9, 5, 7);
+  it.each([
+    ['fr', new Date(2026, 10, 16, 0, 15, 42), 'Boucle armée à 0\u00a0h\u00a015. La prochaine fermeture de boucle mesure le temps de présence.'],
+    ['fr', new Date(2026, 10, 16, 14, 5, 9), 'Boucle armée à 14\u00a0h\u00a005. La prochaine fermeture de boucle mesure le temps de présence.'],
+    ['en', new Date(2026, 10, 16, 0, 15, 42), 'Loop armed at 12:15\u00a0AM. The next loop closing measures the presence time.'],
+    ['en', new Date(2026, 10, 16, 14, 5, 9), 'Loop armed at 2:05\u00a0PM. The next loop closing measures the presence time.'],
+  ] as const)('%s arming at %s reads "%s", without seconds', (language, at, expected) => {
+    expect(messageText(language, { datedKey: 'armed', at, isError: false })).toBe(expected);
+  });
 
-    expect(formatTimeWithSeconds(armedAt)).toBe('09:05:07');
-    expect(messageText('en', { armedAt, isError: false })).toContain('Loop armed at 09:05:07.');
-    expect(messageText('fr', { armedAt, isError: false })).toContain('Boucle armée à 09:05:07.');
+  it('writes the arming and the verification through one dated form', () => {
+    const at = new Date(2026, 10, 16, 14, 5, 9);
+
+    expect(messageText('fr', { datedKey: 'gateVerified', at, isError: false })).toBe('Barrière vérifiée à 14\u00a0h\u00a005\u00a0: elle compte pour la mise en ligne du parking.');
+    expect(messageText('en', { datedKey: 'gateVerified', at, isError: false })).toBe('Gate verified at 2:05\u00a0PM: it counts toward putting the lot online.');
   });
 
   it('writes a plain message without counts as its key', () => {

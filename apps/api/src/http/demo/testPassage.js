@@ -45,5 +45,5 @@ export function testPassageMessage(outcome) {
   if (outcome.kind === 'refused') {
     return { key: outcome.messageKey, isError: true };
   }
-  return { verifiedAt: outcome.verifiedAt, isError: false };
+  return { datedKey: 'gateVerified', at: outcome.verifiedAt, isError: false };
 }
