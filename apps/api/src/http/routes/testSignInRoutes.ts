@@ -1,7 +1,7 @@
 import type { SignInResponse, TestDriverListResponse } from '@palier/shared-types';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { DRIVER_PERSONA_IDS } from '../../config/testPersonas.ts';
-import { signInDriver } from '../../domain/drivers/driverSessions.ts';
+import { signInTestDriver } from '../../domain/drivers/driverSessions.ts';
 import type { SessionAccess } from '../../domain/sessions/sessionTokens.ts';
 import { signInResponseSchema, testDriverListSchema, testSignInBodySchema } from '../schemas/driverSchemas.ts';
 import type { SetupLimiter } from '../SetupLimiter.ts';
@@ -43,7 +43,7 @@ async function signInAsTestDriver(
     return refuseTooManySignIns(reply);
   }
   // Only the listed drivers: an operator persona signs in to the dashboard, never to the app.
-  const signedIn = DRIVER_PERSONA_IDS.includes(request.body.driverId) ? await signInDriver(access, request.body.driverId) : null;
+  const signedIn = DRIVER_PERSONA_IDS.includes(request.body.driverId) ? await signInTestDriver(access, request.body.driverId) : null;
   if (signedIn === null) {
     return reply.status(NOT_FOUND).send({ statusCode: NOT_FOUND, error: 'Not Found', message: 'No such test driver.' });
   }

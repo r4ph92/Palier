@@ -19,8 +19,9 @@ import {
   focusEnabledLoopAfterPress,
 } from './consoleRender.js';
 import { pressLoop } from './loopPress.js';
-import { isMessageKey } from './consoleText.js';
-import { applyPressOutcome, patchIfKeyUnchanged } from './pressOutcome.js';
+import { SENDING_MESSAGE, busyMessageForToggle, withoutBusyMessage } from './busyMessage.js';
+import { sendForCurrentKey } from './sendForCurrentKey.js';
+import { applyPressOutcome } from './pressOutcome.js';
 import { clearQueue, hasPendingPassages, isToggleAvailable, pressLoopWhileOffline, statusMessageOf, toggleOffline } from './offlineControls.js';
 import { restoredLanguage, saveLanguage } from './languageStorage.js';
 import { restoredConnection, saveConnection } from './queueStorage.js';
@@ -38,7 +39,6 @@ import { presenceMessage, sendPresence } from './vehiclePresence.js';
 /** @typedef {import('@palier/shared-types').GateCommand} GateCommand */
 
 const KEY_TYPING_PAUSE_MILLISECONDS = 400;
-const BUSY_MESSAGE = { key: /** @type {TextKey} */ ('sending'), isError: false, tone: /** @type {const} */ ('muted') };
 
 const api = createGateApi(window.fetch.bind(window));
 
@@ -64,11 +64,15 @@ const presenceArming = createPresenceArming();
 const heartbeat = createHeartbeat(state, api, () => render(state));
 
 /**
- * @param {string} sentKey
- * @param {import('./pressOutcome.js').OutcomePatch} patch
+ * @template Outcome
+ * @param {(deviceKey: string) => Promise<Outcome>} send
+ * @param {(outcome: Outcome) => import('./pressOutcome.js').OutcomePatch} patchOf
  */
-function applyIfKeyUnchanged(sentKey, patch) {
-  Object.assign(state, patchIfKeyUnchanged(state, sentKey, patch));
+async function sendAndApply(send, patchOf) {
+  const { outcome, isStale } = await sendForCurrentKey(state, send);
+  if (!isStale) {
+    Object.assign(state, patchOf(outcome));
+  }
 }
 
 /** @param {import('./offlineControls.js').ConsolePatch} patch */
@@ -82,7 +86,7 @@ function applyPatch(patch) {
  * @param {() => Promise<void>} work
  * @param {import('./consoleText.js').ConsoleMessage} [busyMessage]
  */
-async function whileSending(work, busyMessage = BUSY_MESSAGE) {
+async function whileSending(work, busyMessage = SENDING_MESSAGE) {
   if (state.isSending) {
     return;
   }
@@ -93,14 +97,8 @@ async function whileSending(work, busyMessage = BUSY_MESSAGE) {
     await work();
   } finally {
     state.isSending = false;
-    clearBusyMessage();
+    state.message = withoutBusyMessage(state.message);
     render(state);
-  }
-}
-
-function clearBusyMessage() {
-  if (isMessageKey(state.message, 'sending') || isMessageKey(state.message, 'replaying')) {
-    state.message = null;
   }
 }
 
@@ -112,8 +110,10 @@ async function onLoopPressed(loop) {
       applyPatch(pressLoopWhileOffline(state.connection, loop, new Date()));
       return;
     }
-    const press = { loop, deviceKey: state.deviceKey, identity: state.identity, pressedAt: new Date(), armedAt };
-    Object.assign(state, applyPressOutcome(state, press.deviceKey, await pressLoop(press, api)));
+    const { outcome, isStale } = await sendForCurrentKey(state, (deviceKey) =>
+      pressLoop({ loop, deviceKey, identity: state.identity, pressedAt: new Date(), armedAt }, api),
+    );
+    Object.assign(state, applyPressOutcome(state, outcome, isStale));
   });
   focusEnabledLoopAfterPress(loop, state);
 }
@@ -122,7 +122,7 @@ function onOfflineToggled() {
   if (!isToggleAvailable(state)) {
     return Promise.resolve();
   }
-  const busyMessage = state.connection.kind === 'online' ? BUSY_MESSAGE : { key: /** @type {TextKey} */ ('replaying'), isError: false, tone: /** @type {const} */ ('muted') };
+  const busyMessage = busyMessageForToggle(state.connection);
   const toggled = whileSending(async () => {
     state.isToggling = true;
     render(state);
@@ -150,9 +150,10 @@ function onQueueCleared() {
 
 function onReadingSent() {
   return whileSending(async () => {
-    const sentKey = state.deviceKey;
-    const outcome = await sendReading({ deviceKey: sentKey, identity: state.identity, identifier: plateInput.value }, api);
-    applyIfKeyUnchanged(sentKey, { identity: outcome.identity, message: readingMessage(outcome) });
+    await sendAndApply(
+      (deviceKey) => sendReading({ deviceKey, identity: state.identity, identifier: plateInput.value }, api),
+      (outcome) => ({ identity: outcome.identity, message: readingMessage(outcome) }),
+    );
   });
 }
 
@@ -169,17 +170,19 @@ function onArmingPressed() {
 function onPresenceSent() {
   return whileSending(async () => {
     presenceArming.arm(state.deviceKey, new Date());
-    const sentKey = state.deviceKey;
-    const outcome = await sendPresence({ deviceKey: sentKey, identity: state.identity }, api);
-    applyIfKeyUnchanged(sentKey, { identity: outcome.identity, message: presenceMessage(outcome) });
+    await sendAndApply(
+      (deviceKey) => sendPresence({ deviceKey, identity: state.identity }, api),
+      (outcome) => ({ identity: outcome.identity, message: presenceMessage(outcome) }),
+    );
   });
 }
 
 function onTestPassageSent() {
   return whileSending(async () => {
-    const sentKey = state.deviceKey;
-    const outcome = await sendTestPassage({ deviceKey: sentKey, identity: state.identity }, api);
-    applyIfKeyUnchanged(sentKey, { identity: outcome.identity, message: testPassageMessage(outcome) });
+    await sendAndApply(
+      (deviceKey) => sendTestPassage({ deviceKey, identity: state.identity }, api),
+      (outcome) => ({ identity: outcome.identity, message: testPassageMessage(outcome) }),
+    );
   });
 }
 

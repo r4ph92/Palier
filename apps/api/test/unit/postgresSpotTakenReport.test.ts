@@ -226,8 +226,16 @@ describe('PostgresSpotTakenReportRepository (story #23)', () => {
     await reportWith(sql);
 
     const read = sql.statement('read-free-spots');
-    expect(read?.text).toMatch(/s\.state = 'AVAILABLE' and s\.retired_at is null and not exists \(/);
+    expect(read?.text).toMatch(/s\.state = 'AVAILABLE' and s\.retired_at is null and not \(exists \(/);
     expect(read?.text).toMatch(/where \(holder\.assigned_spot_id = s\.id or holder\.confirmed_spot_id = s\.id\) and holder\.state in \('CREATED', 'ENTRY_CONFIRMED', 'PARKED_PRESUMED', 'PARKED_UNCONFIRMED', 'PARKED_CONFIRMED'\)/);
+  });
+
+  it('never moves Julie onto a spot another open session reported taken, even set AVAILABLE again by an operator (#180)', async () => {
+    const sql = reportOn();
+
+    await reportWith(sql);
+
+    expect(sql.statement('read-free-spots')?.text).toMatch(/or exists \(select 1 from parking_session_reported_spot reported join parking_session reporter on reporter\.id = reported\.session_id where reported\.spot_id = s\.id and reported\.lot_id = s\.lot_id and reporter\.state in \('CREATED', 'ENTRY_CONFIRMED', 'PARKED_PRESUMED', 'PARKED_UNCONFIRMED', 'PARKED_CONFIRMED'\)\)/);
   });
 
   it('asks where Julie parked, without claiming, when the read returns no free spot', async () => {

@@ -1,4 +1,5 @@
-import { StyleSheet, Text, useWindowDimensions, View, type TextStyle } from 'react-native';
+import type { ReactElement } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View, type TextStyle, type ViewStyle } from 'react-native';
 import { i18n } from '../i18n/i18n';
 import { NO_BREAK_SPACE } from '../i18n/spaces';
 import { useColors } from '../theme/useColors';
@@ -14,24 +15,32 @@ interface FreeSpotCountProps {
 
 interface CountTextProps {
   readonly count: number;
-  readonly isStacked: boolean;
-  readonly style: TextStyle;
+}
+
+interface CountLabelProps extends CountTextProps {
+  readonly prefix?: string;
+  readonly style?: TextStyle;
 }
 
 interface FullTextProps {
   readonly style: TextStyle;
 }
 
+interface CountLayout {
+  readonly row: ViewStyle;
+  readonly count: TextStyle;
+  readonly CountText: (props: CountTextProps) => ReactElement;
+}
+
 export function FreeSpotCount({ count }: FreeSpotCountProps) {
   const colors = useColors();
   const indicatorColor = count > 0 ? colors.free : colors.danger;
-  const isLargeText = useIsLargeText();
-  const layout = isLargeText ? stackedStyles : sideBySideStyles;
+  const layout = useIsLargeText() ? stackedLayout : sideBySideLayout;
   const indicatorOffset = useIndicatorOffset(count > 0 ? typography.countNumber.lineHeight : typography.countState.lineHeight);
   return (
     <View testID="free-spot-count" style={[styles.row, layout.row]}>
       <View testID="free-spot-indicator" style={[styles.indicator, { backgroundColor: indicatorColor, marginTop: indicatorOffset }]} />
-      {count > 0 ? <CountText count={count} isStacked={isLargeText} style={layout.count} /> : <FullText style={layout.count} />}
+      {count > 0 ? <layout.CountText count={count} /> : <FullText style={layout.count} />}
     </View>
   );
 }
@@ -42,30 +51,37 @@ function useIndicatorOffset(firstLineHeight: number): number {
   return (firstLineHeight * fontScale - INDICATOR_SIZE) / 2;
 }
 
-function CountText({ count, isStacked, style }: CountTextProps) {
-  const colors = useColors();
-  if (isStacked) {
-    return <StackedCountText count={count} style={style} />;
-  }
+function SideBySideCountText({ count }: CountTextProps) {
   return (
-    <Text style={style}>
-      <Text style={[typography.countNumber, { color: colors.ink }]}>{count}</Text>
-      <Text style={[typography.countLabel, { color: colors.muted }]}>
-        {NO_BREAK_SPACE}
-        {i18n.t('home.freeSpotsLabel', { count })}
-      </Text>
+    <Text style={sideBySideStyles.count}>
+      <CountNumber count={count} />
+      <CountLabel count={count} prefix={NO_BREAK_SPACE} />
     </Text>
   );
 }
 
 // The label is its own Text so a wrapped second line keeps the label's line height, not the number's.
-function StackedCountText({ count, style }: Omit<CountTextProps, 'isStacked'>) {
-  const colors = useColors();
+function StackedCountText({ count }: CountTextProps) {
   return (
     <View style={styles.stackedCount}>
-      <Text style={[typography.countNumber, { color: colors.ink }]}>{count}</Text>
-      <Text style={[style, typography.countLabel, { color: colors.muted }]}>{i18n.t('home.freeSpotsLabel', { count })}</Text>
+      <CountNumber count={count} />
+      <CountLabel count={count} style={stackedStyles.count} />
     </View>
+  );
+}
+
+function CountNumber({ count }: CountTextProps) {
+  const colors = useColors();
+  return <Text style={[typography.countNumber, { color: colors.ink }]}>{count}</Text>;
+}
+
+function CountLabel({ count, prefix = '', style }: CountLabelProps) {
+  const colors = useColors();
+  return (
+    <Text style={[style, typography.countLabel, { color: colors.muted }]}>
+      {prefix}
+      {i18n.t('home.freeSpotsLabel', { count })}
+    </Text>
   );
 }
 
@@ -93,3 +109,6 @@ const stackedStyles = StyleSheet.create({
   row: { alignSelf: 'stretch' },
   count: { flexShrink: 1, textAlign: 'left' },
 });
+
+const sideBySideLayout: CountLayout = { ...sideBySideStyles, CountText: SideBySideCountText };
+const stackedLayout: CountLayout = { ...stackedStyles, CountText: StackedCountText };

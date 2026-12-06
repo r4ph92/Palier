@@ -31,7 +31,18 @@ export function sessionLifetimeSeconds(scope: SessionScope): number {
   return TOKEN_LIFETIME_MILLISECONDS[scope] / 1000;
 }
 
-export async function signInUser({ users, sessions }: SessionAccess, userId: string, scope: SessionScope): Promise<SignedInUser | null> {
+export async function signInUser(access: SessionAccess, userId: string, scope: SessionScope): Promise<SignedInUser | null> {
+  const signedIn = await openSession(access, userId, scope);
+  if (signedIn === null) {
+    return null;
+  }
+  // Signing in again past the limit ends the oldest session of that scope, so a leaked old token stops working.
+  await access.sessions.revokeOldestSessionTokens(signedIn.user.id, scope, MAX_ACTIVE_TOKENS_PER_SCOPE);
+  return signedIn;
+}
+
+// Issues a token and ends no other session: the test sign-in uses it so a burst of test sign-ins never signs a device out.
+export async function openSession({ users, sessions }: SessionAccess, userId: string, scope: SessionScope): Promise<SignedInUser | null> {
   const user = await users.findUser(userId);
   if (user === null) {
     return null;
@@ -39,8 +50,6 @@ export async function signInUser({ users, sessions }: SessionAccess, userId: str
   const token = randomBytes(TOKEN_BYTES).toString('base64url');
   const expiresAt = new Date(Date.now() + TOKEN_LIFETIME_MILLISECONDS[scope]);
   await sessions.saveSessionToken({ userId: user.id, tokenHash: hashSessionToken(token), scope, expiresAt });
-  // Signing in again past the limit ends the oldest session of that scope, so a leaked old token stops working.
-  await sessions.revokeOldestSessionTokens(user.id, scope, MAX_ACTIVE_TOKENS_PER_SCOPE);
   return { token, user };
 }
 

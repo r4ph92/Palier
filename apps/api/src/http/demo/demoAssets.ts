@@ -34,6 +34,8 @@ export const DEMO_ASSETS: Readonly<Record<string, DemoAsset>> = {
   'presenceArming.js': { contentType: JAVASCRIPT, location: besideThisFile('presenceArming.js') },
   'vehiclePresence.js': { contentType: JAVASCRIPT, location: besideThisFile('vehiclePresence.js') },
   'languageStorage.js': { contentType: JAVASCRIPT, location: besideThisFile('languageStorage.js') },
+  'sendForCurrentKey.js': { contentType: JAVASCRIPT, location: besideThisFile('sendForCurrentKey.js') },
+  'busyMessage.js': { contentType: JAVASCRIPT, location: besideThisFile('busyMessage.js') },
   'pressOutcome.js': { contentType: JAVASCRIPT, location: besideThisFile('pressOutcome.js') },
   'debounce.js': { contentType: JAVASCRIPT, location: besideThisFile('debounce.js') },
   'keyField.js': { contentType: JAVASCRIPT, location: besideThisFile('keyField.js') },
