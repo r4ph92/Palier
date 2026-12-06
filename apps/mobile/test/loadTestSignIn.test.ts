@@ -27,20 +27,30 @@ describe('loadedTestSignIn', () => {
 });
 
 describe('offeredTestSignIn', () => {
-  const module: TestSignInModule = { createTestSignIn: jest.fn(() => ({ Section: () => null, client: {} as never })) };
+  const { offeredTestSignIn } = loadWith(true);
+  const release = loadWith(false);
+
+  function fakeModule() {
+    const createTestSignIn = jest.fn(() => ({ Section: () => null }));
+    return { createTestSignIn } satisfies TestSignInModule;
+  }
 
   it('is off in a release bundle even with the flag set to true', () => {
-    const release = loadWith(false);
-
     expect(release.offeredTestSignIn(release.loadedTestSignIn, 'true', 'http://api')).toBeNull();
   });
 
   it.each([undefined, '', 'false', 'TRUE', '1'])('is off in a development bundle when the flag is %p', (flag) => {
-    expect(loadWith(true).offeredTestSignIn(module, flag, 'http://api')).toBeNull();
+    const fake = fakeModule();
+
+    expect(offeredTestSignIn(fake, flag, 'http://api')).toBeNull();
+    expect(fake.createTestSignIn).not.toHaveBeenCalled();
   });
 
   it('is on in a development bundle when the flag is true', () => {
-    expect(loadWith(true).offeredTestSignIn(module, 'true', 'http://api')).not.toBeNull();
-    expect(module.createTestSignIn).toHaveBeenCalledWith('http://api');
+    const fake = fakeModule();
+
+    expect(offeredTestSignIn(fake, 'true', 'http://api')).not.toBeNull();
+    expect(fake.createTestSignIn).toHaveBeenCalledTimes(1);
+    expect(fake.createTestSignIn).toHaveBeenCalledWith('http://api');
   });
 });
