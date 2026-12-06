@@ -1,4 +1,5 @@
 // #14, first criterion: ranging callbacks at least every 10 seconds over 3 minutes with the screen locked.
+// The caller passes only the callbacks that heard a usable beacon of the lot.
 export const SURVIVAL_MAX_GAP_MS = 10_000;
 export const SURVIVAL_MIN_DURATION_MS = 180_000;
 

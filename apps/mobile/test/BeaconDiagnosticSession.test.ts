@@ -59,6 +59,19 @@ describe('BeaconDiagnosticSession', () => {
     expect(session.snapshot().survival).toMatchObject({ callbackCount: 180, longestGapMs: 1000, passed: true });
   });
 
+  it('fails survival when callbacks keep coming but no beacon of the lot is heard', () => {
+    const { port, session, at } = setup();
+    session.start();
+    port.range(at(1000), [{ minor: 1 }]);
+    for (let second = 2; second <= 200; second += 1) {
+      port.range(at(second * 1000), second % 2 === 0 ? [] : [{ proximity: 'unknown', accuracy: -1 }, { major: 2, minor: 4 }]);
+    }
+
+    session.stop();
+
+    expect(session.snapshot().survival).toMatchObject({ callbackCount: 1, longestGapMs: 199_000, passed: false });
+  });
+
   it('grows the gap against the clock while no callback arrives', () => {
     const { port, session, at } = setup();
     session.start();
@@ -142,7 +155,7 @@ describe('BeaconDiagnosticSession', () => {
     expect(lines.slice(0, 5)).toEqual([
       'Palier — diagnostic balises (#14)',
       `UUID ${PLATFORM_BEACON_UUID}, major 1`,
-      'Survie : échouée, 2 rappels en 9,0 s, plus grand écart 6,0 s',
+      'Survie : échouée, 2 rappels avec balise en 9,0 s, plus grand écart 6,0 s',
       'Passages réussis : 0 sur 1',
       '  Passage 1 : échoué, minor 1 → aucune allée, aucun changement',
     ]);
