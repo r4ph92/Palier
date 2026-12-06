@@ -1,5 +1,5 @@
 import type { FreeSpot } from '../domain/allocation/chooseSpot.ts';
-import { spotFits } from '../domain/allocation/chooseSpotFor.ts';
+import { spotFits } from '../domain/spots/spotCategories.ts';
 import { vehicleRoomLeft, type LotOccupancy } from '../domain/occupancy/hasRoomForAnotherVehicle.ts';
 import type { VehicleNeeds } from '../domain/vehicles/VehicleRepository.ts';
 

@@ -1,5 +1,5 @@
 import { EntryRefusedError } from '../entries/EntryRefusedError.ts';
-import { isInCategory } from '../spots/spotCategories.ts';
+import { isInCategory, spotFits } from '../spots/spotCategories.ts';
 import type { VehicleNeeds } from '../vehicles/VehicleRepository.ts';
 import { chooseSpot, type FreeSpot } from './chooseSpot.ts';
 
@@ -9,12 +9,6 @@ const accessible: SpotGroup = (spot) => isInCategory(spot, 'accessible');
 const electric: SpotGroup = (spot) => isInCategory(spot, 'electric');
 const oversize: SpotGroup = (spot) => isInCategory(spot, 'oversize');
 const standard: SpotGroup = (spot) => isInCategory(spot, 'standard');
-
-// Electric and accessible spots go only to a vehicle with that need, even when the spot has another flag too,
-// and an oversize vehicle fits only an oversize spot. Exported for the load script, which counts the spots a vehicle fits.
-export function spotFits(needs: VehicleNeeds, spot: Pick<FreeSpot, 'isEv' | 'isAccessible' | 'isOversize'>): boolean {
-  return (!spot.isEv || needs.isElectric) && (!spot.isAccessible || needs.hasAccessiblePermit) && (!needs.isOversize || spot.isOversize);
-}
 
 // The groups a vehicle tries, the right spot first. Oversize spots are kept for large vehicles while standard ones remain.
 function spotGroupsFor(needs: VehicleNeeds): readonly SpotGroup[] {

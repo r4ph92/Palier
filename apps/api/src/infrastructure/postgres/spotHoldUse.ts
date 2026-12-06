@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { spotFits } from '../../domain/allocation/chooseSpotFor.ts';
+import { spotFits } from '../../domain/spots/spotCategories.ts';
 import type { UsableSpotHoldQuery } from '../../domain/spotHolds/SpotHoldRepository.ts';
 import type { VehicleNeeds } from '../../domain/vehicles/VehicleRepository.ts';
 import { usableSpotHold } from './activeSpotHold.ts';

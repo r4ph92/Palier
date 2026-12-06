@@ -1,6 +1,7 @@
 import type { VehicleNeeds } from '../vehicles/VehicleRepository.ts';
+import { spotFits } from '../spots/spotCategories.ts';
 import type { FreeSpot } from './chooseSpot.ts';
-import { chooseSpotFor, spotFits } from './chooseSpotFor.ts';
+import { chooseSpotFor } from './chooseSpotFor.ts';
 
 export interface ReportedSpot {
   readonly id: string;

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { ParkedQuestion } from '@palier/shared-types';
-import { spotFits } from '../../domain/allocation/chooseSpotFor.ts';
+import { spotFits } from '../../domain/spots/spotCategories.ts';
 import type { VehicleNeeds } from '../../domain/vehicles/VehicleRepository.ts';
 import type { Database } from './database.ts';
 import { liveSpot } from './liveSpot.ts';
