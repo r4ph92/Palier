@@ -59,6 +59,21 @@ describe('BeaconDiagnosticSession region exit check', () => {
     await Promise.resolve();
 
     expect(session.snapshot().recentLines[0]?.text).toBe('Échec du arrêt de la localisation : no ranger');
+    expect(session.snapshot().keepingAlive).toBe(true);
+  });
+
+  it('measures survival up to the moment the keep-alive was stopped', () => {
+    const { port, session, at } = setup();
+    session.start();
+    for (let second = 1; second <= 180; second += 1) {
+      port.range(at(second * 1000), [{ minor: 1 }]);
+    }
+    session.stopKeepAlive();
+
+    at(600_000);
+    session.stop();
+
+    expect(session.snapshot().survival).toMatchObject({ durationMs: 180_000, longestGapMs: 1000, passed: true });
   });
 
   it('ends the report with the journal the module kept in a file', async () => {

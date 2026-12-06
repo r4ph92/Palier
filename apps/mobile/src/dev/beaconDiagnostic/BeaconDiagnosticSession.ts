@@ -40,7 +40,7 @@ export class BeaconDiagnosticSession {
   private startedAt: number | null = null;
   private stoppedAt: number | null = null;
   private midlineAt: number | null = null;
-  private keepAliveStopped = false;
+  private keepAliveStoppedAt: number | null = null;
   private callbackTimes: number[] = [];
   private readings: AisleReading[] = [];
   private walks: Walk[] = [];
@@ -86,11 +86,15 @@ export class BeaconDiagnosticSession {
 
   // As after the presumption (#20): the app can be suspended, and only leaving the region should wake it.
   stopKeepAlive(): void {
-    if (!this.isRunning() || this.keepAliveStopped) {
+    if (!this.isRunning() || this.keepAliveStoppedAt !== null) {
       return;
     }
-    this.keepAliveStopped = true;
-    this.port.stopKeepAlive().catch((error: unknown) => this.onCommandFailed('arrêt de la localisation', error));
+    this.keepAliveStoppedAt = this.now();
+    this.port.stopKeepAlive().catch((error: unknown) => {
+      // The module still keeps the app alive: the button comes back so the check can be retried.
+      this.keepAliveStoppedAt = null;
+      this.onCommandFailed('arrêt de la localisation', error);
+    });
     this.publish();
   }
 
@@ -159,12 +163,17 @@ export class BeaconDiagnosticSession {
     this.startedAt = startedAt;
     this.stoppedAt = null;
     this.midlineAt = null;
-    this.keepAliveStopped = false;
+    this.keepAliveStoppedAt = null;
     this.callbackTimes = [];
     this.readings = [];
     this.walks = [];
     this.lines = [];
     this.droppedLines = 0;
+  }
+
+  // Ranging stops on purpose with the keep-alive: survival is measured up to then.
+  private survivalEnd(): number {
+    return this.keepAliveStoppedAt ?? this.stoppedAt ?? this.now();
   }
 
   private isRunning(): boolean {
@@ -208,11 +217,11 @@ export class BeaconDiagnosticSession {
     const lastReading = this.readings.at(-1);
     return {
       running: this.isRunning(),
-      keepingAlive: this.isRunning() && !this.keepAliveStopped,
+      keepingAlive: this.isRunning() && this.keepAliveStoppedAt === null,
       startedAt: this.startedAt,
       nearestMinor: lastReading === undefined ? null : lastReading.minor,
       midlineAt: this.midlineAt,
-      survival: this.startedAt === null ? null : survivalVerdict(this.callbackTimes, this.startedAt, this.stoppedAt ?? this.now()),
+      survival: this.startedAt === null ? null : survivalVerdict(this.callbackTimes, this.startedAt, this.survivalEnd()),
       walks: walksVerdict(this.readings, this.walks, DIAGNOSTIC_WALK),
       recentLines: this.lines.slice(-RECENT_LINES).reverse(),
     };
