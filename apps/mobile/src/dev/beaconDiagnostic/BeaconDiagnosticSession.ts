@@ -147,7 +147,10 @@ export class BeaconDiagnosticSession {
 
   private onRanging(event: RangingEvent): void {
     const minor = nearestAisle(event.beacons, DIAGNOSTIC_MAJOR);
-    this.callbackTimes.push(event.at);
+    // Screen locked, iOS keeps calling back once a second with no beacon heard: only a heard beacon proves ranging works.
+    if (minor !== null) {
+      this.callbackTimes.push(event.at);
+    }
     this.readings.push({ at: event.at, minor });
     this.append(event.at, `Rappel : ${describeBeacons(event.beacons)} → ${describeMinor(minor)}`);
   }
@@ -198,7 +201,7 @@ export function describeMinor(minor: number | null): string {
 
 export function describeSurvival(verdict: SurvivalVerdict): string {
   return (
-    `${verdict.passed ? 'réussie' : 'échouée'}, ${verdict.callbackCount} rappels en ${seconds(verdict.durationMs)}, ` +
+    `${verdict.passed ? 'réussie' : 'échouée'}, ${verdict.callbackCount} rappels avec balise en ${seconds(verdict.durationMs)}, ` +
     `plus grand écart ${seconds(verdict.longestGapMs)}`
   );
 }
