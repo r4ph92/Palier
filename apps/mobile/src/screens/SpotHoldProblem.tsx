@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Text } from 'react-native';
+import { BODY_TEXT_MAX_FONT_SCALE } from '../components/ScreenHeader';
 import { StateMark } from '../components/StateMark';
 import { useAnnouncement } from '../components/useAnnouncement';
 import { i18n } from '../i18n/i18n';
@@ -25,10 +26,16 @@ export function SpotHoldProblem({ failure, onAnnounced }: SpotHoldProblemProps) 
   }, [failure.isFresh, onAnnounced]);
   return (
     <StateMark color={colors.danger}>
-      <Text accessibilityRole="alert" style={[typography.bodyStrong, { color: colors.ink }]}>
-        {message}
-      </Text>
+      <ProblemText message={message} color={colors.ink} />
     </StateMark>
+  );
+}
+
+function ProblemText({ message, color }: { readonly message: string; readonly color: string }) {
+  return (
+    <Text accessibilityRole="alert" maxFontSizeMultiplier={BODY_TEXT_MAX_FONT_SCALE} style={[typography.bodyStrong, { color }]}>
+      {message}
+    </Text>
   );
 }
 
