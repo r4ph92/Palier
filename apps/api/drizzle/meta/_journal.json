@@ -365,6 +365,13 @@
       "when": 1796222248534,
       "tag": "0051_lot_pricing_change",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796589034576,
+      "tag": "0052_lot_name_not_blank_unicode",
+      "breakpoints": true
     }
   ]
 }
