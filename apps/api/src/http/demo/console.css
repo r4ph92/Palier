@@ -39,6 +39,8 @@
   --free: #2e7d4f;
   --danger: #9c3a2a;
   --on-ink: #f8f9f6;
+  --accent: #f5c400;
+  --on-accent: #191c1a;
   --font-text: Archivo, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   color-scheme: light dark;
@@ -91,6 +93,7 @@ body {
 }
 
 h1 {
+  position: relative;
   margin: 8px 0 0;
   padding-bottom: 8px;
   border-bottom: 2px solid var(--ink);
@@ -98,6 +101,16 @@ h1 {
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
+}
+
+h1::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 56px;
+  height: 6px;
+  background: var(--accent);
 }
 
 .intro,
@@ -169,6 +182,18 @@ button {
   background: var(--sunken);
   color: var(--muted);
   cursor: not-allowed;
+}
+
+.loop-button.loop-primary:not(:disabled) {
+  border: 3px solid var(--on-accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.loop-button.loop-primary:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--on-accent);
 }
 
 .offline-toggle {

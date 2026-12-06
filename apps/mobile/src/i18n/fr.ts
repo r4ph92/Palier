@@ -92,7 +92,7 @@ export const fr = {
     save: 'Enregistrer la carte',
     saving: 'Enregistrement…',
     incomplete: 'Complétez les renseignements de la carte.',
-    declined: 'Carte refusée par l\'émetteur',
+    declined: 'Carte refusée par l’émetteur',
     failed: 'Palier n’a pas pu enregistrer la carte.',
     saved: 'Carte enregistrée.',
     back: 'Retour',

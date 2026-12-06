@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { ENTREE_ROY_ID } from './fakeGateData.ts';
 import { garageRoy, installFakeApi, parkingDemo, pierre, sophie } from './fakeDashboardApi.ts';
 import { addGate, addGateForm, factOf, gateItemOf, keyPanel, openGatesOf } from './gatesPageSteps.ts';
 import { renderDashboard } from './renderDashboard.tsx';
@@ -158,5 +159,20 @@ describe('the device key of a gate', () => {
     const panel = await screen.findByRole('region', { name: 'Clé d’appareil — Entrée Roy' });
     expect(within(panel).getByText('Copiez cette clé, elle ne sera plus affichée.')).toBeDefined();
     expect(api.requests.filter((request) => request.endsWith('/device-key'))).toHaveLength(1);
+  });
+
+  it('shows the too-many-regenerations refusal in French, then in English, with no panel', async () => {
+    const api = await openGatesOf(pierre, garageRoy.id);
+    api.answers.set(`POST /lots/${garageRoy.id}/gates/${ENTREE_ROY_ID}/device-key`, { status: 429, body: { statusCode: 429, error: 'TOO_MANY_KEY_REGENERATIONS', message: '' } });
+    const item = () => within(gateItemOf('Entrée Roy'));
+
+    await userEvent.click(item().getByRole('button', { name: 'Régénérer la clé de Entrée Roy' }));
+    await userEvent.click(item().getByRole('button', { name: 'Régénérer la clé de Entrée Roy' }));
+    expect(await screen.findByText('Trop de régénérations de clé en peu de temps. Réessayez dans quelques minutes.')).toBeDefined();
+    expect(screen.queryByRole('region', { name: /Clé d’appareil/ })).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'English' }));
+    expect(screen.getByText('Too many key regenerations in a short time. Try again in a few minutes.')).toBeDefined();
+    expect(screen.queryByText(/Trop de régénérations/)).toBeNull();
   });
 });

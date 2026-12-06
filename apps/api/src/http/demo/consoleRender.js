@@ -1,5 +1,5 @@
 import { figureSegments, formatPassageTime, messageText, pendingPassages, translate, vehiclesInside } from './consoleText.js';
-import { focusTargetAfterQueueAction, isLoopAvailable, isToggleAvailable, queueOf } from './offlineControls.js';
+import { focusTargetAfterQueueAction, isLoopAvailable, isLoopPrimary, isToggleAvailable, queueOf } from './offlineControls.js';
 import { keyFieldAttributes } from './keyField.js';
 import { isKeyInputLocked, loopToFocusAfterPress } from './pressOutcome.js';
 import { isReaderEnabled } from './readerRead.js';
@@ -138,6 +138,7 @@ function renderLoops(state) {
   for (const button of loopButtons) {
     button.disabled = !isLoopAvailable(/** @type {GateKind} */ (button.dataset['loop']), state);
     button.setAttribute('aria-disabled', String(state.isSending));
+    button.classList.toggle('loop-primary', isLoopPrimary(/** @type {GateKind} */ (button.dataset['loop']), state));
   }
 }
 

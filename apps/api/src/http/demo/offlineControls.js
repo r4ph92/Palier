@@ -53,6 +53,20 @@ export function isLoopAvailable(loop, state) {
 }
 
 /**
+ * The one main action: the loop of the identified gate, or of the offline queue, while it can be pressed and nothing is being sent.
+ * @param {GateKind} loop
+ * @param {{ connection: Connection, deviceKey: string, identity: GateIdentity | null, isSending: boolean }} state
+ * @returns {boolean}
+ */
+export function isLoopPrimary(loop, state) {
+  if (state.isSending || !isLoopAvailable(loop, state)) {
+    return false;
+  }
+  const { connection } = state;
+  return connection.kind === 'offline' || state.identity !== null;
+}
+
+/**
  * @param {Connection} connection
  * @returns {ConsoleMessage | null}
  */
