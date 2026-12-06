@@ -1,20 +1,19 @@
 import type { CurrentDriver } from '@palier/shared-types';
 import type { AppleIdentity, AuthClient } from './AuthClient';
-import { AuthRequester, type AuthRequesterOptions } from './AuthRequester';
+import { readJson } from './authorizedRequest';
+import { AuthEndpointRequester, type AuthEndpointRequesterOptions } from './AuthEndpointRequester';
 import { parseCurrentDriver, parseSignInResponse } from './parseDriverResponses';
 
-export type HttpAuthClientOptions = AuthRequesterOptions;
-
 export class HttpAuthClient implements AuthClient {
-  readonly #requester: AuthRequester;
+  readonly #requester: AuthEndpointRequester;
 
-  constructor(options: HttpAuthClientOptions) {
-    this.#requester = new AuthRequester(options);
+  constructor(options: AuthEndpointRequesterOptions) {
+    this.#requester = new AuthEndpointRequester(options);
   }
 
   async fetchMe(token: string): Promise<CurrentDriver> {
     const response = await this.#requester.request('/v1/me', { method: 'GET', headers: bearer(token) });
-    return parseCurrentDriver(await this.#requester.json(response));
+    return parseCurrentDriver(await readJson(response));
   }
 
   signInWithApple({ identityToken, firstName, lastName }: AppleIdentity): Promise<string> {
@@ -47,7 +46,7 @@ export class HttpAuthClient implements AuthClient {
 
   async #signIn(path: string, body: object): Promise<string> {
     const response = await this.#requester.request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    return parseSignInResponse(await this.#requester.json(response)).token;
+    return parseSignInResponse(await readJson(response)).token;
   }
 }
 

@@ -1,19 +1,20 @@
 import type { SignInResponse, TestDriverListResponse } from '@palier/shared-types';
-import { AuthRequester, type AuthRequesterOptions } from '../api/AuthRequester';
+import { readJson } from '../api/authorizedRequest';
+import { AuthEndpointRequester, type AuthEndpointRequesterOptions } from '../api/AuthEndpointRequester';
 import { parseSignInResponse } from '../api/parseDriverResponses';
 import { parseTestDrivers } from './parseTestSignInResponses';
 import type { TestSignInClient } from './TestSignInClient';
 
 export class HttpTestSignInClient implements TestSignInClient {
-  readonly #requester: AuthRequester;
+  readonly #requester: AuthEndpointRequester;
 
-  constructor(options: AuthRequesterOptions) {
-    this.#requester = new AuthRequester(options);
+  constructor(options: AuthEndpointRequesterOptions) {
+    this.#requester = new AuthEndpointRequester(options);
   }
 
   async listTestDrivers(): Promise<TestDriverListResponse> {
     const response = await this.#requester.request('/v1/test/drivers', { method: 'GET' });
-    return parseTestDrivers(await this.#requester.json(response));
+    return parseTestDrivers(await readJson(response));
   }
 
   async signInAsTestDriver(driverId: string): Promise<SignInResponse> {
@@ -22,6 +23,6 @@ export class HttpTestSignInClient implements TestSignInClient {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ driverId }),
     });
-    return parseSignInResponse(await this.#requester.json(response));
+    return parseSignInResponse(await readJson(response));
   }
 }

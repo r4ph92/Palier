@@ -1,10 +1,11 @@
 import type { SavedCard } from '@palier/shared-types';
 import { palierFetch } from './appUpdate';
-import { PalierStatusError, PalierUnreachableError } from './LotsClient';
+import { readJson } from './authorizedRequest';
+import { DEFAULT_TIMEOUT_MILLISECONDS, fetchWithinTimeout } from './fetchWithinTimeout';
+import { PalierStatusError } from './LotsClient';
 import type { PaymentMethodClient } from './PaymentMethodClient';
 import { parseClientSecret, parsePaymentCard, parseSavedCard } from './parsePaymentMethodResponses';
 
-const DEFAULT_TIMEOUT_MILLISECONDS = 8000;
 const UNAUTHORIZED = 401;
 
 export interface HttpPaymentMethodClientOptions {
@@ -42,25 +43,15 @@ export class HttpPaymentMethodClient implements PaymentMethodClient {
     if (!response.ok) {
       throw new PalierStatusError(response.status);
     }
-    return this.#readJson(response);
+    return readJson(response);
   }
 
-  async #fetch(method: string, path: string, body: unknown): Promise<Response> {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), this.#options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS);
-    const fetchFunction = this.#options.fetchFunction ?? palierFetch;
-    try {
-      return await fetchFunction(`${this.#options.baseUrl}${path}`, {
-        method,
-        signal: controller.signal,
-        headers: this.#headers(body),
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      });
-    } catch (error) {
-      throw new PalierUnreachableError('network error or timeout', { cause: error });
-    } finally {
-      clearTimeout(timeout);
-    }
+  #fetch(method: string, path: string, body: unknown): Promise<Response> {
+    return fetchWithinTimeout(
+      `${this.#options.baseUrl}${path}`,
+      { method, headers: this.#headers(body), ...(body === undefined ? {} : { body: JSON.stringify(body) }) },
+      { fetchFunction: this.#options.fetchFunction ?? palierFetch, timeoutMilliseconds: this.#options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS },
+    );
   }
 
   #headers(body: unknown): Record<string, string> {
@@ -69,13 +60,5 @@ export class HttpPaymentMethodClient implements PaymentMethodClient {
       headers['Content-Type'] = 'application/json';
     }
     return headers;
-  }
-
-  async #readJson(response: Response): Promise<unknown> {
-    try {
-      return await response.json();
-    } catch (error) {
-      throw new PalierUnreachableError('response body is not JSON', { cause: error });
-    }
   }
 }
