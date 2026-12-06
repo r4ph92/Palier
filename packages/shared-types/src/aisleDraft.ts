@@ -19,6 +19,9 @@ export interface AisleRequest extends Omit<AisleDraft, 'rectangle'> {
   readonly rectangle?: AisleRectangle | null;
 }
 
+// What an existing aisle's edit may change: its beacon minor stays, so the beacons on site keep answering it.
+export type AisleEdit = Omit<AisleDraft, 'beaconMinor'>;
+
 export type AisleDraftField = 'code' | 'beaconMinor' | AisleRectangleKey;
 
 export type AisleDraftErrorCode = Extract<DashboardErrorCode, 'AISLE_CODE_INVALID' | 'AISLE_CODE_RESERVED' | 'AISLE_MINOR_INVALID' | 'AISLE_RECTANGLE_INVALID'>;
@@ -31,8 +34,17 @@ export function aisleDraftErrors({ code, beaconMinor, rectangle }: AisleDraft): 
   return fieldErrorsOf<AisleDraftField, AisleDraftErrorCode>([
     ['code', codeErrorOf(code)],
     ['beaconMinor', isWholeNumberWithin(beaconMinor, AISLE_MINOR_LIMITS) ? null : 'AISLE_MINOR_INVALID'],
-    ...AISLE_RECTANGLE_KEYS.map((key) => [key, GRID_CHECK_OF[key](rectangle[key]) ? null : 'AISLE_RECTANGLE_INVALID'] as const),
+    ...rectangleChecksOf(rectangle),
   ]);
+}
+
+// The same code and rectangle rules as a new aisle, so a rename or a redraw is refused with the same words.
+export function aisleEditErrors({ code, rectangle }: AisleEdit): AisleDraftErrors {
+  return fieldErrorsOf<AisleDraftField, AisleDraftErrorCode>([['code', codeErrorOf(code)], ...rectangleChecksOf(rectangle)]);
+}
+
+function rectangleChecksOf(rectangle: AisleRectangle): (readonly [AisleRectangleKey, AisleDraftErrorCode | null])[] {
+  return AISLE_RECTANGLE_KEYS.map((key) => [key, GRID_CHECK_OF[key](rectangle[key]) ? null : 'AISLE_RECTANGLE_INVALID'] as const);
 }
 
 // The exit lane's code is reserved to it on every level, so no aisle a driver parks in can be read as the exit.

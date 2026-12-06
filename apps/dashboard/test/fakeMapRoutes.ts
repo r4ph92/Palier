@@ -1,9 +1,9 @@
-import type { AisleDraft, DashboardLotMap, DashboardMapLevel, LevelOrderRequest } from '@palier/shared-types';
+import type { AisleDraft, AisleEdit, DashboardLotMap, DashboardMapLevel, LevelOrderRequest } from '@palier/shared-types';
 import { beaconBatteryErrors, LOW_BATTERY_PERCENT } from '@palier/shared-types/beaconBattery';
 import { type FakeResponse, refused } from './fakeDashboardData.ts';
 import { NO_BATTERY_READING } from './fakeMapData.ts';
 
-const MAP_REQUEST = /^(GET|POST|PUT) \/lots\/([^/]+)\/(map|levels|levels\/order|levels\/([^/]+)\/aisles|aisles\/([^/]+)\/beacon-battery)$/;
+const MAP_REQUEST = /^(GET|POST|PUT) \/lots\/([^/]+)\/(map|levels(?:\/[^/]+(?:\/aisles)?)?|aisles\/[^/]+(?:\/beacon-battery)?)$/;
 // What the fake API stamps on a reading, so a test can read the time the page shows.
 export const FAKE_READING_TIME = '2026-11-13T19:05:00.000Z';
 const STATUS_BY_REFUSAL: Readonly<Record<string, number>> = { LEVEL_NOT_FOUND: 404, AISLE_NOT_FOUND: 404, BATTERY_PERCENT_INVALID: 400 };
@@ -26,12 +26,12 @@ export interface MemberMaps {
 }
 
 export function routeMap({ maps, ownedLotIds }: MemberMaps, request: string, body: Record<string, unknown>): FakeResponse {
-  const [, method, lotId = '', resource, levelId = '', aisleId = ''] = MAP_REQUEST.exec(request) ?? [];
+  const [, method = '', lotId = '', resource = ''] = MAP_REQUEST.exec(request) ?? [];
   const map = ownedLotIds.has(lotId) ? maps.get(lotId) : undefined;
   if (map === undefined) {
     return refused(404, 'LOT_NOT_FOUND');
   }
-  const changed = changedMap(map, `${method} ${resource}`, { body, levelId, aisleId });
+  const changed = changedMap(map, routeOf(method, resource), body);
   if (typeof changed === 'string') {
     return refused(STATUS_BY_REFUSAL[changed] ?? 409, changed);
   }
@@ -39,23 +39,32 @@ export function routeMap({ maps, ownedLotIds }: MemberMaps, request: string, bod
   return { status: 200, body: changed };
 }
 
-interface MapChange {
-  readonly body: Record<string, unknown>;
-  readonly levelId: string;
-  readonly aisleId: string;
+type MapChange = (map: DashboardLotMap, id: string, body: Record<string, unknown>) => DashboardLotMap | string;
+
+interface MapRoute {
+  readonly key: string;
+  readonly id: string;
 }
 
-function changedMap(map: DashboardLotMap, request: string, { body, levelId, aisleId }: MapChange): DashboardLotMap | string {
-  if (request.startsWith('PUT aisles/')) {
-    return withBattery(map, aisleId, Number(body['percent']));
-  }
-  if (request === 'POST levels') {
-    return withLevel(map, String(body['code']));
-  }
-  if (request === 'PUT levels/order') {
-    return reordered(map, body as unknown as LevelOrderRequest);
-  }
-  return request.startsWith('POST levels/') ? withAisle(map, levelId, body as unknown as AisleDraft) : map;
+// "PUT aisles/<id>" becomes the key "PUT aisles/:id" and the id; "levels/order" keeps its literal segment.
+function routeOf(method: string, resource: string): MapRoute {
+  const [collection = '', id = '', child] = resource.split('/');
+  const idSegment = id === '' || id === 'order' ? id : ':id';
+  const key = [collection, idSegment, child].filter((segment) => segment !== undefined && segment !== '').join('/');
+  return { key: `${method} ${key}`, id };
+}
+
+const MAP_CHANGES: Readonly<Record<string, MapChange>> = {
+  'POST levels': (map, _id, body) => withLevel(map, String(body['code'])),
+  'PUT levels/order': (map, _id, body) => reordered(map, body as unknown as LevelOrderRequest),
+  'PUT levels/:id': (map, id, body) => withLevelCode(map, id, String(body['code'])),
+  'POST levels/:id/aisles': (map, id, body) => withAisle(map, id, body as unknown as AisleDraft),
+  'PUT aisles/:id': (map, id, body) => withAisleEdit(map, id, body as unknown as AisleEdit),
+  'PUT aisles/:id/beacon-battery': (map, id, body) => withBattery(map, id, Number(body['percent'])),
+};
+
+function changedMap(map: DashboardLotMap, { key, id }: MapRoute, body: Record<string, unknown>): DashboardLotMap | string {
+  return MAP_CHANGES[key]?.(map, id, body) ?? map;
 }
 
 function withLevel(map: DashboardLotMap, code: string): DashboardLotMap | string {
@@ -89,6 +98,29 @@ function withAisle(map: DashboardLotMap, levelId: string, aisle: AisleDraft): Da
   }
   const added = { id: newId(), ...aisle, isExitLane: false, ...NO_BATTERY_READING };
   const levels = map.levels.map((level) => (level.id === levelId ? { ...level, aisles: [added, ...level.aisles] } : level));
+  return { ...map, levels };
+}
+
+function withLevelCode(map: DashboardLotMap, levelId: string, code: string): DashboardLotMap | string {
+  if (!map.levels.some(({ id }) => id === levelId)) {
+    return 'LEVEL_NOT_FOUND';
+  }
+  if (map.levels.some((level) => level.id !== levelId && level.code === code)) {
+    return 'LEVEL_CODE_TAKEN';
+  }
+  return { ...map, levels: map.levels.map((level) => (level.id === levelId ? { ...level, code } : level)) };
+}
+
+// The exit lane is never edited, as the API answers.
+function withAisleEdit(map: DashboardLotMap, aisleId: string, { code, rectangle }: AisleEdit): DashboardLotMap | string {
+  const level = map.levels.find(({ aisles }) => aisles.some(({ id, isExitLane }) => id === aisleId && !isExitLane));
+  if (level === undefined) {
+    return 'AISLE_NOT_FOUND';
+  }
+  if (level.aisles.some(({ id, code: taken }) => id !== aisleId && taken === code)) {
+    return 'AISLE_CODE_TAKEN';
+  }
+  const levels = map.levels.map((each) => ({ ...each, aisles: each.aisles.map((aisle) => (aisle.id === aisleId ? { ...aisle, code, rectangle } : aisle)) }));
   return { ...map, levels };
 }
 

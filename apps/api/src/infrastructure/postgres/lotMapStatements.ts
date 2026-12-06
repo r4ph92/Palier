@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
-import type { AisleDraft } from '@palier/shared-types/aisleDraft';
+import type { AisleDraft, AisleEdit } from '@palier/shared-types/aisleDraft';
 import { EXIT_LANE_CODE, EXIT_LANE_MINOR } from '@palier/shared-types/beacons';
 import { MAX_LEVELS_PER_LOT } from '@palier/shared-types/levelDraft';
 import type { AislePlacement, LevelPlacement } from '../../domain/dashboard/LotMapRepository.ts';
@@ -74,6 +74,25 @@ export function insertAisleStatement(operatorId: string, { lotId, levelId }: Lev
     join parking_lot on parking_lot.id = level.lot_id
     where level.id = ${levelId} and level.lot_id = ${lotId} and parking_lot.operator_id = ${operatorId}
     returning id`;
+}
+
+// No row when the level is not one of this operator's lot.
+export function renameLevelStatement(operatorId: string, { lotId, levelId }: LevelPlacement, code: string): SQL {
+  return sql`
+    update level set code = ${code}
+    from parking_lot
+    where level.id = ${levelId} and level.lot_id = ${lotId} and parking_lot.id = level.lot_id and parking_lot.operator_id = ${operatorId}
+    returning level.id`;
+}
+
+// No row for the exit lane or an aisle that is not one of this operator's lot; the beacon minor stays.
+export function editAisleStatement(operatorId: string, { lotId, aisleId }: AislePlacement, { code, rectangle }: AisleEdit): SQL {
+  return sql`
+    update aisle set code = ${code}, map_polygon = ${JSON.stringify(rectangle)}::jsonb
+    from parking_lot
+    where aisle.id = ${aisleId} and aisle.lot_id = ${lotId} and not aisle.is_exit_lane
+      and parking_lot.id = aisle.lot_id and parking_lot.operator_id = ${operatorId}
+    returning aisle.id`;
 }
 
 // Ownership alone, without the lot lock: names the refusal of a battery reading that changed no row.

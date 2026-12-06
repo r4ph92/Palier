@@ -57,7 +57,7 @@ describe('changing an aisle’s beacon minor on the map', () => {
 
     const options = minorForm().getAllByRole('option').map((option) => option.textContent);
 
-    expect(options).toEqual(['Niveau P1, allée A, minor 1', 'Niveau P1, allée B, minor 2']);
+    expect(options).toEqual(['Niveau P1, allée A — minor 1', 'Niveau P1, allée B — minor 2']);
   });
 
   it('says a vehicle has just entered, and A keeps minor 1', async () => {

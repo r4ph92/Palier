@@ -13,7 +13,7 @@ import { SimulatedGateCommander } from '../../src/infrastructure/postgres/Simula
 import { appendedSessionEvents, builtPayloads } from './fakes/appendedSessionEvents.ts';
 import { entreeDemo, sortieDemo } from './fakes/gateFixtures.ts';
 import { PARKING_DEMO_OCCUPANCY_ROW, ScriptedSql } from './fakes/scriptedSql.ts';
-import { NO_FLAGS_ROW, STANDARD_VEHICLE_ROW } from './fakes/answerRows.ts';
+import { answeredSpotRow, answeringSessionRow } from './fakes/answerRows.ts';
 
 const SESSION_ID = '00000000-0000-4000-8000-000000000951';
 const DRIVER_ID = '00000000-0000-4000-8000-000000000501';
@@ -24,7 +24,7 @@ const spotRow = { id: 'spot-a1', number: 'A-1', aisle_code: 'A', level_code: 'P1
 const walkFacts = { state: 'ENTRY_CONFIRMED', parked_at: null, lot_id: LOT_ID, assigned_spot_id: 'spot-a1', assigned_aisle_id: 'aisle-a' };
 const PARKED_AT = { parked_at: NOW.toISOString() };
 const closedSessionRow = { assigned_spot_id: 'spot-a1', confirmed_spot_id: null };
-const reportingSessionRow = { state: 'ENTRY_CONFIRMED', assigned_spot_id: 'spot-a1', assigned_spot_number: 'A-1', assigned_spot_state: 'OCCUPIED', assigned_aisle_id: 'aisle-a', ...STANDARD_VEHICLE_ROW };
+const reportingSessionRow = { state: 'ENTRY_CONFIRMED', assigned_spot_id: 'spot-a1', assigned_spot_number: 'A-1', assigned_spot_state: 'OCCUPIED', assigned_aisle_id: 'aisle-a', is_electric: false, has_accessible_permit: false, is_oversize: false };
 const freeSpotA2 = { ...spotRow, id: 'spot-a2', number: 'A-2', aisle_id: 'aisle-a', level_order: 1, distance_to_exit: 1, needs_check: false, is_ev: false, is_accessible: false, is_oversize: false };
 const leaving = { sessionId: SESSION_ID, lotId: LOT_ID, exitGateId: sortieDemo.id, identification: 'PLATE' } as const;
 
@@ -72,7 +72,7 @@ const steps: [string, () => Promise<ScriptedSql>][] = [
     return scripted;
   }],
   ['the answer', async () => {
-    const scripted = new ScriptedSql().answer('read-session-lot', [{ lot_id: LOT_ID }]).answer('lock-answering-session', [{ state: 'PARKED_UNCONFIRMED', assigned_spot_id: 'spot-a1', assigned_spot_state: 'OCCUPIED_UNKNOWN', number: null, aisle_code: null, level_code: null, ...STANDARD_VEHICLE_ROW }]).answer('lock-answered-spot', [{ ...spotRow, id: 'spot-b3', number: 'B-3', state: 'AVAILABLE', ...NO_FLAGS_ROW }]).answer('occupy-answered-spot', [{ id: 'spot-b3' }]).answer('confirm-parked-spot', [{ id: SESSION_ID }]);
+    const scripted = new ScriptedSql().answer('read-session-lot', [{ lot_id: LOT_ID }]).answer('lock-answering-session', [answeringSessionRow({ assigned_spot_id: 'spot-a1', assigned_spot_state: 'OCCUPIED_UNKNOWN' })]).answer('lock-answered-spot', [answeredSpotRow({ id: 'spot-b3' })]).answer('occupy-answered-spot', [{ id: 'spot-b3' }]).answer('confirm-parked-spot', [{ id: SESSION_ID }]);
     await new PostgresParkedAnswerRepository(scripted.database()).answer({ sessionId: SESSION_ID, driverId: DRIVER_ID, spotNumber: 'B-3' });
     return scripted;
   }],

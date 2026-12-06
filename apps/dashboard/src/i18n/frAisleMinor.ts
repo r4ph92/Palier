@@ -3,7 +3,7 @@ export const frAisleMinor = {
   title: 'Changer le minor d’une allée',
   intro: 'Après avoir reprogrammé ou remplacé la balise d’une allée, entrez son nouveau minor. La voie de sortie garde le minor 0.',
   aisleLabel: 'Allée',
-  aisleOption: 'Niveau %{level}, allée %{aisle}, minor %{minor}',
+  aisleOption: 'Niveau %{level}, allée %{aisle} — minor %{minor}',
   minorLabel: 'Nouveau minor',
   submit: 'Changer le minor',
   submitting: 'Changement…',
