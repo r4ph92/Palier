@@ -110,7 +110,12 @@ function FormTitle({ title }: { readonly title: string }) {
 function FramingNotice({ message }: { readonly message: string | null }) {
   const colors = useColors();
   useAnnouncement(message, 0, { queued: true });
-  return message === null ? null : <Text style={[typography.bodyStrong, { color: colors.ink }]}>{message}</Text>;
+  if (message === null) return null;
+  return (
+    <Text maxFontSizeMultiplier={BODY_TEXT_MAX_FONT_SCALE} style={[typography.bodyStrong, { color: colors.ink }]}>
+      {message}
+    </Text>
+  );
 }
 
 function CancelButton({ onCancel }: { readonly onCancel: (() => void) | undefined }) {
