@@ -1,4 +1,5 @@
 import type { CurrentParkingSession, ExitReceipt } from '@palier/shared-types';
+import { EXIT_LANE_MINOR } from '@palier/shared-types/beacons';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { ParkingSessionClient } from '../api/ParkingSessionClient';
 import type { ReceiptClient } from '../api/ReceiptClient';
@@ -6,8 +7,6 @@ import type { PositioningCore } from '../positioning/PositioningCore';
 import type { PositioningListener } from '../positioning/PositioningModule';
 import type { CurrentParkingSessionController } from './useCurrentParkingSession';
 
-// The exit lane's beacon is minor 0 (docs/pont-natif.md).
-export const EXIT_LANE_MINOR = 0;
 // Palier opens only for a report and a vehicle that are less than this far apart, so the app stops looking after it.
 export const BEACON_WATCH_MILLISECONDS = 60_000;
 export const BEACON_POLL_MILLISECONDS = 4_000;
