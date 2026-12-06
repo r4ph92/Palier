@@ -1,0 +1,189 @@
+import CoreLocation
+import ExpoModulesCore
+import UIKit
+
+// #14 spike, development builds only: ranges one lot of the platform region and keeps the app alive in the background,
+// so the diagnostic screen can measure survival with the screen locked and how fast the nearest aisle switches.
+// Not the production module of the bridge contract (#19).
+public class PalierBeaconDiagnosticModule: Module {
+  private var ranger: BeaconRanger?
+
+  public func definition() -> ModuleDefinition {
+    Name("PalierBeaconDiagnostic")
+
+    Events("onRanging", "onStatus")
+
+    AsyncFunction("start") { (uuid: String, major: Int) in
+      guard let proximityUUID = UUID(uuidString: uuid) else {
+        throw InvalidBeaconUUIDException(uuid)
+      }
+      guard let beaconMajor = CLBeaconMajorValue(exactly: major) else {
+        throw InvalidBeaconMajorException(major)
+      }
+      self.ranger?.stop()
+      weak let module = self
+      let ranger = BeaconRanger(uuid: proximityUUID, major: beaconMajor) { name, body in
+        module?.sendEvent(name, body)
+      }
+      self.ranger = ranger
+      ranger.start()
+    }.runOnQueue(.main)
+
+    AsyncFunction("stop") {
+      self.ranger?.stop()
+      self.ranger = nil
+    }.runOnQueue(.main)
+
+    OnDestroy {
+      let ranger = self.ranger
+      DispatchQueue.main.async {
+        ranger?.stop()
+      }
+    }
+  }
+}
+
+final class InvalidBeaconUUIDException: GenericException<String>, @unchecked Sendable {
+  override var reason: String {
+    "Invalid beacon UUID: \(param)"
+  }
+}
+
+final class InvalidBeaconMajorException: GenericException<Int>, @unchecked Sendable {
+  override var reason: String {
+    "Beacon major must be between 0 and 65535, got \(param)"
+  }
+}
+
+final class BeaconRanger: NSObject, CLLocationManagerDelegate {
+  private let manager = CLLocationManager()
+  private let constraint: CLBeaconIdentityConstraint
+  private let region: CLBeaconRegion
+  private let send: (String, [String: Any]) -> Void
+  private var observers: [NSObjectProtocol] = []
+  private var isStarted = false
+
+  init(uuid: UUID, major: CLBeaconMajorValue, send: @escaping (String, [String: Any]) -> Void) {
+    constraint = CLBeaconIdentityConstraint(uuid: uuid, major: major)
+    region = CLBeaconRegion(beaconIdentityConstraint: constraint, identifier: "palier-beacon-diagnostic")
+    self.send = send
+    super.init()
+    manager.delegate = self
+  }
+
+  func start() {
+    // Location updates keep the process running with the screen locked; ranging alone stops a few seconds after the app leaves the foreground.
+    manager.allowsBackgroundLocationUpdates = true
+    manager.pausesLocationUpdatesAutomatically = false
+    manager.showsBackgroundLocationIndicator = true
+    manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+    manager.requestAlwaysAuthorization()
+    manager.startUpdatingLocation()
+    if CLLocationManager.isMonitoringAvailable(for: CLBeaconRegion.self) {
+      region.notifyEntryStateOnDisplay = true
+      manager.startMonitoring(for: region)
+    } else {
+      status("Surveillance de région indisponible sur cet appareil")
+    }
+    manager.startRangingBeacons(satisfying: constraint)
+    isStarted = true
+    observeAppState()
+    status("Ranging démarré")
+  }
+
+  func stop() {
+    isStarted = false
+    manager.stopRangingBeacons(satisfying: constraint)
+    manager.stopMonitoring(for: region)
+    manager.stopUpdatingLocation()
+    manager.allowsBackgroundLocationUpdates = false
+    observers.forEach { NotificationCenter.default.removeObserver($0) }
+    observers = []
+  }
+
+  func locationManager(_ manager: CLLocationManager, didRange beacons: [CLBeacon], satisfying constraint: CLBeaconIdentityConstraint) {
+    send("onRanging", [
+      "at": now(),
+      "beacons": beacons.map { beacon in
+        [
+          "major": beacon.major.intValue,
+          "minor": beacon.minor.intValue,
+          "proximity": proximityName(beacon.proximity),
+          "accuracy": beacon.accuracy,
+          "rssi": beacon.rssi,
+        ] as [String: Any]
+      },
+    ])
+  }
+
+  func locationManager(_ manager: CLLocationManager, didFailRangingFor beaconConstraint: CLBeaconIdentityConstraint, error: Error) {
+    status("Échec du ranging : \(error.localizedDescription)")
+  }
+
+  func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+    let authorization = manager.authorizationStatus
+    status("Autorisation de localisation : \(authorizationName(authorization))")
+    // On the first launch, ranging started before the person answered the prompt; start it again once they grant access.
+    if isStarted && (authorization == .authorizedAlways || authorization == .authorizedWhenInUse) {
+      manager.startUpdatingLocation()
+      manager.startRangingBeacons(satisfying: constraint)
+    }
+  }
+
+  func locationManager(_ manager: CLLocationManager, didDetermineState state: CLRegionState, for region: CLRegion) {
+    switch state {
+    case .inside: status("Dans la région du parking")
+    case .outside: status("Hors de la région du parking")
+    default: status("État de la région inconnu")
+    }
+  }
+
+  func locationManager(_ manager: CLLocationManager, monitoringDidFailFor region: CLRegion?, withError error: Error) {
+    status("Échec de la surveillance de région : \(error.localizedDescription)")
+  }
+
+  func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+    status("Erreur de localisation : \(error.localizedDescription)")
+  }
+
+  private func observeAppState() {
+    let events: [(Notification.Name, String)] = [
+      (UIApplication.didEnterBackgroundNotification, "App en arrière-plan"),
+      (UIApplication.willEnterForegroundNotification, "App au premier plan"),
+      (UIApplication.protectedDataWillBecomeUnavailableNotification, "Écran verrouillé"),
+      (UIApplication.protectedDataDidBecomeAvailableNotification, "Écran déverrouillé"),
+    ]
+    observers = events.map { name, text in
+      NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+        self?.status(text)
+      }
+    }
+  }
+
+  private func status(_ text: String) {
+    send("onStatus", ["at": now(), "text": text])
+  }
+
+  private func now() -> Double {
+    Date().timeIntervalSince1970 * 1000
+  }
+
+  private func proximityName(_ proximity: CLProximity) -> String {
+    switch proximity {
+    case .immediate: return "immediate"
+    case .near: return "near"
+    case .far: return "far"
+    default: return "unknown"
+    }
+  }
+
+  private func authorizationName(_ status: CLAuthorizationStatus) -> String {
+    switch status {
+    case .authorizedAlways: return "toujours"
+    case .authorizedWhenInUse: return "pendant l'utilisation"
+    case .denied: return "refusée"
+    case .restricted: return "restreinte"
+    default: return "pas encore demandée"
+    }
+  }
+}
