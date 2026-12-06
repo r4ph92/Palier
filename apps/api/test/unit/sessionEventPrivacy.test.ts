@@ -24,7 +24,7 @@ const spotRow = { id: 'spot-a1', number: 'A-1', aisle_code: 'A', level_code: 'P1
 const walkFacts = { state: 'ENTRY_CONFIRMED', parked_at: null, lot_id: LOT_ID, assigned_spot_id: 'spot-a1', assigned_aisle_id: 'aisle-a' };
 const PARKED_AT = { parked_at: NOW.toISOString() };
 const closedSessionRow = { assigned_spot_id: 'spot-a1', confirmed_spot_id: null };
-const reportingSessionRow = { state: 'ENTRY_CONFIRMED', assigned_spot_id: 'spot-a1', assigned_spot_number: 'A-1', assigned_spot_state: 'OCCUPIED', assigned_aisle_id: 'aisle-a', ...STANDARD_VEHICLE_ROW };
+const reportingSessionRow = { state: 'ENTRY_CONFIRMED', assigned_spot_id: 'spot-a1', assigned_spot_number: 'A-1', assigned_spot_state: 'OCCUPIED', assigned_aisle_id: 'aisle-a', is_electric: false, has_accessible_permit: false, is_oversize: false };
 const freeSpotA2 = { ...spotRow, id: 'spot-a2', number: 'A-2', aisle_id: 'aisle-a', level_order: 1, distance_to_exit: 1, needs_check: false, is_ev: false, is_accessible: false, is_oversize: false };
 const leaving = { sessionId: SESSION_ID, lotId: LOT_ID, exitGateId: sortieDemo.id, identification: 'PLATE' } as const;
 
