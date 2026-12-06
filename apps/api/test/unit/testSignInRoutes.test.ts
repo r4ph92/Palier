@@ -106,11 +106,11 @@ describe('test sign-in rate limit', () => {
   it('still signs in a driver from another address after one address is refused', async () => {
     server = buildServer({ gates: fakeGateDependencies(), repositories: fakeRepositories({ vehicleRepository: new FakeVehicleRepository(), lotAvailabilityRepository: noLots, driverRepository: new FakeDriverRepository() }), testClock: composeClock(true).testClock, settings: { testSignInEnabled: true } });
     for (let attempt = 0; attempt < 10; attempt += 1) {
-      await server.inject({ method: 'POST', url: '/v1/test/sign-in', payload: { driverId: julie.id }, remoteAddress: '10.0.0.1' });
+      await server.inject({ method: 'POST', url: '/v1/test/sign-in', payload: { driverId: julie.id }, remoteAddress: '127.0.0.2' });
     }
 
-    const refused = await server.inject({ method: 'POST', url: '/v1/test/sign-in', payload: { driverId: julie.id }, remoteAddress: '10.0.0.1' });
-    const otherAddress = await server.inject({ method: 'POST', url: '/v1/test/sign-in', payload: { driverId: julie.id }, remoteAddress: '10.0.0.2' });
+    const refused = await server.inject({ method: 'POST', url: '/v1/test/sign-in', payload: { driverId: julie.id }, remoteAddress: '127.0.0.2' });
+    const otherAddress = await server.inject({ method: 'POST', url: '/v1/test/sign-in', payload: { driverId: julie.id }, remoteAddress: '::1' });
 
     expect(refused.statusCode).toBe(429);
     expect(otherAddress.statusCode).toBe(200);
