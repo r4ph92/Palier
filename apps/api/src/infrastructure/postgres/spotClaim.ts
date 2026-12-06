@@ -5,7 +5,7 @@ import type { VehicleNeeds } from '../../domain/vehicles/VehicleRepository.ts';
 import type { Database, Transaction } from './database.ts';
 import { liveSpot } from './liveSpot.ts';
 import type { SpotState } from './lotSchema.ts';
-import { sessionHoldsSpot } from './sessionHoldsSpot.ts';
+import { sessionHoldsOrReportedSpot, sessionReportedSpot } from './sessionHoldsSpot.ts';
 import type { SpotLabelRow } from './spotLabel.ts';
 
 export interface SpotClaimTarget {
@@ -71,18 +71,15 @@ export async function claimFirstFittingSpot(
   return undefined;
 }
 
+// A spot an open session reported taken is never handed out, even set AVAILABLE again by an operator, until that session leaves (#180).
 export function readFreeSpots(executor: Pick<Database, 'execute'>, lotId: string): Promise<FreeSpot[]> {
-  return readFreeSpotsWhere(executor, lotId, sql.empty());
+  return readFreeSpotsWhere(executor, lotId, sql` and not ${sessionReportedSpot('s')}`);
 }
 
 // An operator may set AVAILABLE a spot an active session still holds as assigned or confirmed; claiming it would break the
-// one-session-per-spot indexes. Entries keep the plain read, which the lot lock and the spot states already guard.
+// one-session-per-spot indexes. Entries skip only reported spots: the lot lock and the spot states already guard the rest.
 export function readFreeSpotsNoSessionHolds(executor: Pick<Database, 'execute'>, lotId: string): Promise<FreeSpot[]> {
-  return readFreeSpotsWhere(
-    executor,
-    lotId,
-    sql` and not ${sessionHoldsSpot('s')}`,
-  );
+  return readFreeSpotsWhere(executor, lotId, sql` and not ${sessionHoldsOrReportedSpot('s')}`);
 }
 
 async function readFreeSpotsWhere(executor: Pick<Database, 'execute'>, lotId: string, condition: SQL): Promise<FreeSpot[]> {

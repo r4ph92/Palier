@@ -5,21 +5,18 @@ import type { SpotState } from '../../domain/spots/spotStates.ts';
 import { ACTIVE_SPOT_HOLD } from './activeSpotHold.ts';
 import { canonicalNumberOf } from './canonicalNumberSql.ts';
 import { liveSpot, liveSpotCountOf } from './liveSpot.ts';
-import { sessionHoldsOrReportedSpot, sessionHoldsSpot } from './sessionHoldsSpot.ts';
+import { sessionHoldsOrReportedSpot } from './sessionHoldsSpot.ts';
 
 // Prefix first, then the number at its end read as a number: A-2 before A-10, and B-7a after the A spots.
 export const NATURAL_SPOT_ORDER = sql.raw(`regexp_replace(spot.number, '[0-9]+$', ''), substring(spot.number from '[0-9]+$')::numeric nulls first, spot.number`);
 
 const NO_ACTIVE_SPOT_HOLD = sql`not exists (select 1 from spot_hold where spot_hold.spot_id = spot.id and ${ACTIVE_SPOT_HOLD})`;
 
-// No active session or hold points at it.
-const SPOT_NOT_HELD = sql`not ${sessionHoldsSpot('spot')} and ${NO_ACTIVE_SPOT_HOLD}`;
-
-// Also not a spot an open session reported taken: that session's exit frees it.
+// No active session or hold points at it, and no open session reported it taken: that session's exit frees it.
 const SPOT_NOT_HELD_OR_REPORTED = sql`not ${sessionHoldsOrReportedSpot()} and ${NO_ACTIVE_SPOT_HOLD}`;
 
 // Free or out of service, and nothing to wait for before it goes.
-const SPOT_NOT_IN_USE = sql`spot.state in ('AVAILABLE', 'OUT_OF_SERVICE') and ${SPOT_NOT_HELD}`;
+const SPOT_NOT_IN_USE = sql`spot.state in ('AVAILABLE', 'OUT_OF_SERVICE') and ${SPOT_NOT_HELD_OR_REPORTED}`;
 
 // No session, hold or report ever pointed at it, so the row can go without breaking a foreign key.
 const SPOT_WITHOUT_HISTORY = sql`not exists (select 1 from parking_session past where past.assigned_spot_id = spot.id and past.lot_id = spot.lot_id)

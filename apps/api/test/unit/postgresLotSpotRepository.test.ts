@@ -159,7 +159,7 @@ describe('deleting a spot in Postgres', () => {
     expect(scripted.labels()).toEqual(['limit-lock-wait', 'lock-owned-lot', 'delete-unused-spot', 'retire-spot']);
     const text = scripted.statement('retire-spot')?.text ?? '';
     expect(text).toMatch(/set retired_at = now\(\), state = 'OUT_OF_SERVICE', state_changed_at = now\(\)/);
-    expect(text).toMatch(/spot\.state in \('AVAILABLE', 'OUT_OF_SERVICE'\)\s+and not exists \(select 1 from parking_session holder where \(holder\.assigned_spot_id = spot\.id or holder\.confirmed_spot_id = spot\.id\) and holder\.state in \(/);
+    expect(text).toMatch(/spot\.state in \('AVAILABLE', 'OUT_OF_SERVICE'\)\s+and not \(exists \(select 1 from parking_session holder where \(holder\.assigned_spot_id = spot\.id or holder\.confirmed_spot_id = spot\.id\) and holder\.state in \(/);
     expect(text).toMatch(/not exists \(select 1 from spot_hold where spot_hold\.spot_id = spot\.id and status = 'ACTIVE'\)/);
   });
 

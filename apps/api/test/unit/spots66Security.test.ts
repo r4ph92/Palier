@@ -84,8 +84,13 @@ describe('a spot in use or with history is never silently deleted', () => {
     expect(sql).toContain("state = 'OUT_OF_SERVICE'");
     expect(sql).toContain('retired_at = now()');
     expect(sql).toContain("spot.state in ('AVAILABLE', 'OUT_OF_SERVICE')");
-    expect(sql).toMatch(/not exists \(select 1 from parking_session holder/);
+    expect(sql).toMatch(/not \(exists \(select 1 from parking_session holder/);
     expect(sql).toMatch(/not exists \(select 1 from spot_hold/);
+  });
+
+  it('retire refuses a spot an open session reported taken, until that session leaves (#180)', () => {
+    const { sql } = render(retireSpotStatement(OPERATOR, SPOT));
+    expect(sql).toMatch(/or exists \(select 1 from parking_session_reported_spot reported join parking_session reporter on reporter\.id = reported\.session_id where reported\.spot_id = spot\.id and reported\.lot_id = spot\.lot_id and reporter\.state in \('CREATED', 'ENTRY_CONFIRMED', 'PARKED_PRESUMED', 'PARKED_UNCONFIRMED', 'PARKED_CONFIRMED'\)\)\)/);
   });
 
   it('hard delete is refused for any spot a session, hold or report ever pointed at', () => {
