@@ -29,7 +29,7 @@ export function SignInScreen({ testSignIn, onSignedIn, onContinueWith }: SignInS
       <ScreenHeader eyebrow="Palier" title={i18n.t('signIn.title')} />
       <BiometricUnlock onSignedIn={(token, restored) => onSignedIn(token, restored)} />
       <ProviderButtons onContinueWith={onContinueWith} />
-      {testSignIn === null ? null : <testSignIn.Section client={testSignIn.client} onSignedIn={onSignedIn} />}
+      {testSignIn === null ? null : <testSignIn.Section onSignedIn={onSignedIn} />}
     </ScreenFrame>
   );
 }

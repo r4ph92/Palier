@@ -11,7 +11,7 @@ jest.mock('@stripe/stripe-react-native', () => ({
 async function submitThenLeaveTheScannerTab() {
   const entryClient = new FakeEntryClient();
   entryClient.holdsAnswer = true;
-  await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, metrics: IPHONE_MINI_METRICS, clients: () => ({ entry: entryClient }) });
+  await renderPalierApp({ ...signedInJulie(), testSignIn: null, metrics: IPHONE_MINI_METRICS, clients: () => ({ entry: entryClient }) });
   const user = userEvent.setup();
   await user.press(await screen.findByRole('tab', { name: 'Scanner' }));
   await user.type(screen.getByLabelText('Contenu du QR'), ENTREE_DEMO_QR);

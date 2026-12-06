@@ -117,7 +117,7 @@ describe('answering where Julie parked, the edges (story #21)', () => {
 
   it('says aisle B has no free spot, above the field', async () => {
     const parkingSession = new FakeParkingSessionClient(julieAtParkingDemo({ state: 'PARKED_UNCONFIRMED', question: { aisleCode: 'B', freeSpotNumbers: [] } }));
-    await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, clients: () => ({ parkingSession }) });
+    await renderPalierApp({ ...signedInJulie(), testSignIn: null, clients: () => ({ parkingSession }) });
 
     expect(await screen.findByRole('header', { name: WHERE_PARKED })).toBeOnTheScreen();
     expect(screen.queryByText(/Places libres/)).toBeNull();
@@ -127,7 +127,7 @@ describe('answering where Julie parked, the edges (story #21)', () => {
 
   it('offers only the field when Palier sent no question', async () => {
     const parkingSession = new FakeParkingSessionClient(julieAtParkingDemo({ state: 'PARKED_UNCONFIRMED', question: null }));
-    await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, clients: () => ({ parkingSession }) });
+    await renderPalierApp({ ...signedInJulie(), testSignIn: null, clients: () => ({ parkingSession }) });
 
     expect(await screen.findByRole('header', { name: WHERE_PARKED })).toBeOnTheScreen();
     expect(screen.queryByText(/Places libres|Aucune place libre/)).toBeNull();
@@ -174,7 +174,7 @@ describe('walking away in aisle B right after the scan, without « Terminé » (
     const positioning = new PositioningCore(toolkit.module);
     const entry = new FakeEntryClient();
     const parkingSession = new FakeParkingSessionClient(null);
-    await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, developerEntry: toolkit.bind(positioning), positioning, clients: () => ({ entry, parkingSession }) });
+    await renderPalierApp({ ...signedInJulie(), testSignIn: null, developerEntry: toolkit.bind(positioning), positioning, clients: () => ({ entry, parkingSession }) });
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync });
     await user.press(await screen.findByRole('tab', { name: 'Scanner' }));
     parkingSession.session = julieAtParkingDemo({ state: 'CREATED', elapsedMinutes: 0, amountCents: 75 });

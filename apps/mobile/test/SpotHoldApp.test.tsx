@@ -14,7 +14,7 @@ describe('a spot hold across the app', () => {
     const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
     focus.mockClear();
     const spotHoldClient = new FakeSpotHoldClient(julieHoldAtParkingDemo());
-    await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, clients: () => ({ spotHold: spotHoldClient }) });
+    await renderPalierApp({ ...signedInJulie(), testSignIn: null, clients: () => ({ spotHold: spotHoldClient }) });
 
     await closeStartupScanner();
 
@@ -26,7 +26,7 @@ describe('a spot hold across the app', () => {
   it('keeps the hold on screen after a tab change, with focus moved only when it was taken', async () => {
     const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
     const spotHoldClient = new FakeSpotHoldClient();
-    await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, clients: () => ({ spotHold: spotHoldClient }) });
+    await renderPalierApp({ ...signedInJulie(), testSignIn: null, clients: () => ({ spotHold: spotHoldClient }) });
     await closeStartupScanner();
     const user = userEvent.setup();
     await user.press(await screen.findByRole('button', { name: 'Garantir une place 15 min à Parking Démo' }));
@@ -44,7 +44,7 @@ describe('a spot hold across the app', () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     const spotHoldClient = new FakeSpotHoldClient();
     spotHoldClient.nextRejection = 'NO_SUITABLE_SPOT';
-    await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, clients: () => ({ spotHold: spotHoldClient }) });
+    await renderPalierApp({ ...signedInJulie(), testSignIn: null, clients: () => ({ spotHold: spotHoldClient }) });
     await closeStartupScanner();
     const user = userEvent.setup();
     await user.press(await screen.findByRole('button', { name: 'Garantir une place 15 min à Parking Démo' }));

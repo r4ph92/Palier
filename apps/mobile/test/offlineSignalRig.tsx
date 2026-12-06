@@ -29,7 +29,7 @@ export async function julieWithPanel(
   const positioning = new PositioningCore(toolkit.module);
   const view = await renderPalierApp({
     ...signedInJulie(),
-    testSignInEnabled: false,
+    testSignIn: null,
     language,
     developerEntry: toolkit.bind(positioning),
     positioning,

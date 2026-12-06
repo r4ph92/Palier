@@ -8,7 +8,7 @@ import { renderPalierApp, signedInJulie } from './renderPalierApp';
 import { visibleText } from './visibleText';
 
 async function relaunchAsJulie(parkingSession: FakeParkingSessionClient) {
-  await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, clients: () => ({ parkingSession }) });
+  await renderPalierApp({ ...signedInJulie(), testSignIn: null, clients: () => ({ parkingSession }) });
 }
 
 async function advance(milliseconds: number) {

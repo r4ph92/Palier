@@ -89,6 +89,7 @@ export class FakeAuthClient implements AuthClient {
 
 export class FakeTestSignInClient implements TestSignInClient {
   driversListIsReachable = true;
+  driverIsGone = false;
   readonly #authClient: FakeAuthClient;
 
   constructor(authClient: FakeAuthClient) {
@@ -100,6 +101,9 @@ export class FakeTestSignInClient implements TestSignInClient {
   }
 
   signInAsTestDriver(driverId: string): Promise<SignInResponse> {
+    if (this.driverIsGone) {
+      return Promise.reject(new PalierStatusError(404));
+    }
     const token = `${driverId}-token`;
     this.#authClient.validTokens.add(token);
     return Promise.resolve({ token, driver: julie });

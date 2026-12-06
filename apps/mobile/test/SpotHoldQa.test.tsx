@@ -153,7 +153,6 @@ describe('QA spot hold across sign-out', () => {
     await renderPalierApp({
       authClient,
       tokenStore,
-      testSignInEnabled: true,
       clients: () => ({ spotHold: hasSignedOut ? nextDriverHold : julieHold }),
     });
     const user = userEvent.setup();

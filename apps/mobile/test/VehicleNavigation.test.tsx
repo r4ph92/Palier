@@ -3,7 +3,7 @@ import { abc123, FakeVehicleClient } from './fakeVehicleClient';
 import { renderPalierApp, signedInJulie } from './renderPalierApp';
 
 async function renderSignedInJulie(vehicleClient: FakeVehicleClient) {
-  return renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, clients: () => ({ vehicles: vehicleClient }) });
+  return renderPalierApp({ ...signedInJulie(), testSignIn: null, clients: () => ({ vehicles: vehicleClient }) });
 }
 
 describe('the vehicles page of the account tab', () => {

@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 
 async function renderSignedInApp(paymentClient: FakePaymentMethodClient, language: SupportedLanguage = 'fr') {
-  return renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, language, clients: () => ({ payment: paymentClient }) });
+  return renderPalierApp({ ...signedInJulie(), testSignIn: null, language, clients: () => ({ payment: paymentClient }) });
 }
 
 async function openPaymentMethod() {

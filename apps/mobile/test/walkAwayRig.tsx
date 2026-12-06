@@ -15,7 +15,7 @@ const KEEP_ALIVE_COMMAND = /^keepAlive /;
 export async function julieWith(session: CurrentParkingSession, language: SupportedLanguage = 'fr', receipts?: ReceiptClient) {
   const rig = positioningRig();
   const parkingSession = new FakeParkingSessionClient(session);
-  await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, language, positioning: rig.core, clients: () => ({ parkingSession, ...(receipts === undefined ? {} : { receipts }) }) });
+  await renderPalierApp({ ...signedInJulie(), testSignIn: null, language, positioning: rig.core, clients: () => ({ parkingSession, ...(receipts === undefined ? {} : { receipts }) }) });
   await screen.findByRole('tab', { name: 'Session', selected: true });
   const walkAway = (confidence: ParkedConfidence = 'high') => act(async () => rig.simulator.detectParked(confidence));
   const enterAisle = (minor: number) => act(async () => rig.simulator.enterAisle(minor));

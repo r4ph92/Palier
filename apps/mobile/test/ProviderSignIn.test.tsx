@@ -23,7 +23,7 @@ function setUp({ language = 'fr', firstName = '', acceptedNoticeVersion = null }
   authClient.trustedIdentityTokens.set('google-identity', NEW_ACCOUNT_TOKEN);
   const providerSignIn = new FakeProviderSignIn();
   const tokenStore = new MemoryTokenStore();
-  return { authClient, providerSignIn, tokenStore, render: () => renderPalierApp({ authClient, providerSignIn, tokenStore, language, testSignInEnabled: false }) };
+  return { authClient, providerSignIn, tokenStore, render: () => renderPalierApp({ authClient, providerSignIn, tokenStore, language, testSignIn: null }) };
 }
 
 describe('sign-in with Apple or Google', () => {

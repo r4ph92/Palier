@@ -9,14 +9,14 @@ import { useAnnouncement } from '../components/useAnnouncement';
 import { useColors } from '../theme/useColors';
 import { spacing } from '../theme/tokens';
 import { typography } from '../theme/typography';
+import type { TestSignInSectionProps } from './TestSignIn';
 import type { TestSignInClient } from './TestSignInClient';
 import { testSignInText } from './testSignInText';
 
 const NOT_FOUND = 404;
 
-export interface TestSignInSectionProps {
+interface SectionProps extends TestSignInSectionProps {
   readonly client: TestSignInClient;
-  readonly onSignedIn: (token: string) => Promise<void>;
 }
 
 type TestSignInState =
@@ -25,7 +25,7 @@ type TestSignInState =
   | { readonly status: 'error' }
   | { readonly status: 'open'; readonly drivers: TestDriverListResponse; readonly driverGone: boolean };
 
-export function TestSignInSection({ client, onSignedIn }: TestSignInSectionProps) {
+export function TestSignInSection({ client, onSignedIn }: SectionProps) {
   const { state, open, signInAs } = useTestSignIn(client, onSignedIn);
   const text = testSignInText();
   switch (state.status) {
