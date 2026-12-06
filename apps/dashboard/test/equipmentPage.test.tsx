@@ -24,6 +24,11 @@ function presenceOf(gateName: string): string {
 }
 
 // As shown, before any space is normalised: the time never holds a plain space the line could break at.
+function rawPresenceOf(gateName: string): string {
+  const row = screen.getByRole('rowheader', { name: gateName }).closest('tr') as HTMLElement;
+  return row.querySelector('.gate-presence')?.textContent ?? '';
+}
+
 function rawStateOf(gateName: string): string {
   const row = screen.getByRole('rowheader', { name: gateName }).closest('tr') as HTMLElement;
   return row.querySelector('.state-mark')?.textContent ?? '';
@@ -123,6 +128,15 @@ describe('the equipment page', () => {
 
     expect(presenceOf('Sortie Démo')).toBe('Temps de présence moyen (7 jours) : 9,0 s');
     expect(presenceOf('Entrée Démo')).toBe('Temps de présence moyen (7 jours) : aucun passage mesuré');
+  });
+
+  it('binds the window and the colon with no-break spaces in French', async () => {
+    const api = installFakeApi({ signedInAs: sophie });
+    api.equipment.set(parkingDemo.id, equipmentOf([{ ...sortieDemo, averagePresenceSeconds: 9 }]));
+    renderDashboard({ path: EQUIPMENT_PATH });
+    await screen.findByRole('rowheader', { name: 'Sortie Démo' });
+
+    expect(rawPresenceOf('Sortie Démo')).toBe('Temps de présence moyen (7\u00a0jours)\u00a0: 9,0\u00a0s');
   });
 
   it('rounds the raw average to one decimal and keeps the figure unbreakable', async () => {

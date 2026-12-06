@@ -1,11 +1,12 @@
 import type { DashboardGateHealth, DashboardLotEquipment } from '@palier/shared-types';
-import { SILENT_GATE_AFTER_MINUTES } from '@palier/shared-types/gates';
+import { PRESENCE_WINDOW_DAYS, SILENT_GATE_AFTER_MINUTES } from '@palier/shared-types/gates';
 import { ColumnHeads } from '../components/ColumnHeads.tsx';
 import { FilledTemplate } from '../components/FilledTemplate.tsx';
 import { StateMark } from '../components/StateMark.tsx';
 import { formatCount, formatSeconds } from '../i18n/formatNumbers.ts';
 import { interpolate } from '../i18n/interpolate.ts';
 import { useLanguage, useText } from '../i18n/LanguageContext.tsx';
+import { pluralOf } from '../i18n/plural.ts';
 import { gateHealthMarkOf } from './gateHealthMark.ts';
 
 export function GatesSection({ equipment }: { readonly equipment: DashboardLotEquipment }) {
@@ -53,9 +54,7 @@ function GateRow({ gate, now }: { readonly gate: DashboardGateHealth; readonly n
 
 function PresenceLine({ seconds }: { readonly seconds: number | null }) {
   const { text, language } = useLanguage();
-  if (seconds === null) {
-    return <p className="gate-presence">{interpolate(text.equipment.presenceLine, { value: text.equipment.noMeasuredPassage })}</p>;
-  }
-  const figure = <span className="figure no-break">{formatSeconds(seconds, language)}</span>;
-  return <p className="gate-presence"><FilledTemplate template={text.equipment.presenceLine} values={{ value: figure }} /></p>;
+  const days = pluralOf(text.equipment.presenceWindow, PRESENCE_WINDOW_DAYS, language);
+  const value = seconds === null ? text.equipment.noMeasuredPassage : <span className="figure no-break">{formatSeconds(seconds, language)}</span>;
+  return <p className="gate-presence"><FilledTemplate template={text.equipment.presenceLine} values={{ days, value }} /></p>;
 }
