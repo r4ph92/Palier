@@ -5,7 +5,6 @@ import { useAnnouncement } from './useAnnouncement';
 
 interface ErrorStateProps {
   readonly onRetry: () => void;
-  // A new key announces the same error again.
   readonly repeatKey?: number;
 }
 
