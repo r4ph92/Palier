@@ -1,5 +1,5 @@
 import type { AssignedSpot, EntrySessionState, SpotCheckReason } from '@palier/shared-types';
-import { spotFits } from '../allocation/chooseSpotFor.ts';
+import { spotFits } from '../spots/spotCategories.ts';
 import type { SpotFlags } from '../spots/spotCategories.ts';
 import type { SpotState } from '../spots/spotStates.ts';
 import type { VehicleNeeds } from '../vehicles/VehicleRepository.ts';
