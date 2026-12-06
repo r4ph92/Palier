@@ -1,13 +1,11 @@
 import type { BatteryStatus } from './beaconBattery.ts';
 import { isValidDisplayText } from './displayText.ts';
-import { GATE_ERROR_CODES } from './dashboardGates.ts';
 import type { GateHealth, GateKind } from './gates.ts';
-import { PRICING_ERROR_CODES, type LotPricingSettings } from './lotPricing.ts';
-import { PUBLICATION_ERROR_CODES } from './publication.ts';
+import type { LotPricingSettings } from './lotPricing.ts';
 import type { AisleRectangle } from './parkingSessions.ts';
-import { SESSION_ERROR_CODES } from './sessionTimeline.ts';
-import { SPOT_ERROR_CODES } from './spotErrors.ts';
 import type { SpotState } from './spotStates.ts';
+
+export { DASHBOARD_ERROR_CODES, type DashboardErrorBody, type DashboardErrorCode } from './dashboardErrors.ts';
 
 // Every mutating /v1/dashboard request carries this header; a cross-site form cannot set it.
 export const DASHBOARD_CSRF_HEADER = 'x-requested-with';
@@ -195,61 +193,4 @@ export interface DashboardTestSignInRequest {
 
 export interface DashboardSignInResponse {
   readonly user: DashboardUser;
-}
-
-// The one list of codes: the type derives from it, and the dashboard checks an answer's code against it.
-export const DASHBOARD_ERROR_CODES = [
-  'UNAUTHORIZED',
-  'CSRF_HEADER_MISSING',
-  'LEGAL_NAME_INVALID',
-  'OPERATOR_EXISTS',
-  'NO_OPERATOR',
-  'LOT_NOT_FOUND',
-  'OPERATOR_NOT_FOUND',
-  'STRIPE_UNAVAILABLE',
-  'LOT_NAME_REQUIRED',
-  'LOT_NAME_INVALID',
-  'LOT_ADDRESS_REQUIRED',
-  'LOT_ADDRESS_INVALID',
-  'LOT_LATITUDE_INVALID',
-  'LOT_LONGITUDE_INVALID',
-  'LOT_CAPACITY_INVALID',
-  ...PRICING_ERROR_CODES,
-  'TOO_MANY_LOTS',
-  'TOO_MANY_PRICING_CHANGES',
-  'BEACON_MAJORS_EXHAUSTED',
-  'LOT_BUSY',
-  'LEVEL_CODE_INVALID',
-  'LEVEL_CODE_TAKEN',
-  'LEVEL_LIMIT_REACHED',
-  'LEVEL_ORDER_INVALID',
-  'LEVEL_NOT_FOUND',
-  'AISLE_CODE_INVALID',
-  'AISLE_CODE_TAKEN',
-  'AISLE_CODE_RESERVED',
-  'AISLE_MINOR_INVALID',
-  'AISLE_MINOR_TAKEN',
-  'AISLE_RECTANGLE_INVALID',
-  'AISLE_NOT_FOUND',
-  'BATTERY_PERCENT_INVALID',
-  'SPOT_NOT_FOUND',
-  'SPOT_RANGE_INVALID',
-  'SPOT_DISTANCE_INVALID',
-  'SPOT_LIMIT_REACHED',
-  'SPOT_NUMBER_TAKEN',
-  'SPOT_IN_USE',
-  ...SPOT_ERROR_CODES,
-  ...SESSION_ERROR_CODES,
-  ...GATE_ERROR_CODES,
-  ...PUBLICATION_ERROR_CODES,
-] as const;
-
-export type DashboardErrorCode = (typeof DASHBOARD_ERROR_CODES)[number];
-
-export interface DashboardErrorBody {
-  readonly statusCode: number;
-  readonly error: string;
-  readonly message: string;
-  // Fills the dictionary sentence of the code, like the taken spot number of SPOT_NUMBER_TAKEN.
-  readonly values?: Readonly<Record<string, string>>;
 }

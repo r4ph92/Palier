@@ -36,17 +36,13 @@ import { handleNotFound } from './handleNotFound.ts';
 import { handleServerError } from './handleServerError.ts';
 import { serverLoggerOf, type ServerLogging } from './serverLogger.ts';
 import { requireMinimumAppVersion } from './requireMinimumAppVersion.ts';
-import { registerCurrentParkingSessionRoute } from './routes/currentParkingSessionRoute.ts';
 import { registerDriverRoutes } from './routes/driverRoutes.ts';
 import { registerEntryRoutes, type EntryRouteDependencies } from './routes/entryRoutes.ts';
 import { registerGateRoutes, type GateRouteDependencies } from './routes/gateRoutes.ts';
 import { registerLotsRoutes } from './routes/lotsRoutes.ts';
-import { registerParkedAnswerRoute } from './routes/parkedAnswerRoute.ts';
-import { registerParkedPresumptionRoute } from './routes/parkedPresumptionRoute.ts';
+import { registerParkingSessionRoutes } from './routes/parkingSessionRoutes.ts';
 import type { ExitDependencies } from '../domain/exits/exitParking.ts';
 import { registerExitRoute } from './routes/exitRoute.ts';
-import { registerReceiptRoutes } from './routes/receiptRoutes.ts';
-import { registerSpotTakenRoute } from './routes/spotTakenRoute.ts';
 import { registerStripeWebhookRoute } from './routes/stripeWebhookRoute.ts';
 import { registerPaymentMethodRoutes } from './routes/paymentMethodRoutes.ts';
 import { registerSpotHoldRoutes, type SpotHoldServices } from './routes/spotHoldRoutes.ts';
@@ -186,20 +182,6 @@ function registerAppRoutes(server: FastifyInstance, { repositories, cardGateway,
   if (testTools !== null) {
     registerTestRoutes(server, { users: repositories.userDirectory, sessions: repositories.sessionTokenRepository }, testTools);
   }
-}
-
-interface ParkingSessionRouteDependencies {
-  readonly repositories: ServerDependencies['repositories'];
-  readonly clock: Clock;
-}
-
-// The session in progress, and what the driver tells about it once walking away from the car.
-function registerParkingSessionRoutes(server: FastifyInstance, driverAccess: DriverAccess, { repositories, clock }: ParkingSessionRouteDependencies): void {
-  registerCurrentParkingSessionRoute(server, driverAccess, { sessions: repositories.currentParkingSessions, clock });
-  registerParkedPresumptionRoute(server, driverAccess, repositories.parkedPresumptions);
-  registerParkedAnswerRoute(server, driverAccess, repositories.parkedAnswers);
-  registerSpotTakenRoute(server, driverAccess, repositories.spotTakenReports);
-  registerReceiptRoutes(server, driverAccess, repositories.receipts);
 }
 
 type AppRouteDependencies = Omit<Required<ServerDependencies>, 'gates' | 'testClock' | 'operatorStripe' | 'cardHolds' | 'identitySignIn'> & Pick<ServerDependencies, 'testClock' | 'identitySignIn'>;
