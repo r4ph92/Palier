@@ -8,9 +8,8 @@ import { LotStateMark } from '../components/LotStateMark.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { RetryableFailure, type RetryableFailureProps } from '../components/RetryableFailure.tsx';
 import { formatCount, formatDegrees } from '../i18n/formatNumbers.ts';
-import type { Dictionary } from '../i18n/fr.ts';
 import { useLanguage, useText } from '../i18n/LanguageContext.tsx';
-import { equipmentPath, exitsPath, gatesPath, HOME_PATH, mapPath, occupancyPath, publicationPath, sessionsPath, spotsToCheckPath, staleSessionsPath } from '../navigation/routes.ts';
+import { HOME_PATH, LOT_SUBPAGES, lotSubpagePath } from '../navigation/routes.ts';
 import { NotFoundPage } from './NotFoundPage.tsx';
 import { PricingHistorySection } from './PricingHistorySection.tsx';
 import { PricingSection } from './PricingSection.tsx';
@@ -70,27 +69,13 @@ function LotDetails({ lot, onPricingSaved }: LotDetailsProps) {
   );
 }
 
-function linksOf(lotId: string, text: Dictionary): readonly (readonly [string, string])[] {
-  return [
-    [occupancyPath(lotId), text.lot.occupancyLink],
-    [sessionsPath(lotId), text.sessions.link],
-    [spotsToCheckPath(lotId), text.spotsToCheck.title],
-    [staleSessionsPath(lotId), text.staleSessions.title],
-    [exitsPath(lotId), text.exits.title],
-    [mapPath(lotId), text.lot.mapLink],
-    [equipmentPath(lotId), text.lot.equipmentLink],
-    [gatesPath(lotId), text.lot.gatesLink],
-    [publicationPath(lotId), text.publication.lotLink],
-  ];
-}
-
 function LotLinks({ lotId }: { readonly lotId: string }) {
-  const links = linksOf(lotId, useText());
+  const text = useText();
   return (
     <p className="actions-row">
-      {links.map(([href, label]) => (
-        <AppLink key={href} href={href} className="text-link">
-          {label}
+      {LOT_SUBPAGES.map(({ page, linkText }) => (
+        <AppLink key={page} href={lotSubpagePath(page, lotId)} className="text-link">
+          {linkText(text)}
         </AppLink>
       ))}
     </p>
