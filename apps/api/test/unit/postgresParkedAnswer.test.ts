@@ -67,7 +67,7 @@ describe('PostgresParkedAnswerRepository (story #21)', () => {
     expect(lookup?.text).toMatch(/where spot\.lot_id = \$\d+ and spot\.retired_at is null and upper\(regexp_replace\("spot"\."number", '\[\[:space:\]–—-\]', '', 'g'\)\) = \$\d+/);
     expect(lookup?.text).toMatch(/order by spot\.number\s+for update of spot/);
     expect(lookup?.text).not.toMatch(/limit/);
-    expect(lookup?.params).toEqual([SESSION_ID, LOT_ID, 'B3']);
+    expect(lookup?.params).toEqual([SESSION_ID, SESSION_ID, LOT_ID, 'B3']);
   });
 
   it('places no car for « b12 » between B12 and B1-2, both free, and writes nothing', async () => {
@@ -90,7 +90,8 @@ describe('PostgresParkedAnswerRepository (story #21)', () => {
     await answerWith(sql);
 
     const occupy = sql.statement('occupy-answered-spot');
-    expect(occupy?.text).toMatch(/set state = 'OCCUPIED', needs_check = false, needs_check_since = null, needs_check_reason = null, state_changed_at = now\(\)\s+where id = \$\d+ and state in \('AVAILABLE', 'OCCUPIED_UNKNOWN'\)/);
+    expect(occupy?.text).toMatch(/set state = 'OCCUPIED', needs_check = needs_check and \$1::boolean,\s+needs_check_since = case when \$2::boolean then needs_check_since end,\s+needs_check_reason = case when \$3::boolean then needs_check_reason end,\s+state_changed_at = now\(\)\s+where id = \$4 and state in \('AVAILABLE', 'OCCUPIED_UNKNOWN'\)/);
+    expect(occupy?.params).toEqual([false, false, false, SPOT_B3_ID]);
     const confirm = sql.statement('confirm-parked-spot');
     expect(confirm?.text).toMatch(/set state = 'PARKED_CONFIRMED', confirmed_spot_id = \$\d+, parked_answered_at = now\(\)/);
     expect(confirm?.text).toMatch(/where id = \$\d+ and state in \('PARKED_UNCONFIRMED', 'PARKED_PRESUMED'\)/);
@@ -200,7 +201,7 @@ describe('PostgresParkedAnswerRepository correcting a presumed spot (story #22)'
     expect(sql.statements.slice(1).every((statement) => statement.onTransaction)).toBe(true);
     expect(sql.statement('lock-answering-session')?.text).toMatch(/select ps\.state, ps\.assigned_spot_id, assigned\.aisle_id as assigned_aisle_id, assigned\.state as assigned_spot_state/);
     expect(sql.statement('lock-answering-session')?.text).toMatch(/for update of ps, assigned$/);
-    expect(sql.statement('occupy-answered-spot')?.params).toEqual([SPOT_A3_ID]);
+    expect(sql.statement('occupy-answered-spot')?.params).toEqual([false, false, false, SPOT_A3_ID]);
     expect(sql.statement('flag-assigned-spot')?.text).toMatch(/set state = 'OCCUPIED_UNKNOWN', needs_check = true[\s\S]*where id = \$\d+ and state = 'OCCUPIED'/);
     expect(sql.statement('flag-assigned-spot')?.params).toEqual(['WRONG_SPOT', SPOT_A1_ID]);
     expect(sql.statement('confirm-parked-spot')?.params).toEqual([SPOT_A3_ID, SESSION_ID]);
@@ -223,7 +224,7 @@ describe('PostgresParkedAnswerRepository correcting a presumed spot (story #22)'
     await expect(answerWith(sql, { ...julieAnswersB3, spotNumber: 'A-1' })).resolves.toMatchObject({ outcome: 'confirmed', spot: { number: 'A-1' } });
 
     expect(sql.labels().slice(-3)).toEqual(['occupy-answered-spot', 'confirm-parked-spot', 'append-session-event']);
-    expect(sql.statement('occupy-answered-spot')?.params).toEqual([SPOT_A1_ID]);
+    expect(sql.statement('occupy-answered-spot')?.params).toEqual([false, false, false, SPOT_A1_ID]);
     expect(sql.count('flag-assigned-spot')).toBe(0);
   });
 

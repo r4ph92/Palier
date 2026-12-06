@@ -35,7 +35,7 @@ describe('PostgresParkedAnswerRepository refusing a reserved spot (story #125)',
 
     await expect(new PostgresParkedAnswerRepository(sql.database()).answer(answerB5)).resolves.toMatchObject({ outcome: 'confirmed' });
 
-    expect(sql.statement('occupy-answered-spot')?.params).toEqual([SPOT_B5_ID]);
+    expect(sql.statement('occupy-answered-spot')?.params).toEqual([false, false, false, SPOT_B5_ID]);
     expect(sql.count('confirm-parked-spot')).toBe(1);
   });
 

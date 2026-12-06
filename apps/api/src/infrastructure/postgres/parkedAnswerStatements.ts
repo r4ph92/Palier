@@ -30,6 +30,7 @@ export interface AnsweredSpot extends SpotFlags {
   readonly aisleId: string;
   readonly state: SpotState;
   readonly heldByAnotherSession: boolean;
+  readonly reportedByThisSession: boolean;
   readonly label: AssignedSpot;
 }
 
@@ -52,6 +53,7 @@ interface AnsweredSpotRow extends SpotLabelRow, SpotFlagsRow {
   readonly aisle_id: string;
   readonly state: SpotState;
   readonly held_by_other_session: boolean;
+  readonly reported_by_this_session: boolean;
 }
 
 // Read before the lock, to know which lot to lock; a session never changes lot.
@@ -89,7 +91,8 @@ export interface SpotNumberInLot {
 export async function lockAnsweredSpot(tx: Executor, { lotId, sessionId, spotNumber }: SpotNumberInLot): Promise<AnsweredSpot | null> {
   const rows = await tx.execute<AnsweredSpotRow>(sql`
     select spot.id, spot.aisle_id, spot.state, spot.number, spot.is_ev, spot.is_accessible, spot.is_oversize, aisle.code as aisle_code, level.code as level_code,
-      ${sessionHoldsSpot('spot', sessionId)} as held_by_other_session
+      ${sessionHoldsSpot('spot', sessionId)} as held_by_other_session,
+      exists (select 1 from parking_session_reported_spot reported where reported.session_id = ${sessionId} and reported.spot_id = spot.id) as reported_by_this_session
     from spot
     join aisle on aisle.id = spot.aisle_id
     join level on level.id = aisle.level_id
@@ -98,16 +101,21 @@ export async function lockAnsweredSpot(tx: Executor, { lotId, sessionId, spotNum
     for update of spot`);
   const named = paintedNumberNamed(rows.map(({ number }) => number), spotNumber);
   const row = rows.find(({ number }) => number === named);
-  return row === undefined ? null : { id: row.id, aisleId: row.aisle_id, state: row.state, heldByAnotherSession: row.held_by_other_session, label: spotOf(row), ...spotFlagsOf(row) };
+  return row === undefined ? null : { id: row.id, aisleId: row.aisle_id, state: row.state, heldByAnotherSession: row.held_by_other_session, reportedByThisSession: row.reported_by_this_session, label: spotOf(row), ...spotFlagsOf(row) };
 }
 
 // The state was read under the lock just before: a zero-row update is a broken invariant, and rolls the answer back.
-export async function occupyAnsweredSpot(tx: Executor, spotId: string): Promise<void> {
+// The answer proves the spot free and lifts its check, except on a spot this session reported taken: with no other fitting
+// spot the driver may name it to get out of the question, so it stays to check with its time and reason (decision 022).
+export async function occupyAnsweredSpot(tx: Executor, { id, reportedByThisSession }: Pick<AnsweredSpot, 'id' | 'reportedByThisSession'>): Promise<void> {
   const rows = await tx.execute(sql`
-    update spot set state = 'OCCUPIED', needs_check = false, needs_check_since = null, needs_check_reason = null, state_changed_at = now()
-    where id = ${spotId} and state in ('AVAILABLE', 'OCCUPIED_UNKNOWN')
+    update spot set state = 'OCCUPIED', needs_check = needs_check and ${reportedByThisSession}::boolean,
+      needs_check_since = case when ${reportedByThisSession}::boolean then needs_check_since end,
+      needs_check_reason = case when ${reportedByThisSession}::boolean then needs_check_reason end,
+      state_changed_at = now()
+    where id = ${id} and state in ('AVAILABLE', 'OCCUPIED_UNKNOWN')
     returning id`);
-  requireUpdatedRow(rows, `Answered spot ${spotId} could not be occupied.`);
+  requireUpdatedRow(rows, `Answered spot ${id} could not be occupied.`);
 }
 
 // The session is locked and still asked or presumed: a zero-row update is a broken invariant, and rolls the answer back.

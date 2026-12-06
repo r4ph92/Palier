@@ -170,7 +170,7 @@ export const STATEMENT_PATTERNS: StatementPatterns = [
   ['lock-answering-session', /left join spot on spot\.id = ps\.confirmed_spot_id[\s\S]*for update of ps/],
   ...SPOT_TAKEN_STATEMENT_PATTERNS,
   ['lock-answered-spot', /for update of spot/],
-  ['occupy-answered-spot', /set state = 'OCCUPIED', needs_check = false/],
+  ['occupy-answered-spot', /set state = 'OCCUPIED', needs_check = needs_check and/],
   ['confirm-parked-spot', /set state = 'PARKED_CONFIRMED'/],
   ['read-current-session', /from \(select \* from parking_session/],
   ['read-level-aisles', /from aisle\s+where level_id/],

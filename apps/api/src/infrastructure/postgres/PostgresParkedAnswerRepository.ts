@@ -105,7 +105,7 @@ interface PlacedSpots {
 
 async function writeSpots(tx: Transaction, { occupiesAnswered, flagsAssigned }: SpotWrites, { answered, assigned }: PlacedSpots): Promise<void> {
   if (occupiesAnswered) {
-    await occupyAnsweredSpot(tx, answered.id);
+    await occupyAnsweredSpot(tx, answered);
   }
   if (flagsAssigned) {
     await flagAssignedSpotToCheck(tx, assigned.id, correctionReasonOf(assigned.aisleId, answered.aisleId));
