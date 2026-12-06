@@ -1,4 +1,5 @@
 import type { DashboardStaleSessions } from '@palier/shared-types';
+import { STALE_SESSION_LIST_LIMIT } from '@palier/shared-types/staleSessions';
 import { useCallback } from 'react';
 import { dashboardClient } from '../api/dashboardClient.ts';
 import { useResource } from '../api/useResource.ts';
@@ -8,6 +9,7 @@ import { PageHeader } from '../components/PageHeader.tsx';
 import { RetryableFailure, type RetryableFailureProps } from '../components/RetryableFailure.tsx';
 import { SkeletonRows } from '../components/SkeletonRows.tsx';
 import { StateMark } from '../components/StateMark.tsx';
+import { formatCount } from '../i18n/formatNumbers.ts';
 import { interpolate } from '../i18n/interpolate.ts';
 import { useLanguage, useText } from '../i18n/LanguageContext.tsx';
 import { pluralOf } from '../i18n/plural.ts';
@@ -65,16 +67,25 @@ function StaleSessionsView({ lotId, initial }: { readonly lotId: string; readonl
 }
 
 function FlaggedSessions({ lotId, confirmation }: { readonly lotId: string; readonly confirmation: PresenceConfirmation }) {
-  const { text, language } = useLanguage();
+  const { text } = useLanguage();
   return (
     <>
       <p id={COUNT_ID} className="number-cell">
-        {pluralOf(text.staleSessions.count, confirmation.sessions.length, language)}
+        <SessionCount total={confirmation.sessions.length} />
       </p>
       <p className="muted">{text.staleSessions.hint}</p>
       <StaleSessionsTable lotId={lotId} confirmation={confirmation} labelledBy={COUNT_ID} />
     </>
   );
+}
+
+// The API never returns more than the limit and does not say whether more are flagged, so a full list is shown as the first of them (decision 043).
+function SessionCount({ total }: { readonly total: number }) {
+  const { text, language } = useLanguage();
+  if (total >= STALE_SESSION_LIST_LIMIT) {
+    return interpolate(text.staleSessions.countCapped, { count: formatCount(total, language) });
+  }
+  return pluralOf(text.staleSessions.count, total, language);
 }
 
 // The line takes focus when the last session is confirmed, since the button that had it is gone.
