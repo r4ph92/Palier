@@ -105,9 +105,7 @@ describe('lot map routes under attack (pentest #65)', () => {
     });
   });
 
-  // Fastify strips unknown body properties (ajv removeAdditional); the write path never reads them,
-  // so isExitLane / lotId / id supplied by the client have no privileged effect.
-  it('ignores privileged fields smuggled into the aisle body (no exit-lane takeover, no lot hijack)', async () => {
+  it('refuses privileged fields smuggled into the aisle body (no exit-lane takeover, no lot hijack), adding no aisle', async () => {
     const cookies = await signIn(pierre);
     const withP1 = (await routes.addLevel(cookies, 'P1')).json<DashboardLotMap>();
 
@@ -120,10 +118,9 @@ describe('lot map routes under attack (pentest #65)', () => {
       id: '00000000-0000-4000-8000-0000000000ff',
     });
 
-    expect(response.statusCode).toBe(200);
-    const added = response.json<DashboardLotMap>().levels[0]?.aisles.find((aisle) => aisle.code === 'A');
-    expect(added?.isExitLane).toBe(false); // the smuggled exit-lane flag was dropped
-    expect(added?.id).not.toBe('00000000-0000-4000-8000-0000000000ff'); // id is server-assigned
+    expect(response.statusCode).toBe(400);
+    const retry = await routes.addAisle(cookies, levelIdOf(withP1, 'P1'), { code: 'A', beaconMinor: 1, rectangle: aisleA.rectangle });
+    expect(retry.statusCode).toBe(200);
   });
 
   // A normal aisle may never claim minor 0 (the exit lane's) or anything outside 1..65535.

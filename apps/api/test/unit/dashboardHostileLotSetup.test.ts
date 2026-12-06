@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { ROY_OPERATOR_ID } from '../../src/seed/fixtures/operators.ts';
 import { pierre } from './fakes/dashboardFixtures.ts';
 import { dashboardCookieFor, startDashboardServer, writeHeader } from './fakes/dashboardServer.ts';
 import { garageRoyDetails, type FakeLotStore } from './fakes/fakeLotSetupRepository.ts';
@@ -29,17 +28,14 @@ describe('hostile lot setup requests', () => {
     return server.inject({ method: 'PUT', url: `/v1/dashboard/lots/${garageRoyDetails.id}/pricing`, cookies, headers, payload });
   }
 
-  it('ignores an operator, a state, a beacon major and a vehicle count sent with a new lot', async () => {
+  it('refuses an operator, a state, a beacon major and a vehicle count sent with a new lot, and creates nothing', async () => {
     await signInPierre();
 
     const created = await createLot({ ...garageRoyNord, operatorId: '00000000-0000-4000-8000-000000000101', isOnline: true, beaconMajor: 1, vehicleCount: 99 });
 
-    expect(created.statusCode).toBe(201);
-    const stored = lots.byId(created.json<{ id: string }>().id);
-    expect(created.json()).toMatchObject({ isOnline: false, pricing: null });
-    expect(created.json()).not.toMatchObject({ beaconMajor: 1 });
-    expect(stored).toMatchObject({ operatorId: ROY_OPERATOR_ID, isOnline: false });
-    expect(stored).not.toHaveProperty('vehicleCount');
+    expect(created.statusCode).toBe(400);
+    expect(created.json()).toMatchObject({ error: 'FST_ERR_VALIDATION' });
+    expect(lots.owned).toHaveLength(3);
   });
 
   it.each([

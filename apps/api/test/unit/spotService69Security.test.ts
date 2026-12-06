@@ -31,7 +31,7 @@ describe('the spot service route under attack (pentest #69)', () => {
     return server.inject({ method: 'PUT', url: servicePathOf(place.lotId, place.spotId), cookies, headers: writeHeader, payload });
   }
 
-  it('takes only outOfService from the body: no state, retirement, lot or attribute is mass-assigned', async () => {
+  it('refuses a body that carries more than outOfService: no state, retirement, lot or attribute is mass-assigned', async () => {
     const spot = parkingDemoSpotA3();
     const before = structuredClone(spots.spots);
     const forged = {
@@ -42,8 +42,8 @@ describe('the spot service route under attack (pentest #69)', () => {
 
     const answer = await setService(await dashboardCookieFor(server, sophie), { lotId: PARKING_DEMO_ID, spotId: spot.id }, forged);
 
-    expect(answer.statusCode).toBe(200);
-    expect(spots.spots).toEqual(before.map((row) => (row.id === spot.id ? { ...row, state: 'OUT_OF_SERVICE' } : row)));
+    expect(answer.statusCode).toBe(400);
+    expect(spots.spots).toEqual(before);
   });
 
   it.each([true, false])('answers another operator’s spot exactly like a spot that does not exist (outOfService %s)', async (outOfService) => {
