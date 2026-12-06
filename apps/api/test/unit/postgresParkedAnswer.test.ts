@@ -12,7 +12,6 @@ const SESSION_ID = '00000000-0000-4000-8000-000000000951';
 const LOT_ID = '00000000-0000-4000-8000-000000000101';
 const SPOT_B3_ID = '00000000-0000-4000-8000-0000000003b3';
 const SPOT_A1_ID = '00000000-0000-4000-8000-0000000003a1';
-const AISLE_A_ID = '00000000-0000-4000-8000-0000000002a1';
 const B3 = { number: 'B-3', levelCode: 'P1', aisleCode: 'B' };
 
 const julieAnswersB3: SpotAnswer = { sessionId: SESSION_ID, driverId: JULIE_ID, spotNumber: 'B-3' };
