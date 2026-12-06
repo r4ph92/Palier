@@ -75,10 +75,11 @@ final class BeaconRanger: NSObject, CLLocationManagerDelegate {
   private var observers: [NSObjectProtocol] = []
   private var isStarted = false
   private var isKeepingAlive = false
+  private var heartbeat: Timer?
 
   init(uuid: UUID, major: CLBeaconMajorValue, send: @escaping (String, [String: Any]) -> Void) {
     constraint = CLBeaconIdentityConstraint(uuid: uuid, major: major)
-    region = CLBeaconRegion(beaconIdentityConstraint: constraint, identifier: "palier-beacon-diagnostic")
+    region = CLBeaconRegion(beaconIdentityConstraint: constraint, identifier: RegionLine.identifier)
     self.send = send
     super.init()
     manager.delegate = self
@@ -108,6 +109,8 @@ final class BeaconRanger: NSObject, CLLocationManagerDelegate {
   func stop() {
     isStarted = false
     isKeepingAlive = false
+    heartbeat?.invalidate()
+    heartbeat = nil
     manager.stopRangingBeacons(satisfying: constraint)
     manager.stopMonitoring(for: region)
     manager.stopUpdatingLocation()
@@ -124,7 +127,14 @@ final class BeaconRanger: NSObject, CLLocationManagerDelegate {
     manager.stopUpdatingLocation()
     manager.allowsBackgroundLocationUpdates = false
     isKeepingAlive = false
-    status("Localisation en arrière-plan arrêtée, surveillance de région maintenue")
+    status("Localisation en arrière-plan arrêtée, surveillance de région maintenue (\(RegionLine.access(manager)))")
+    // A line every 5 s while the app runs in the background: a gap well past iOS's ~10 s grace period before
+    // "Sortie de la région" proves the app was suspended, then woken by the exit.
+    heartbeat = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+      if UIApplication.shared.applicationState == .background {
+        self?.status("Toujours actif en arrière-plan")
+      }
+    }
   }
 
   func locationManager(_ manager: CLLocationManager, didRange beacons: [CLBeacon], satisfying constraint: CLBeaconIdentityConstraint) {
@@ -148,7 +158,7 @@ final class BeaconRanger: NSObject, CLLocationManagerDelegate {
 
   func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
     let authorization = manager.authorizationStatus
-    status("Autorisation de localisation : \(authorizationName(authorization))")
+    status("Autorisation de localisation : \(RegionLine.authorizationName(authorization))")
     // On the first launch, ranging started before the person answered the prompt; start it again once they grant access.
     if isKeepingAlive && (authorization == .authorizedAlways || authorization == .authorizedWhenInUse) {
       manager.startUpdatingLocation()
@@ -157,15 +167,21 @@ final class BeaconRanger: NSObject, CLLocationManagerDelegate {
   }
 
   func locationManager(_ manager: CLLocationManager, didDetermineState state: CLRegionState, for region: CLRegion) {
-    status(RegionLine.state(state))
+    if RegionLine.isDiagnostic(region) {
+      status(RegionLine.state(state))
+    }
   }
 
   func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
-    status(RegionLine.enter())
+    if RegionLine.isDiagnostic(region) {
+      status(RegionLine.enter())
+    }
   }
 
   func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
-    status(RegionLine.exit())
+    if RegionLine.isDiagnostic(region) {
+      status(RegionLine.exit())
+    }
   }
 
   func locationManager(_ manager: CLLocationManager, monitoringDidFailFor region: CLRegion?, withError error: Error) {
@@ -207,16 +223,6 @@ final class BeaconRanger: NSObject, CLLocationManagerDelegate {
     case .near: return "near"
     case .far: return "far"
     default: return "unknown"
-    }
-  }
-
-  private func authorizationName(_ status: CLAuthorizationStatus) -> String {
-    switch status {
-    case .authorizedAlways: return "toujours"
-    case .authorizedWhenInUse: return "pendant l'utilisation"
-    case .denied: return "refusée"
-    case .restricted: return "restreinte"
-    default: return "pas encore demandée"
     }
   }
 }
