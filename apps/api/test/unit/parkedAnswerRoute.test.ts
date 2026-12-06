@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { acceptNoticeAs, authorizationFor, julie, marc } from './fakeDriverRepository.ts';
 import { JULIE_SESSION_ID } from './fakes/fakeCurrentParkingSessions.ts';
-import { amelieSessionIn, julieSessionIn, julieWithAnsweringSession, SPOT_NOT_SUITABLE_BODY, SPOT_TAKEN_BODY, UNKNOWN_SPOT_BODY } from './parkedAnswerRig.ts';
+import { AMELIE_SESSION_ID, amelieSessionIn, julieSessionIn, SPOT_NOT_SUITABLE_BODY, SPOT_TAKEN_BODY, UNKNOWN_SPOT_BODY, withAnsweringSession } from './parkedAnswerRig.ts';
 import { SESSION_NOT_FOUND_BODY } from '../../src/http/sessionNotFound.ts';
 
 const julieAsked = () => julieSessionIn('PARKED_UNCONFIRMED');
@@ -14,7 +14,7 @@ describe('POST /v1/entries/:sessionId/spot (story #21)', () => {
 
   // A-1 is Julie's assigned spot, occupied-unknown since she walked away in aisle B; B-4 is assigned to Marc.
   async function julieAskedWhereParked(session = julieAsked()) {
-    const rig = await julieWithAnsweringSession(session, {
+    const rig = await withAnsweringSession(JULIE_SESSION_ID, session, {
       'A-1': { state: 'OCCUPIED_UNKNOWN', needsCheck: true },
       'B-4': { state: 'ASSIGNED', needsCheck: false },
     });
@@ -251,13 +251,13 @@ describe('POST /v1/entries/:sessionId/spot (story #21)', () => {
       { naming: 'the electric A-5, walked away from aisle B', assigned: 'B-1', answered: 'A-5' },
       { naming: 'the accessible B-5, walked away from aisle A', assigned: 'A-1', answered: 'B-5' },
     ])('places Amélie, electric with a permit, on $naming', async ({ assigned, answered }) => {
-      const rig = await julieWithAnsweringSession(amelieSessionIn('PARKED_UNCONFIRMED', assigned), { [assigned]: { state: 'OCCUPIED_UNKNOWN', needsCheck: true } });
+      const rig = await withAnsweringSession(AMELIE_SESSION_ID, amelieSessionIn('PARKED_UNCONFIRMED', assigned), { [assigned]: { state: 'OCCUPIED_UNKNOWN', needsCheck: true } });
       server = rig.server;
 
-      const response = await rig.answer(answered, rig.amelieHeaders);
+      const response = await rig.answer(answered);
 
       expect(response.statusCode).toBe(200);
-      expect(rig.parkedAnswers.sessionOf(JULIE_SESSION_ID)).toMatchObject({ state: 'PARKED_CONFIRMED', confirmedSpotNumber: answered });
+      expect(rig.parkedAnswers.sessionOf(AMELIE_SESSION_ID)).toMatchObject({ state: 'PARKED_CONFIRMED', confirmedSpotNumber: answered });
       expect(rig.parkedAnswers.spotOf(answered)).toEqual({ state: 'OCCUPIED', needsCheck: false });
     });
 

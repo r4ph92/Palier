@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { JULIE_SESSION_ID } from './fakes/fakeCurrentParkingSessions.ts';
-import { julieSessionIn, julieWithAnsweringSession, SPOT_NOT_SUITABLE_BODY, SPOT_TAKEN_BODY, UNKNOWN_SPOT_BODY } from './parkedAnswerRig.ts';
+import { julieSessionIn, withAnsweringSession, SPOT_NOT_SUITABLE_BODY, SPOT_TAKEN_BODY, UNKNOWN_SPOT_BODY } from './parkedAnswerRig.ts';
 
 const juliePresumedInA1 = () => julieSessionIn('PARKED_PRESUMED');
 
@@ -12,7 +12,7 @@ describe('POST /v1/entries/:sessionId/spot correcting a presumed spot (story #22
 
   // Julie walked away in aisle A: A-1 is presumed and occupied; B-4 is assigned to Marc.
   async function juliePresumed(session = juliePresumedInA1()) {
-    const rig = await julieWithAnsweringSession(session, {
+    const rig = await withAnsweringSession(JULIE_SESSION_ID, session, {
       'A-1': { state: 'OCCUPIED', needsCheck: false },
       'B-4': { state: 'ASSIGNED', needsCheck: false },
     });
