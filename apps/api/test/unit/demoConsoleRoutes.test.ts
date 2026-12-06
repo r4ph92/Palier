@@ -38,6 +38,14 @@ describe('demo console', () => {
     expect(response.headers).toMatchObject(DEMO_SECURITY_HEADERS);
   });
 
+  it.each(CONSOLE_ASSETS)('cuts %s off from the page that opened it', async (url) => {
+    server = buildServer(serverDependencies({ settings: { demoMode: true } }));
+
+    const response = await server.inject({ method: 'GET', url });
+
+    expect(response.headers['cross-origin-opener-policy']).toBe('same-origin');
+  });
+
   it.each(CONSOLE_ASSETS)('does not exist outside demo mode: %s', async (url) => {
     server = buildServer(serverDependencies());
 
