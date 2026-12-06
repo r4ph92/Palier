@@ -8,5 +8,6 @@ export const enExits: typeof frExits = {
   hint: 'Share of exits by how the vehicle was identified. A high “Beacon” share means gesture-free exit works in your lot.',
   listLabel: 'Exits by identification method',
   empty: 'No exits in 30 days',
+  emptyHint: 'An exit appears here as soon as a vehicle leaves the lot through an exit terminal.',
   methods: { BEACON: 'Beacon', APP: 'App', PLATE: 'Plate', TRANSPONDER: 'Transponder', STAFF: 'Staff' },
 };
