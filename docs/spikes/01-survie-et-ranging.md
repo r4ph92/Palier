@@ -34,7 +34,7 @@ npx expo run:ios --device
 ### Mesure 1 — survie écran verrouillé (5 essais)
 
 1. Les trois balises émettent l'UUID de la plateforme, major 1, minors 1, 2 et 0, à portée du téléphone. L'iPhone a un code de verrouillage.
-2. « Démarrer », vérifier un premier rappel dans le journal, verrouiller l'écran aussitôt.
+2. « Démarrer », vérifier un premier rappel avec balise dans le journal (une balise du major 1 avec une distance, pas « aucune balise »), verrouiller l'écran aussitôt.
 3. Attendre au moins 3 min 30 s, déverrouiller, « Arrêter », « Exporter le journal ». Le verdict de survie compte depuis « Démarrer » : vérifier aussi dans l'export qu'au moins 3 min séparent « Écran verrouillé » de « Écran déverrouillé », sans écart de plus de 10 s entre deux rappels avec balise dans cet intervalle.
 4. Recommencer 5 fois. Joindre les 5 exports.
 

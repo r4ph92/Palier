@@ -147,7 +147,7 @@ export class BeaconDiagnosticSession {
 
   private onRanging(event: RangingEvent): void {
     const minor = nearestAisle(event.beacons, DIAGNOSTIC_MAJOR);
-    // Screen locked, iOS keeps calling back once a second with no beacon heard: only a heard beacon proves ranging works.
+    // Screen locked, iOS keeps calling back once a second without a usable beacon of the lot: only a usable one proves ranging works.
     if (minor !== null) {
       this.callbackTimes.push(event.at);
     }
