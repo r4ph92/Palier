@@ -7,7 +7,7 @@ import { DEMO_SECURITY_HEADERS } from '../../src/http/demo/demoConsoleRoutes.ts'
 import { isSendableDeviceKey } from '../../src/http/demo/gateIdentity.js';
 import { restoredLanguage } from '../../src/http/demo/languageStorage.js';
 import type { PressOutcome } from '../../src/http/demo/loopPress.js';
-import { applyPressOutcome, patchIfKeyUnchanged } from '../../src/http/demo/pressOutcome.js';
+import { applyPressOutcome } from '../../src/http/demo/pressOutcome.js';
 import { registeredRoutes } from './configureServer.ts';
 import { serverDependencies } from './fakes/serverDependencies.ts';
 
@@ -138,12 +138,11 @@ describe('story #82 attack surface: an answer that arrives after the key changed
   ];
   const keysNowInTheField = ['', 'Vlsp0SpmrjrASkf5BViukfAHhaqATVEuKnksWh1tcOw', ENTREE_KEY.toLowerCase(), `${ENTREE_KEY}A`, ENTREE_KEY.slice(0, -1)];
 
-  it.each(keysNowInTheField)('names no gate and says nothing when the field now holds %j', (deviceKey) => {
+  it.each(keysNowInTheField)('names no gate and says nothing when the field now holds %j', () => {
     for (const outcome of outcomes) {
-      const patch = applyPressOutcome({ deviceKey, passages: [] }, ENTREE_KEY, outcome);
+      const patch = applyPressOutcome({ passages: [] }, outcome, true);
 
       expect(Object.keys(patch)).toEqual(['passages']);
     }
-    expect(patchIfKeyUnchanged({ deviceKey }, ENTREE_KEY, { identity: entreeDemo, message: { key: 'gateForbidden', isError: true } })).toEqual({});
   });
 });

@@ -22,29 +22,19 @@ function messageOfPress(outcome) {
 }
 
 /**
- * An answer for a key the field no longer holds says nothing about the gate now shown.
- * A passage the server counted stays in the list: its line names its own loop, and the list must match the counter.
- * @param {{ deviceKey: string, passages: GatePassageResponse[] }} state
- * @param {string} sentKey
+ * A passage the server counted stays in the list even for a key the field no longer holds:
+ * its line names its own loop, and the list must match the counter.
+ * @param {{ passages: GatePassageResponse[] }} state
  * @param {PressOutcome} outcome
+ * @param {boolean} isStale
  * @returns {OutcomePatch}
  */
-export function applyPressOutcome(state, sentKey, outcome) {
+export function applyPressOutcome(state, outcome, isStale) {
   const passages = outcome.kind === 'recorded' ? [outcome.passage, ...state.passages] : state.passages;
-  if (sentKey !== state.deviceKey) {
+  if (isStale) {
     return { passages };
   }
   return { identity: outcome.identity, passages, message: messageOfPress(outcome) };
-}
-
-/**
- * @param {{ deviceKey: string }} state
- * @param {string} sentKey
- * @param {OutcomePatch} patch
- * @returns {OutcomePatch}
- */
-export function patchIfKeyUnchanged(state, sentKey, patch) {
-  return sentKey === state.deviceKey ? patch : {};
 }
 
 /**
@@ -60,11 +50,13 @@ export function isKeyInputLocked(state) {
 /**
  * After a press disabled the focused loop button, the enabled one takes the focus.
  * @param {GateKind} pressedLoop
+ * The focus stays where the user moved it while the request ran.
  * @param {Parameters<typeof isLoopAvailable>[1]} state
+ * @param {boolean} hasFocusMoved
  * @returns {GateKind | null}
  */
-export function loopToFocusAfterPress(pressedLoop, state) {
-  if (isLoopAvailable(pressedLoop, state)) {
+export function loopToFocusAfterPress(pressedLoop, state, hasFocusMoved) {
+  if (hasFocusMoved || isLoopAvailable(pressedLoop, state)) {
     return null;
   }
   const otherLoop = pressedLoop === 'ENTRY' ? 'EXIT' : 'ENTRY';

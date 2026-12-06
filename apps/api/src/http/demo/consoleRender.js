@@ -124,12 +124,9 @@ export function focusAfterQueueAction(state) {
  * @param {ConsoleState} state
  */
 export function focusEnabledLoopAfterPress(pressedLoop, state) {
-  const target = loopToFocusAfterPress(pressedLoop, state);
   const pressedButton = loopButtons.find((button) => button.dataset['loop'] === pressedLoop);
-  const hasFocusLeft = document.activeElement !== pressedButton && document.activeElement !== document.body;
-  if (target === null || hasFocusLeft) {
-    return;
-  }
+  const hasFocusMoved = document.activeElement !== pressedButton && document.activeElement !== document.body;
+  const target = loopToFocusAfterPress(pressedLoop, state, hasFocusMoved);
   loopButtons.find((button) => button.dataset['loop'] === target)?.focus();
 }
 
