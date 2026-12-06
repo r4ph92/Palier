@@ -3,20 +3,22 @@ import { useId } from 'react';
 import { interpolate } from '../i18n/interpolate.ts';
 import { useText } from '../i18n/LanguageContext.tsx';
 import { planLayoutOf, type LabelPlacement, type PlacedAisle, type PlanAisleShape } from './planLayout.ts';
-import type { DraftAisle } from './useAddAisleForm.ts';
+import type { DraftAisle } from './aisleFormValues.ts';
 
 interface PlanPreviewProps {
   readonly levelCode: string;
   readonly aisles: readonly DashboardMapAisle[];
-  // The aisle being added, drawn dashed and labelled with its code: a dashed outline, not a colour, tells it from the saved aisles.
+  // The aisle being added or edited, drawn dashed and labelled with its code: a dashed outline, not a colour, tells it from the saved aisles.
   readonly draft: DraftAisle | null;
+  // Says in the caption which aisle is dashed.
+  readonly draftNote: string;
 }
 
 type DrawnAisle = DashboardMapAisle & { readonly rectangle: AisleRectangle };
 
 // Nothing at all for a level without aisles, which the aisle list already says.
 // Framed by the bounding box of what is drawn, like the app's plan, so the drawing fills the width wherever the aisles sit on the grid.
-export function PlanPreview({ levelCode, aisles, draft }: PlanPreviewProps) {
+export function PlanPreview({ levelCode, aisles, draft, draftNote }: PlanPreviewProps) {
   const text = useText();
   const descriptionId = useId();
   const drawn = aisles.filter((aisle): aisle is DrawnAisle => aisle.rectangle !== null);
@@ -27,7 +29,7 @@ export function PlanPreview({ levelCode, aisles, draft }: PlanPreviewProps) {
     <figure className="plan-preview">
       <PlanDrawing label={interpolate(text.map.planLabel, { code: levelCode })} descriptionId={descriptionId} drawn={drawn} draft={draft} />
       <figcaption id={descriptionId} className="muted">
-        <PlanDescription drawn={drawn} hasDraft={draft !== null} />
+        <PlanDescription drawn={drawn} draftNote={draft === null ? '' : draftNote} />
       </figcaption>
     </figure>
   );
@@ -54,10 +56,10 @@ function PlanDrawing({ label, descriptionId, drawn, draft }: PlanDrawingProps) {
   );
 }
 
-function PlanDescription({ drawn, hasDraft }: { readonly drawn: readonly DrawnAisle[]; readonly hasDraft: boolean }) {
+function PlanDescription({ drawn, draftNote }: { readonly drawn: readonly DrawnAisle[]; readonly draftNote: string }) {
   const text = useText();
   const drawnLine = drawn.length === 0 ? '' : interpolate(text.map.planAisles, { codes: drawn.map(({ code }) => code).join(', ') });
-  return [drawnLine, hasDraft ? text.map.planDraft : ''].filter((line) => line !== '').join(' ');
+  return [drawnLine, draftNote].filter((line) => line !== '').join(' ');
 }
 
 interface PlanRectangleProps {

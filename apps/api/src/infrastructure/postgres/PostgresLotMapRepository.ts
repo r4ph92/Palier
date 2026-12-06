@@ -1,5 +1,5 @@
 import type { LevelOrderRequest } from '@palier/shared-types';
-import type { AisleDraft } from '@palier/shared-types/aisleDraft';
+import type { AisleDraft, AisleEdit } from '@palier/shared-types/aisleDraft';
 import { isMoveOfCurrentOrder } from '../../domain/dashboard/levelOrder.ts';
 import {
   LOT_MAP_WRITTEN,
@@ -15,6 +15,7 @@ import type { Database, Transaction } from './database.ts';
 import type { OwnedLot } from './lockParkingLot.ts';
 import { lotMapOf, type LotMapRow } from './lotMapRows.ts';
 import {
+  editAisleStatement,
   insertAisleStatement,
   insertExitLaneStatement,
   insertLevelStatement,
@@ -22,6 +23,7 @@ import {
   readLotMapStatement,
   readOwnedLotIdStatement,
   recordAisleBatteryStatement,
+  renameLevelStatement,
   reorderLevelsStatement,
 } from './lotMapStatements.ts';
 import { AISLE_CODE_UNIQUE, AISLE_MINOR_UNIQUE, LEVEL_CODE_UNIQUE } from './lotSchema.ts';
@@ -60,6 +62,20 @@ export class PostgresLotMapRepository implements LotMapRepository {
     return this.#writeInOwnedLot({ operatorId, lotId: placement.lotId }, async (tx) => {
       const inserted = await tx.execute(insertAisleStatement(operatorId, placement, aisle));
       return inserted.length === 0 ? 'LEVEL_NOT_FOUND' : LOT_MAP_WRITTEN;
+    });
+  }
+
+  renameLevel(operatorId: string, placement: LevelPlacement, code: string): Promise<LotMapWrite> {
+    return this.#writeInOwnedLot({ operatorId, lotId: placement.lotId }, async (tx) => {
+      const renamed = await tx.execute(renameLevelStatement(operatorId, placement, code));
+      return renamed.length === 0 ? 'LEVEL_NOT_FOUND' : LOT_MAP_WRITTEN;
+    });
+  }
+
+  editAisle(operatorId: string, placement: AislePlacement, edit: AisleEdit): Promise<LotMapWrite> {
+    return this.#writeInOwnedLot({ operatorId, lotId: placement.lotId }, async (tx) => {
+      const edited = await tx.execute(editAisleStatement(operatorId, placement, edit));
+      return edited.length === 0 ? 'AISLE_NOT_FOUND' : LOT_MAP_WRITTEN;
     });
   }
 
@@ -104,7 +120,7 @@ async function reorderEveryLevel(tx: Executor, lot: OwnedLot, order: LevelOrderR
   return LOT_MAP_WRITTEN;
 }
 
-// A unique constraint refused the insert: the code or the minor is already taken in this lot or level.
+// A unique constraint refused the insert or the update: the code or the minor is already taken in this lot or level.
 function takenRefusalOrThrow(error: unknown): LotMapRefusal {
   const refusal = TAKEN_BY_CONSTRAINT.get(violatedUniqueConstraintOf(error) ?? '');
   if (refusal === undefined) {

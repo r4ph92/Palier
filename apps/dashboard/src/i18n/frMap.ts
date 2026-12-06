@@ -1,3 +1,4 @@
+import { frMapEdit } from './frMapEdit.ts';
 import { frSpots } from './frSpots.ts';
 
 // The lot map page's text, kept apart so each dictionary file stays short.
@@ -59,4 +60,5 @@ export const frMap = {
   recordingBattery: 'Enregistrement…',
   batteryRecorded: 'Pile de la balise %{aisle} enregistrée\u00a0: %{percent}.',
   spots: frSpots,
+  edit: frMapEdit,
 };

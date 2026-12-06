@@ -3,6 +3,7 @@ import type {
   Attestation,
   AttestationKind,
   CreatedGate,
+  AisleEdit,
   AisleRequest,
   DashboardAisleSpots,
   DashboardLotDetails,
@@ -157,6 +158,9 @@ export const dashboardClient = {
     dashboardRequest<DashboardLotMap>(`${lotPathOf(lotId)}/levels/order`, { method: 'PUT', body: order }),
   addAisle: (lotId: string, levelId: string, aisle: AisleRequest) =>
     dashboardRequest<DashboardLotMap>(`${lotPathOf(lotId)}/levels/${encodeURIComponent(levelId)}/aisles`, { method: 'POST', body: aisle }),
+  renameLevel: (lotId: string, levelId: string, draft: LevelDraft) =>
+    dashboardRequest<DashboardLotMap>(`${lotPathOf(lotId)}/levels/${encodeURIComponent(levelId)}`, { method: 'PUT', body: draft }),
+  editAisle: (lotId: string, aisleId: string, edit: AisleEdit) => dashboardRequest<DashboardLotMap>(aislePathOf(lotId, aisleId), { method: 'PUT', body: edit }),
   recordBeaconBattery: (lotId: string, aisleId: string, reading: BeaconBatteryReading) =>
     dashboardRequest<DashboardLotMap>(`${aislePathOf(lotId, aisleId)}/beacon-battery`, { method: 'PUT', body: reading }),
   sessions: (lotId: string, request: SessionListRequest) => dashboardRequest<DashboardSessionList>(`${lotPathOf(lotId)}/sessions?${sessionsQueryOf(request)}`),

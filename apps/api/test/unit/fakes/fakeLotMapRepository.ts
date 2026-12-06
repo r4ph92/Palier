@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { LevelOrderRequest } from '@palier/shared-types';
-import type { AisleDraft } from '@palier/shared-types/aisleDraft';
+import type { AisleDraft, AisleEdit } from '@palier/shared-types/aisleDraft';
 import { EXIT_LANE_CODE, EXIT_LANE_MINOR, PLATFORM_BEACON_UUID } from '@palier/shared-types/beacons';
 import { MAX_LEVELS_PER_LOT } from '@palier/shared-types/levelDraft';
 import { isMoveOfCurrentOrder } from '../../../src/domain/dashboard/levelOrder.ts';
@@ -104,6 +104,36 @@ export class FakeLotMapRepository implements LotMapRepository {
         return 'AISLE_MINOR_TAKEN';
       }
       level.aisles.push({ id: randomUUID(), ...aisle, isExitLane: false, ...NO_BATTERY_READING });
+      return LOT_MAP_WRITTEN;
+    });
+  }
+
+  renameLevel(operatorId: string, { lotId, levelId }: LevelPlacement, code: string): Promise<LotMapWrite> {
+    return this.#write(operatorId, lotId, () => {
+      const levels = this.#levelsOf(lotId);
+      const level = levels.find(({ id }) => id === levelId);
+      if (level === undefined) {
+        return 'LEVEL_NOT_FOUND';
+      }
+      if (levels.some((other) => other.id !== levelId && other.code === code)) {
+        return 'LEVEL_CODE_TAKEN';
+      }
+      this.levels.splice(this.levels.indexOf(level), 1, { ...level, code });
+      return LOT_MAP_WRITTEN;
+    });
+  }
+
+  editAisle(operatorId: string, { lotId, aisleId }: AislePlacement, edit: AisleEdit): Promise<LotMapWrite> {
+    return this.#write(operatorId, lotId, () => {
+      const level = this.#levelsOf(lotId).find(({ aisles }) => aisles.some(({ id, isExitLane }) => id === aisleId && !isExitLane));
+      if (level === undefined) {
+        return 'AISLE_NOT_FOUND';
+      }
+      if (level.aisles.some(({ id, code }) => id !== aisleId && code === edit.code)) {
+        return 'AISLE_CODE_TAKEN';
+      }
+      const index = level.aisles.findIndex(({ id }) => id === aisleId);
+      level.aisles.splice(index, 1, { ...(level.aisles[index] as StoredMapAisle), ...edit });
       return LOT_MAP_WRITTEN;
     });
   }

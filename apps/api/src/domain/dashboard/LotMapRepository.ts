@@ -1,5 +1,5 @@
 import type { DashboardErrorCode, DashboardLotMap, DashboardMapAisle, DashboardMapLevel, LevelOrderRequest } from '@palier/shared-types';
-import type { AisleDraft } from '@palier/shared-types/aisleDraft';
+import type { AisleDraft, AisleEdit } from '@palier/shared-types/aisleDraft';
 import type { RecordedBatteryReading } from '../equipment/batteryReadings.ts';
 
 export type LotMapRefusal = Extract<
@@ -52,6 +52,9 @@ export interface LotMapRepository {
   // Refused as LEVEL_ORDER_INVALID unless it moves one level by one place from the current order.
   reorderLevels(operatorId: string, lotId: string, order: LevelOrderRequest): Promise<LotMapWrite>;
   addAisle(operatorId: string, placement: LevelPlacement, aisle: AisleDraft): Promise<LotMapWrite>;
+  renameLevel(operatorId: string, placement: LevelPlacement, code: string): Promise<LotMapWrite>;
+  // The exit lane is never edited: it answers AISLE_NOT_FOUND like an aisle of another lot.
+  editAisle(operatorId: string, placement: AislePlacement, edit: AisleEdit): Promise<LotMapWrite>;
   // No lot lock: a reading changes no spot. One update scoped to the operator; the latest reading wins.
   recordBeaconBattery(operatorId: string, placement: AislePlacement, reading: RecordedBatteryReading): Promise<LotMapWrite>;
 }

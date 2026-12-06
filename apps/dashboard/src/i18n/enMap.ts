@@ -1,3 +1,4 @@
+import { enMapEdit } from './enMapEdit.ts';
 import { enSpots } from './enSpots.ts';
 import type { frMap } from './frMap.ts';
 
@@ -59,4 +60,5 @@ export const enMap: typeof frMap = {
   recordingBattery: 'Saving…',
   batteryRecorded: 'Battery of beacon %{aisle} saved: %{percent}.',
   spots: enSpots,
+  edit: enMapEdit,
 };

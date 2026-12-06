@@ -7,12 +7,12 @@ import { readFormOf, useFieldForm, type FieldForm, type FieldValues, type ReadFo
 
 const EMPTY_LEVEL: FieldValues<LevelDraftField> = { code: '' };
 
-const FIELD_OF_CODE: Partial<Readonly<Record<DisplayedErrorCode, LevelDraftField>>> = {
+export const LEVEL_FIELD_OF_CODE: Partial<Readonly<Record<DisplayedErrorCode, LevelDraftField>>> = {
   LEVEL_CODE_INVALID: 'code',
   LEVEL_CODE_TAKEN: 'code',
 };
 
-function readLevel(values: FieldValues<LevelDraftField>): ReadForm<LevelDraftField, LevelDraft> {
+export function readLevel(values: FieldValues<LevelDraftField>): ReadForm<LevelDraftField, LevelDraft> {
   const draft = { code: canonicalCodeOf(values.code) };
   return readFormOf(draft, levelDraftErrors(draft));
 }
@@ -24,5 +24,5 @@ export interface AddLevelTarget {
 
 export function useAddLevelForm({ lotId, onAdded }: AddLevelTarget): FieldForm<LevelDraftField> {
   const send = async (draft: LevelDraft) => onAdded(await dashboardClient.addLevel(lotId, draft), draft.code);
-  return useFieldForm({ initialValues: EMPTY_LEVEL, read: readLevel, send, fieldOfCode: FIELD_OF_CODE, emptiesOnSuccess: true });
+  return useFieldForm({ initialValues: EMPTY_LEVEL, read: readLevel, send, fieldOfCode: LEVEL_FIELD_OF_CODE, emptiesOnSuccess: true });
 }

@@ -26,7 +26,9 @@ export type DashboardStatementLabel =
   | 'read-exit-counts'
   | 'lock-lot-pricing'
   | 'insert-pricing-change'
-  | 'read-pricing-changes';
+  | 'read-pricing-changes'
+  | 'rename-level'
+  | 'edit-aisle';
 
 export const DASHBOARD_STATEMENT_PATTERNS: readonly (readonly [DashboardStatementLabel, RegExp])[] = [
   ['read-publication-facts', /as in_service_spot_count/],
@@ -56,4 +58,6 @@ export const DASHBOARD_STATEMENT_PATTERNS: readonly (readonly [DashboardStatemen
   ['lock-lot-pricing', /daily_cap_cents, hold_quota from parking_lot where id = \$1 and operator_id = \$2 for no key update/],
   ['insert-pricing-change', /insert into lot_pricing_change/],
   ['read-pricing-changes', /left join lot_pricing_change/],
+  ['rename-level', /update level set code/],
+  ['edit-aisle', /update aisle set code = \$1, map_polygon/],
 ];
