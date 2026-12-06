@@ -1,5 +1,5 @@
 import { act, screen, within } from '@testing-library/react-native';
-import { PLACEHOLDER_DELAY_MILLISECONDS } from '../src/components/LotListLoading';
+import { PLACEHOLDER_DELAY_MILLISECONDS } from '../src/components/usePlaceholderVisibility';
 import { NO_BREAK_SPACE } from '../src/i18n/spaces';
 import { AccessibilityInfo } from 'react-native';
 import { FakeDeviceLocationClient, LOCATION_DENIED_NOTICE_FR } from './fakeDeviceLocationClient';
