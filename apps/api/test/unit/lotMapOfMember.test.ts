@@ -21,6 +21,8 @@ function sourcesOf(operatorId: string | null, stored: StoredLotMap = savedMap) {
       reorderLevels: vi.fn(() => Promise.resolve<LotMapWrite>(LOT_MAP_WRITTEN)),
       addAisle: vi.fn(() => Promise.resolve<LotMapWrite>(LOT_MAP_WRITTEN)),
       recordBeaconBattery: vi.fn(() => Promise.resolve<LotMapWrite>(LOT_MAP_WRITTEN)),
+      renameLevel: vi.fn(() => Promise.resolve<LotMapWrite>(LOT_MAP_WRITTEN)),
+      editAisle: vi.fn(() => Promise.resolve<LotMapWrite>(LOT_MAP_WRITTEN)),
     },
     clock: () => NOW,
   } satisfies LotMapSources;
