@@ -1,5 +1,5 @@
 import type { DashboardLotMap, LevelOrderRequest } from '@palier/shared-types';
-import type { AisleRequest } from '@palier/shared-types/aisleDraft';
+import type { AisleEdit, AisleRequest } from '@palier/shared-types/aisleDraft';
 import type { LevelDraft } from '@palier/shared-types/levelDraft';
 import { MAX_LEVELS_PER_LOT } from '@palier/shared-types/levelDraft';
 import type { FromSchema } from 'json-schema-to-ts';
@@ -50,6 +50,14 @@ export const aisleBodySchema = {
   },
 } as const;
 
+// A rename or a redraw sends both: the form shows the aisle's current code and rectangle.
+export const aisleEditBodySchema = {
+  type: 'object',
+  required: ['code', 'rectangle'],
+  additionalProperties: false,
+  properties: { code: { type: 'string', maxLength: 1000 }, rectangle: rectangleSchema },
+} as const;
+
 const mapAisleSchema = {
   type: 'object',
   required: ['id', 'code', 'beaconMinor', 'isExitLane', 'rectangle', 'batteryPercent', 'batteryReportedAt', 'batteryStatus'],
@@ -89,4 +97,5 @@ export const dashboardLotMapSchema = {
 export type LevelDraftSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof levelDraftBodySchema>, LevelDraft>>;
 export type LevelOrderSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof levelOrderBodySchema>, WithMutableArrays<LevelOrderRequest>>>;
 export type AisleSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof aisleBodySchema>, AisleRequest>>;
+export type AisleEditSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof aisleEditBodySchema>, AisleEdit>>;
 export type LotMapSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof dashboardLotMapSchema>, WithMutableArrays<DashboardLotMap>>>;

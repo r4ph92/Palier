@@ -1,0 +1,41 @@
+/* The sessions with no exit of a lot; the rows share the layout of the spots to check (spotsToCheck.css). */
+/* The loading page holds the place of the count: a sunken block as tall as a line and as wide as « 200 sessions sans sortie ». */
+.count-placeholder {
+  display: inline-block;
+  width: 24ch;
+  height: 1lh;
+  vertical-align: top;
+  background: var(--sunken);
+}
+
+/* A refusal takes the width of its column, never more: zero width for the column sizing, then the whole cell once the columns are set. */
+.row-refusal {
+  display: block;
+  flex-basis: 100%;
+  width: 0;
+  min-width: 100%;
+}
+
+.row-refusal .error-notice {
+  margin: 0;
+}
+
+/* The date's own title only shows on stacked rows: wide rows have the column head. */
+.stale-table .flagged-title {
+  display: none;
+  font-family: var(--font-text);
+}
+
+/* Wide screens: the plate link shares the first line of the other cells instead of centering in a 44 px box. */
+@media (min-width: 681px) {
+  .stale-table .check-number .text-link {
+    display: inline;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .stale-table .flagged-title {
+    display: inline;
+  }
+}

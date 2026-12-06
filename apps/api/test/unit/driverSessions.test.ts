@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { authenticateDriver, signInDriver, signOutDriver } from '../../src/domain/drivers/driverSessions.ts';
+import { authenticateDriver, signInDriver, signInTestDriver, signOutDriver } from '../../src/domain/drivers/driverSessions.ts';
 import { hashSessionToken, purgeEndedSessionTokens } from '../../src/domain/sessions/sessionTokens.ts';
 import { FakeDriverRepository, julie, marc } from './fakeDriverRepository.ts';
 
@@ -54,6 +54,28 @@ describe('driver sessions', () => {
     expect(await authenticateDriver(access.sessions, tokens[0] ?? '')).toBeNull();
     expect(await authenticateDriver(access.sessions, tokens[1] ?? '')).toEqual(julie);
     expect(await authenticateDriver(access.sessions, tokens[10] ?? '')).toEqual(julie);
+  });
+
+  it('keeps all eleven sessions open when Julie signs in eleven times by test sign-in', async () => {
+    const access = fakeSessionAccess();
+    const tokens: string[] = [];
+    for (let sign = 0; sign < 11; sign += 1) {
+      tokens.push((await signInTestDriver(access, julie.id))?.token ?? '');
+    }
+
+    const authenticated = await Promise.all(tokens.map((token) => authenticateDriver(access.sessions, token)));
+
+    expect(authenticated).toEqual(Array.from({ length: 11 }, () => julie));
+  });
+
+  it('still ends her oldest session, even a test one, when she signs in ten times the ordinary way', async () => {
+    const access = fakeSessionAccess();
+    const simulatorToken = (await signInTestDriver(access, julie.id))?.token ?? '';
+    for (let sign = 0; sign < 10; sign += 1) {
+      await signInDriver(access, julie.id);
+    }
+
+    expect(await authenticateDriver(access.sessions, simulatorToken)).toBeNull();
   });
 
   it('does not end the sessions of another driver when Julie signs in past the limit', async () => {

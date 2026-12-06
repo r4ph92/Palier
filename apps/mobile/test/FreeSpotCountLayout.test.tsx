@@ -12,6 +12,18 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 
 const INDICATOR_SIZE = 8;
 
+type HostElement = ReturnType<typeof screen.getByText>;
+
+// A Text nested in another Text takes the outer line height on its wrapped lines.
+function isInsideAnotherText(element: HostElement): boolean {
+  for (let ancestor = element.parent; ancestor !== null; ancestor = ancestor.parent) {
+    if (ancestor.type === 'Text') {
+      return true;
+    }
+  }
+  return false;
+}
+
 describe.each([1, 2.3, 3.1])('FreeSpotCount at text scale %d', (fontScale) => {
   beforeEach(() => {
     mockWindow.fontScale = fontScale;
@@ -36,6 +48,23 @@ describe.each([1, 2.3, 3.1])('FreeSpotCount at text scale %d', (fontScale) => {
 
     const label = screen.getByText('places libres');
     expect(label.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ lineHeight: typography.countLabel.lineHeight })]));
+  });
+});
+
+describe.each([2.3, 3.1])('FreeSpotCount at large text scale %d', (fontScale) => {
+  beforeEach(() => {
+    mockWindow.fontScale = fontScale;
+  });
+
+  it.each([
+    ['fr', 'places libres'],
+    ['en', 'free spots'],
+  ] as const)('sets the %s label in its own Text, outside the number Text', async (language, label) => {
+    applyLanguage(language);
+    await render(<FreeSpotCount count={10} />);
+
+    expect(isInsideAnotherText(screen.getByText(label))).toBe(false);
+    expect(isInsideAnotherText(screen.getByText('10'))).toBe(false);
   });
 });
 

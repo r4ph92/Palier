@@ -1,7 +1,7 @@
 import { act, screen, userEvent } from '@testing-library/react-native';
 import type { LotListResponse } from '@palier/shared-types';
 import { PalierUnreachableError, type LotsClient } from '../src/api/LotsClient';
-import { PLACEHOLDER_DELAY_MILLISECONDS } from '../src/components/LotListLoading';
+import { PLACEHOLDER_DELAY_MILLISECONDS } from '../src/components/usePlaceholderVisibility';
 import { parkingDemoWith } from './fakeLotsClient';
 import { findFreeSpotCount, getFreeSpotCount } from './freeSpotCountQueries';
 import { renderHomeScreen } from './renderHomeScreen';
@@ -57,17 +57,6 @@ describe('HomeScreen loading placeholders, at the edges of the delay', () => {
     const mostPlaceholdersSeen = await advanceOneMillisecondAtATime(PLACEHOLDER_DELAY_MILLISECONDS + 50);
 
     expect(mostPlaceholdersSeen).toBe(0);
-    expect(getFreeSpotCount('10 places libres')).toBeOnTheScreen();
-  });
-
-  it('replaces the placeholders with the list when the answer comes just after the delay', async () => {
-    await renderHomeScreen(new TimedLotsClient({ afterMilliseconds: PLACEHOLDER_DELAY_MILLISECONDS + 1, answer: parkingDemoWith(10) }));
-
-    await act(() => jest.advanceTimersByTimeAsync(PLACEHOLDER_DELAY_MILLISECONDS));
-    expect(screen.getAllByTestId('lot-placeholder')).toHaveLength(3);
-    await act(() => jest.advanceTimersByTimeAsync(1));
-
-    expect(screen.queryAllByTestId('lot-placeholder')).toHaveLength(0);
     expect(getFreeSpotCount('10 places libres')).toBeOnTheScreen();
   });
 

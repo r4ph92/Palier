@@ -9,6 +9,7 @@ import { nouvelOperateur, pierre, sophie } from './dashboardFixtures.ts';
 import { fakeOperatorStripe } from './fakeOperatorStripe.ts';
 import { FakeLotEquipmentReader } from './fakeLotEquipmentReader.ts';
 import { FakeLotGateRepository } from './fakeLotGateRepository.ts';
+import { FakeAisleMinorRepository } from './fakeAisleMinorRepository.ts';
 import { FakeLotMapRepository } from './fakeLotMapRepository.ts';
 import { FakeLotPublicationRepository } from './fakeLotPublicationRepository.ts';
 import { FakeLotSpotRepository } from './fakeLotSpotRepository.ts';
@@ -30,6 +31,7 @@ export function startDashboardServer(settings: ServerSettings = { testSignInEnab
   const operatorRepository = new FakeOperatorRepository();
   const stripe = fakeOperatorStripe(operatorRepository);
   const lotMaps = new FakeLotMapRepository(operatorRepository.lots);
+  const aisleMinors = new FakeAisleMinorRepository(operatorRepository.lots, lotMaps);
   const lotEquipment = new FakeLotEquipmentReader(operatorRepository.lots);
   const lotSpots = new FakeLotSpotRepository(operatorRepository.lots, lotMaps);
   const spotChecks = new FakeSpotCheckRepository(operatorRepository.lots, lotMaps, lotSpots);
@@ -41,13 +43,13 @@ export function startDashboardServer(settings: ServerSettings = { testSignInEnab
   const { testClock } = composeClock(settings.testSignInEnabled === true);
   const server: FastifyInstance = buildServer({
     gates: gateDependenciesReading(lotGates),
-    repositories: { ...fakeRepositories({ driverRepository, operatorRepository }), lotMaps, lotEquipment, lotSpots, spotChecks, sessionTimelines, staleSessionReviews, lotGates, gateSecrets: lotGates, lotPublication, ...overrides },
+    repositories: { ...fakeRepositories({ driverRepository, operatorRepository }), lotMaps, aisleMinors, lotEquipment, lotSpots, spotChecks, sessionTimelines, staleSessionReviews, lotGates, gateSecrets: lotGates, lotPublication, ...overrides },
     operatorStripe: stripe.dependencies,
     cardHolds,
     testClock,
     settings,
   });
-  return { server, driverRepository, lots: operatorRepository.lots, lotMaps, lotEquipment, lotSpots, spotChecks, sessionTimelines, staleSessionReviews, cardHolds, lotGates, lotPublication, testClock, ...stripe };
+  return { server, driverRepository, lots: operatorRepository.lots, lotMaps, aisleMinors, lotEquipment, lotSpots, spotChecks, sessionTimelines, staleSessionReviews, cardHolds, lotGates, lotPublication, testClock, ...stripe };
 }
 
 // A key the dashboard issued or rotated authenticates the gate routes; the seeded test keys still do too.

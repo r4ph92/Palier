@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aisleDraftErrors, type AisleDraft } from '@palier/shared-types/aisleDraft';
+import { aisleDraftErrors, aisleEditErrors, type AisleDraft } from '@palier/shared-types/aisleDraft';
 import { boundsOf, isAisleRectangle } from '@palier/shared-types/aisleRectangle';
 import { canonicalCodeOf } from '@palier/shared-types/displayText';
 import { firstFieldError } from '@palier/shared-types/fieldErrors';
@@ -92,5 +92,19 @@ describe('the canonical form of a level or aisle code', () => {
     ['a narrow no-break space and a run of spaces', ' P   1 ', 'P 1'],
   ])('reads %s as the code it looks like', (_case, typed, canonical) => {
     expect(canonicalCodeOf(typed)).toBe(canonical);
+  });
+});
+
+describe('the rule for renaming or redrawing an aisle', () => {
+  const edit = { code: 'A1', rectangle: { x: 0, y: 0, width: 120, height: 40 } };
+
+  it('accepts A1 at 120 by 40, whatever the minor', () => {
+    expect(aisleEditErrors(edit)).toEqual({});
+  });
+
+  it('refuses Sortie, an empty code and a width of 0 with the codes of a new aisle', () => {
+    expect(aisleEditErrors({ ...edit, code: 'Sortie' })).toEqual({ code: 'AISLE_CODE_RESERVED' });
+    expect(aisleEditErrors({ ...edit, code: '' })).toEqual({ code: 'AISLE_CODE_INVALID' });
+    expect(aisleEditErrors({ ...edit, rectangle: { ...edit.rectangle, width: 0 } })).toEqual({ width: 'AISLE_RECTANGLE_INVALID' });
   });
 });

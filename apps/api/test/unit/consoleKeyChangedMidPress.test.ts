@@ -57,7 +57,7 @@ describe('a key pasted while a press is in flight', () => {
     editKey(state, SORTIE_KEY);
     await heartbeat.restart();
     answerPassage({ status: 200, body: countedEntry });
-    Object.assign(state, applyPressOutcome(state, ENTREE_KEY, await press));
+    Object.assign(state, applyPressOutcome(state, await press, ENTREE_KEY !== state.deviceKey));
 
     expect(state.identity).toBe(sortieDemo);
     expect(isLoopAvailable('EXIT', state)).toBe(true);
@@ -76,7 +76,7 @@ describe('a key pasted while a press is in flight', () => {
     await heartbeat.restart();
     await vi.waitFor(() => expect(api.postPassage).toHaveBeenCalled());
     answerPassage({ status: 200, body: countedEntry });
-    Object.assign(state, applyPressOutcome(state, ENTREE_KEY, await press));
+    Object.assign(state, applyPressOutcome(state, await press, ENTREE_KEY !== state.deviceKey));
 
     expect(state.identity).toBe(sortieDemo);
     expect(isLoopAvailable('EXIT', state)).toBe(true);
@@ -86,7 +86,7 @@ describe('a key pasted while a press is in flight', () => {
   it('applies the answer when the key was changed and pasted back before it arrived', () => {
     const state = { deviceKey: ENTREE_KEY, passages: [] };
 
-    const patch = applyPressOutcome(state, ENTREE_KEY, { kind: 'recorded', identity: entreeDemo, passage: countedEntry });
+    const patch = applyPressOutcome(state, { kind: 'recorded', identity: entreeDemo, passage: countedEntry }, ENTREE_KEY !== state.deviceKey);
 
     expect(patch.identity).toBe(entreeDemo);
     expect(patch.message).toMatchObject({ recorded: { vehicleCount: 3 } });
@@ -95,7 +95,7 @@ describe('a key pasted while a press is in flight', () => {
   it('keeps the refusal of the new key when the old key answer arrives late', () => {
     const state = { deviceKey: 'wrong-key', passages: [], message: { key: 'keyRefused', isError: true } as const };
 
-    const patch = applyPressOutcome(state, ENTREE_KEY, { kind: 'recorded', identity: entreeDemo, passage: countedEntry });
+    const patch = applyPressOutcome(state, { kind: 'recorded', identity: entreeDemo, passage: countedEntry }, ENTREE_KEY !== state.deviceKey);
 
     expect({ ...state, ...patch }.message).toEqual({ key: 'keyRefused', isError: true });
   });

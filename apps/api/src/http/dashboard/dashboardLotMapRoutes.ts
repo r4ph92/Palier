@@ -1,18 +1,20 @@
 import type { BeaconBatteryReading, DashboardLotMap, LevelOrderRequest } from '@palier/shared-types';
-import type { AisleRequest } from '@palier/shared-types/aisleDraft';
+import type { AisleEdit, AisleRequest } from '@palier/shared-types/aisleDraft';
 import type { LevelDraft } from '@palier/shared-types/levelDraft';
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import {
   addAisleOfMember,
   addLevelOfMember,
+  editAisleOfMember,
   readLotMapOfMember,
   recordBeaconBatteryOfMember,
+  renameLevelOfMember,
   reorderLevelsOfMember,
   type LotMapSources,
 } from '../../domain/dashboard/lotMap.ts';
 import { batteryReadingBodySchema } from '../schemas/beaconBatterySchemas.ts';
 import { lotIdParametersSchema } from '../schemas/dashboardSchemas.ts';
-import { aisleBodySchema, dashboardLotMapSchema, levelDraftBodySchema, levelOrderBodySchema, lotLevelParametersSchema } from '../schemas/lotMapSchemas.ts';
+import { aisleBodySchema, aisleEditBodySchema, dashboardLotMapSchema, levelDraftBodySchema, levelOrderBodySchema, lotLevelParametersSchema } from '../schemas/lotMapSchemas.ts';
 import { lotAisleParametersSchema } from '../schemas/lotSpotSchemas.ts';
 import type { DashboardRouteDependencies } from './DashboardRouteDependencies.ts';
 import { memberLotOf, refuseMalformedRequest, type AisleParams, type LotParams } from './memberRequest.ts';
@@ -38,6 +40,8 @@ export function registerDashboardLotMapRoutes(scope: FastifyInstance, { access, 
   registerAddLevelRoute(context);
   registerReorderLevelsRoute(context);
   registerAddAisleRoute(context);
+  registerRenameLevelRoute(context);
+  registerEditAisleRoute(context);
   registerBeaconBatteryRoute(context);
 }
 
@@ -74,6 +78,24 @@ function registerAddAisleRoute({ scope, sources, onRequest }: MapRoutesContext):
   scope.post<{ readonly Params: LevelParams; readonly Body: AisleRequest }>(route, { onRequest, attachValidation: true, schema }, (request): Promise<DashboardLotMap> => {
     refuseMalformedRequest(request);
     return addAisleOfMember(sources, { ...memberLotOf(request), levelId: request.params.levelId }, request.body);
+  });
+}
+
+function registerRenameLevelRoute({ scope, sources, onRequest }: MapRoutesContext): void {
+  const schema = { params: lotLevelParametersSchema, body: levelDraftBodySchema, response };
+  const route = '/v1/dashboard/lots/:id/levels/:levelId';
+  scope.put<{ readonly Params: LevelParams; readonly Body: LevelDraft }>(route, { onRequest, attachValidation: true, schema }, (request): Promise<DashboardLotMap> => {
+    refuseMalformedRequest(request);
+    return renameLevelOfMember(sources, { ...memberLotOf(request), levelId: request.params.levelId }, request.body);
+  });
+}
+
+function registerEditAisleRoute({ scope, sources, onRequest }: MapRoutesContext): void {
+  const schema = { params: lotAisleParametersSchema, body: aisleEditBodySchema, response };
+  const route = '/v1/dashboard/lots/:id/aisles/:aisleId';
+  scope.put<{ readonly Params: AisleParams; readonly Body: AisleEdit }>(route, { onRequest, attachValidation: true, schema }, (request): Promise<DashboardLotMap> => {
+    refuseMalformedRequest(request);
+    return editAisleOfMember(sources, { ...memberLotOf(request), aisleId: request.params.aisleId }, request.body);
   });
 }
 

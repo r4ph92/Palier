@@ -1,7 +1,7 @@
 import type { Driver } from './Driver.ts';
 import type { DriverRepository } from './DriverRepository.ts';
 import type { SessionTokenRepository } from '../sessions/SessionTokenRepository.ts';
-import { authenticateSessionToken, revokeSession, signInUser, type SessionAccess } from '../sessions/sessionTokens.ts';
+import { authenticateSessionToken, openSession, revokeSession, signInUser, type SessionAccess, type SignedInUser } from '../sessions/sessionTokens.ts';
 
 export interface DriverAccess {
   readonly drivers: DriverRepository;
@@ -14,7 +14,15 @@ export interface SignedInDriver {
 }
 
 export async function signInDriver(access: SessionAccess, driverId: string): Promise<SignedInDriver | null> {
-  const signedIn = await signInUser(access, driverId, 'APP');
+  return signedInDriverOf(await signInUser(access, driverId, 'APP'));
+}
+
+// The test sign-in keeps every other session of the persona open: a tester's burst never signs the simulator out.
+export async function signInTestDriver(access: SessionAccess, driverId: string): Promise<SignedInDriver | null> {
+  return signedInDriverOf(await openSession(access, driverId, 'APP'));
+}
+
+function signedInDriverOf(signedIn: SignedInUser | null): SignedInDriver | null {
   return signedIn === null ? null : { token: signedIn.token, driver: signedIn.user };
 }
 

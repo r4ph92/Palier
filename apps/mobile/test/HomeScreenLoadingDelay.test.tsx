@@ -1,7 +1,7 @@
 import { act, screen, userEvent } from '@testing-library/react-native';
 import type { LotListResponse } from '@palier/shared-types';
 import { PalierUnreachableError, type LotsClient } from '../src/api/LotsClient';
-import { PLACEHOLDER_DELAY_MILLISECONDS } from '../src/components/LotListLoading';
+import { PLACEHOLDER_DELAY_MILLISECONDS } from '../src/components/usePlaceholderVisibility';
 import { parkingDemo } from './fakeLotsClient';
 import { renderHomeScreen } from './renderHomeScreen';
 

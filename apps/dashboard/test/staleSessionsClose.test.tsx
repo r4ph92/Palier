@@ -78,7 +78,7 @@ describe('closing a stale session at its last proof (story #75)', () => {
 
     await closeJulie();
 
-    expect(confirmButton('JTR 482').textContent).toBe('Clôture…');
+    expect(confirmButton('JTR 482').querySelector('.stable-label > span:first-child')?.textContent).toBe('Clôture…');
     expect(rowOf('JTR 482').getAttribute('aria-busy')).toBe('true');
     expect(screen.getByRole('status').textContent).toBe('Clôture de la session de JTR 482…');
   });

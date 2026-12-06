@@ -14,7 +14,15 @@ function buttonKey(levelId: string, direction: MoveDirection): string {
   return `${levelId}-${direction}`;
 }
 
-export function LevelOrderList(target: LevelOrderTarget) {
+export function renameButtonIdOf(levelId: string): string {
+  return `level-${levelId}-rename`;
+}
+
+interface LevelOrderListProps extends LevelOrderTarget {
+  readonly onRename: (levelId: string) => void;
+}
+
+export function LevelOrderList({ onRename, ...target }: LevelOrderListProps) {
   const order = useLevelOrder(target);
   const buttons: ButtonRefs = useRef(new Map());
   const count = target.levels.length;
@@ -23,7 +31,7 @@ export function LevelOrderList(target: LevelOrderTarget) {
     <>
       <ol className="row-list" aria-busy={order.saving}>
         {target.levels.map((level, index) => (
-          <LevelRow key={level.id} level={level} position={{ index, count }} saving={order.saving} buttons={buttons} onMove={order.move} />
+          <LevelRow key={level.id} level={level} position={{ index, count }} saving={order.saving} buttons={buttons} onMove={order.move} onRename={onRename} />
         ))}
       </ol>
       <MovedStatus move={order.lastMove} levels={target.levels} />
@@ -51,11 +59,12 @@ interface LevelRowProps {
   readonly saving: boolean;
   readonly buttons: ButtonRefs;
   readonly onMove: (move: LevelMove) => Promise<void>;
+  readonly onRename: (levelId: string) => void;
 }
 
-// A lone level has nowhere to move, so it shows no move button at all.
-function LevelRow({ level, position, saving, buttons, onMove }: LevelRowProps) {
-  const { language } = useLanguage();
+// A lone level has nowhere to move, so it shows no move button at all; any level can be renamed.
+function LevelRow({ level, position, saving, buttons, onMove, onRename }: LevelRowProps) {
+  const { text, language } = useLanguage();
   const moveButton = { level, saving, buttons, onMove };
   return (
     <li className="row level-row">
@@ -67,11 +76,14 @@ function LevelRow({ level, position, saving, buttons, onMove }: LevelRowProps) {
           <MoveButton {...moveButton} direction="down" isAtEnd={position.index === position.count - 1} />
         </span>
       )}
+      <button type="button" id={renameButtonIdOf(level.id)} className="text-button" aria-label={interpolate(text.map.edit.renameLevel.name, { code: level.code })} onClick={() => onRename(level.id)}>
+        {text.map.edit.renameLevel.shown}
+      </button>
     </li>
   );
 }
 
-interface MoveButtonProps extends Omit<LevelRowProps, 'position'> {
+interface MoveButtonProps extends Omit<LevelRowProps, 'position' | 'onRename'> {
   readonly direction: MoveDirection;
   readonly isAtEnd: boolean;
 }

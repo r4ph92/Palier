@@ -1,4 +1,5 @@
 import type { DashboardLotDetails, LotDraft } from '@palier/shared-types';
+import { isAisleMinorRequest, routeAisleMinor } from './fakeAisleMinorRoutes.ts';
 import { type FakeApiState, type FakeResponse, refused, summaryOf } from './fakeDashboardData.ts';
 import { isGateRequest, routeGates } from './fakeGateRoutes.ts';
 import { isMapRequest, routeMap } from './fakeMapRoutes.ts';
@@ -49,6 +50,9 @@ function routeFeature({ state, lots, ownedLotIds }: FeatureContext, request: str
   }
   if (isMapRequest(request)) {
     return routeMap({ maps: state.maps, ownedLotIds }, request, body);
+  }
+  if (isAisleMinorRequest(request)) {
+    return routeAisleMinor({ maps: state.maps, ownedLotIds }, request, body);
   }
   if (isSpotCheckRequest(request)) {
     return routeSpotChecks({ spotsToCheck: state.spotsToCheck, lots }, request);

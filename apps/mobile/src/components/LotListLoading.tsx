@@ -3,17 +3,16 @@ import { i18n } from '../i18n/i18n';
 import { useColors } from '../theme/useColors';
 import { spacing } from '../theme/tokens';
 import { typography } from '../theme/typography';
-import { useElapsed } from './useElapsed';
 import { COUNT_BAR, NAME_BAR, PLACEHOLDER_ROWS } from './placeholderBars';
 
-// A fast answer replaces the list before the placeholders would flash.
-export const PLACEHOLDER_DELAY_MILLISECONDS = 300;
+interface LotListLoadingProps {
+  readonly arePlaceholdersVisible: boolean;
+}
 
-export function LotListLoading() {
-  const showPlaceholders = useElapsed(PLACEHOLDER_DELAY_MILLISECONDS);
+export function LotListLoading({ arePlaceholdersVisible }: LotListLoadingProps) {
   return (
     <View accessible accessibilityLabel={i18n.t('home.loading')} accessibilityState={{ busy: true }}>
-      {showPlaceholders ? PLACEHOLDER_ROWS.map((row) => <PlaceholderRow key={row} />) : null}
+      {arePlaceholdersVisible ? PLACEHOLDER_ROWS.map((row) => <PlaceholderRow key={row} />) : null}
     </View>
   );
 }

@@ -8,6 +8,7 @@ import { FakeCurrentParkingSessions } from './fakeCurrentParkingSessions.ts';
 import { FakeLevelOccupancyReader } from './fakeLevelOccupancyReader.ts';
 import { FakeLotEquipmentReader } from './fakeLotEquipmentReader.ts';
 import { FakeLotGateRepository } from './fakeLotGateRepository.ts';
+import { FakeAisleMinorRepository } from './fakeAisleMinorRepository.ts';
 import { FakeLotMapRepository } from './fakeLotMapRepository.ts';
 import { FakeLotPublicationRepository } from './fakeLotPublicationRepository.ts';
 import { FakeLotSetupRepository } from './fakeLotSetupRepository.ts';
@@ -72,6 +73,7 @@ export function fakeRepositories({
     lotSetupRepository: new FakeLotSetupRepository(operatorRepository.lots),
     levelOccupancy: new FakeLevelOccupancyReader(operatorRepository.lots),
     lotMaps,
+    aisleMinors: new FakeAisleMinorRepository(operatorRepository.lots, lotMaps),
     lotEquipment: new FakeLotEquipmentReader(operatorRepository.lots),
     lotSpots,
     spotChecks: new FakeSpotCheckRepository(operatorRepository.lots, lotMaps, lotSpots),
