@@ -1,12 +1,12 @@
 import type { TariffPolicy } from '@palier/shared-types';
 import { palierFetch } from './appUpdate';
+import { DEFAULT_TIMEOUT_MILLISECONDS, fetchWithinTimeout } from './fetchWithinTimeout';
 import { isNonNegativeInteger } from './isNonNegativeInteger';
 import { isTariff } from './isTariff';
 import { PalierUnauthorizedError } from './AuthClient';
 import { PalierStatusError, PalierUnreachableError } from './LotsClient';
 import { PalierConsentRequiredError, PalierRejectedError } from './VehicleClient';
 
-const DEFAULT_TIMEOUT_MILLISECONDS = 8000;
 const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
 const CONSENT_REQUIRED = 'CONSENT_REQUIRED';
@@ -34,10 +34,11 @@ export class AuthorizedRequester {
   }
 
   async send(path: string, init: RequestInit): Promise<Response> {
-    const response = await this.#fetchWithinTimeout(`${this.#options.baseUrl}${path}`, {
-      ...init,
-      headers: { ...init.headers, Authorization: `Bearer ${this.#options.token}` },
-    });
+    const response = await fetchWithinTimeout(
+      `${this.#options.baseUrl}${path}`,
+      { ...init, headers: { ...init.headers, Authorization: `Bearer ${this.#options.token}` } },
+      { fetchFunction: this.#fetchFunction, timeoutMilliseconds: this.#options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS },
+    );
     await this.#refuseIfNotOk(response);
     return response;
   }
@@ -57,18 +58,6 @@ export class AuthorizedRequester {
     }
     if (!response.ok) {
       throw new PalierStatusError(response.status);
-    }
-  }
-
-  async #fetchWithinTimeout(url: string, init: RequestInit): Promise<Response> {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), this.#options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS);
-    try {
-      return await this.#fetchFunction(url, { ...init, signal: controller.signal });
-    } catch (error) {
-      throw new PalierUnreachableError('network error or timeout', { cause: error });
-    } finally {
-      clearTimeout(timeout);
     }
   }
 }
