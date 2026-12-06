@@ -60,3 +60,13 @@ export function formatClockTimeWithSeconds(moment: Date, language: Language): st
 export function formatDateTime(moment: Date, language: Language): string {
   return new Intl.DateTimeFormat(dateLocaleOf(language), { dateStyle: 'medium', timeStyle: 'short' }).format(moment);
 }
+
+// The browser's own time zone, the one that gives the clock time shown beside it.
+export function isSameDay(first: Date, second: Date): boolean {
+  return first.toDateString() === second.toDateString();
+}
+
+// « 16 novembre » in French, "November 16" in English: the month in full so the day reads without a year.
+export function formatLongDayAndMonth(moment: Date, language: Language): string {
+  return new Intl.DateTimeFormat(dateLocaleOf(language), { day: 'numeric', month: 'long' }).format(moment);
+}
