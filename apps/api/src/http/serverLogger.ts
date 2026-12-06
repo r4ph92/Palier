@@ -1,5 +1,5 @@
-import { DrizzleQueryError } from 'drizzle-orm/errors';
 import type { FastifyRequest, FastifyServerOptions } from 'fastify';
+import { errorWithoutQueryParameters } from './errorWithoutQueryParameters.ts';
 
 export interface LogStream {
   write(line: string): void;
@@ -43,20 +43,8 @@ const withoutQueryParametersHook: LogMethodHook = function (args, method) {
 };
 
 function loggableFieldsOf(fields: unknown): unknown {
-  if (typeof fields !== 'object' || fields === null || !('err' in fields) || !(fields.err instanceof DrizzleQueryError)) {
+  if (typeof fields !== 'object' || fields === null || !('err' in fields) || !(fields.err instanceof Error)) {
     return fields;
   }
-  return { ...fields, err: new FailedQueryError(fields.err) };
-}
-
-// Drizzle writes a failed query's parameters, a gate's QR secret among them, into its message, its stack and its params:
-// the log keeps the query text, with $1 placeholders, and the Postgres error that caused it.
-class FailedQueryError extends Error {
-  readonly query: string;
-
-  constructor({ query, cause }: DrizzleQueryError) {
-    super(`Failed query: ${query}`, { cause });
-    this.query = query;
-    this.stack = `${this.name}: ${this.message}`;
-  }
+  return { ...fields, err: errorWithoutQueryParameters(fields.err) };
 }
