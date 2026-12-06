@@ -5,6 +5,7 @@ import type { ExitIdentificationReader } from '../domain/dashboard/ExitIdentific
 import type { LevelOccupancyReader } from '../domain/dashboard/LevelOccupancyReader.ts';
 import type { LotEquipmentReader } from '../domain/dashboard/LotEquipmentReader.ts';
 import type { LotGateRepository } from '../domain/dashboard/LotGateRepository.ts';
+import type { AisleMinorRepository } from '../domain/dashboard/AisleMinorRepository.ts';
 import type { LotMapRepository } from '../domain/dashboard/LotMapRepository.ts';
 import type { LotSpotRepository } from '../domain/dashboard/LotSpotRepository.ts';
 import type { SessionTimelineRepository } from '../domain/dashboard/SessionTimelineRepository.ts';
@@ -36,17 +37,13 @@ import { handleNotFound } from './handleNotFound.ts';
 import { handleServerError } from './handleServerError.ts';
 import { serverLoggerOf, type ServerLogging } from './serverLogger.ts';
 import { requireMinimumAppVersion } from './requireMinimumAppVersion.ts';
-import { registerCurrentParkingSessionRoute } from './routes/currentParkingSessionRoute.ts';
 import { registerDriverRoutes } from './routes/driverRoutes.ts';
 import { registerEntryRoutes, type EntryRouteDependencies } from './routes/entryRoutes.ts';
 import { registerGateRoutes, type GateRouteDependencies } from './routes/gateRoutes.ts';
 import { registerLotsRoutes } from './routes/lotsRoutes.ts';
-import { registerParkedAnswerRoute } from './routes/parkedAnswerRoute.ts';
-import { registerParkedPresumptionRoute } from './routes/parkedPresumptionRoute.ts';
+import { registerParkingSessionRoutes } from './routes/parkingSessionRoutes.ts';
 import type { ExitDependencies } from '../domain/exits/exitParking.ts';
 import { registerExitRoute } from './routes/exitRoute.ts';
-import { registerReceiptRoutes } from './routes/receiptRoutes.ts';
-import { registerSpotTakenRoute } from './routes/spotTakenRoute.ts';
 import { registerStripeWebhookRoute } from './routes/stripeWebhookRoute.ts';
 import { registerPaymentMethodRoutes } from './routes/paymentMethodRoutes.ts';
 import { registerSpotHoldRoutes, type SpotHoldServices } from './routes/spotHoldRoutes.ts';
@@ -73,6 +70,7 @@ export interface ServerDependencies {
     readonly lotSetupRepository: LotSetupRepository;
     readonly levelOccupancy: LevelOccupancyReader;
     readonly lotMaps: LotMapRepository;
+    readonly aisleMinors: AisleMinorRepository;
     readonly lotEquipment: LotEquipmentReader;
     readonly lotSpots: LotSpotRepository;
     readonly spotChecks: SpotCheckRepository;
@@ -157,6 +155,7 @@ function dashboardDependencies({ repositories, settings = {}, operatorStripe, te
     lots: repositories.lotSetupRepository,
     occupancy: repositories.levelOccupancy,
     maps: repositories.lotMaps,
+    aisleMinors: repositories.aisleMinors,
     equipment: repositories.lotEquipment,
     clock: composedClockOf(settings, repositories, testClock),
     ...lotFeatureRepositories(repositories),
@@ -186,20 +185,6 @@ function registerAppRoutes(server: FastifyInstance, { repositories, cardGateway,
   if (testTools !== null) {
     registerTestRoutes(server, { users: repositories.userDirectory, sessions: repositories.sessionTokenRepository }, testTools);
   }
-}
-
-interface ParkingSessionRouteDependencies {
-  readonly repositories: ServerDependencies['repositories'];
-  readonly clock: Clock;
-}
-
-// The session in progress, and what the driver tells about it once walking away from the car.
-function registerParkingSessionRoutes(server: FastifyInstance, driverAccess: DriverAccess, { repositories, clock }: ParkingSessionRouteDependencies): void {
-  registerCurrentParkingSessionRoute(server, driverAccess, { sessions: repositories.currentParkingSessions, clock });
-  registerParkedPresumptionRoute(server, driverAccess, repositories.parkedPresumptions);
-  registerParkedAnswerRoute(server, driverAccess, repositories.parkedAnswers);
-  registerSpotTakenRoute(server, driverAccess, repositories.spotTakenReports);
-  registerReceiptRoutes(server, driverAccess, repositories.receipts);
 }
 
 type AppRouteDependencies = Omit<Required<ServerDependencies>, 'gates' | 'testClock' | 'operatorStripe' | 'cardHolds' | 'identitySignIn'> & Pick<ServerDependencies, 'testClock' | 'identitySignIn'>;

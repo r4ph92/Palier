@@ -8,6 +8,7 @@ import { formatPercent } from '../i18n/formatNumbers.ts';
 import { interpolate } from '../i18n/interpolate.ts';
 import { useLanguage, useText } from '../i18n/LanguageContext.tsx';
 import { batteryMarkOf } from './batteryMark.ts';
+import { ChangeMinorForm } from './ChangeMinorForm.tsx';
 import { RecordBatteryForm } from './RecordBatteryForm.tsx';
 import { useAisleName } from './useAisleName.ts';
 import { useBatteryLimitValues } from './useBatteryLimitValues.ts';
@@ -45,6 +46,7 @@ export function BeaconTable({ map, onSaved, onStale }: BeaconTableProps) {
       <BeaconFacts map={map} />
       {map.levels.length === 0 ? <p className="muted">{text.map.noBeacons}</p> : <BatteryTable map={map} recording={{ onRecorded, onStale }} />}
       <RecordedNote recorded={recorded} />
+      {map.levels.length === 0 ? null : <ChangeMinorForm map={map} onSaved={onSaved} onStale={onStale} />}
     </section>
   );
 }

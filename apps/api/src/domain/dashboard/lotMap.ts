@@ -5,8 +5,8 @@ import { canonicalCodeOf } from '@palier/shared-types/displayText';
 import { firstFieldError } from '@palier/shared-types/fieldErrors';
 import { levelDraftErrors, type LevelDraft } from '@palier/shared-types/levelDraft';
 import type { Clock } from '../time/Clock.ts';
-import { DashboardRefusedError } from './DashboardRefusedError.ts';
-import { LOT_MAP_WRITTEN, type LotMapRepository, type LotMapWrite } from './LotMapRepository.ts';
+import { DashboardRefusedError, type DashboardRefusalReason } from './DashboardRefusedError.ts';
+import { LOT_MAP_WRITTEN, type LotMapRepository } from './LotMapRepository.ts';
 import type { LotMapReason } from './lotMapMessages.ts';
 import { lotMapViewOf } from './lotMapView.ts';
 import type { MemberAisle } from './lotSpots.ts';
@@ -23,7 +23,7 @@ export interface MemberLevel extends MemberLot {
   readonly levelId: string;
 }
 
-type OperatorWrite = (operatorId: string) => Promise<LotMapWrite>;
+export type OperatorWrite = (operatorId: string) => Promise<typeof LOT_MAP_WRITTEN | DashboardRefusalReason>;
 
 export async function readLotMapOfMember(sources: LotMapSources, lot: MemberLot): Promise<DashboardLotMap> {
   return readOwnedLotMap(sources, await operatorIdOfMember(sources.operators, lot), lot.lotId);
@@ -66,7 +66,7 @@ export function recordBeaconBatteryOfMember(sources: LotMapSources, aisle: Membe
 }
 
 // Answers the whole map after the change, so the page shows what was saved, in the saved order.
-async function changeLotMap(sources: LotMapSources, lot: MemberLot, write: OperatorWrite): Promise<DashboardLotMap> {
+export async function changeLotMap(sources: LotMapSources, lot: MemberLot, write: OperatorWrite): Promise<DashboardLotMap> {
   const operatorId = await operatorIdOfMember(sources.operators, lot);
   const outcome = await write(operatorId);
   if (outcome !== LOT_MAP_WRITTEN) {
@@ -105,7 +105,7 @@ function fourSidesOf({ x, y, width, height }: AisleRectangle): AisleRectangle {
   return { x, y, width, height };
 }
 
-function refuseFirstFieldError(errors: Partial<Readonly<Record<string, LotMapReason>>>): void {
+export function refuseFirstFieldError(errors: Partial<Readonly<Record<string, LotMapReason>>>): void {
   const refusal = firstFieldError(errors);
   if (refusal !== null) {
     throw new DashboardRefusedError(refusal);

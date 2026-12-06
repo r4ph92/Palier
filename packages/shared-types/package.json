@@ -81,6 +81,10 @@
       "types": "./src/aisleRectangle.ts",
       "default": "./src/aisleRectangle.ts"
     },
+    "./aisleMinor": {
+      "types": "./src/aisleMinor.ts",
+      "default": "./src/aisleMinor.ts"
+    },
     "./beaconBattery": {
       "types": "./src/beaconBattery.ts",
       "default": "./src/beaconBattery.ts"
