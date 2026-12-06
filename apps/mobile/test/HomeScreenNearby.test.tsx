@@ -18,6 +18,8 @@ function lotNamesInOrder(): string[] {
 }
 
 describe('HomeScreen with location allowed', () => {
+  afterEach(() => jest.useRealTimers());
+
   it('lists the lots nearest first with their distance and free spots by category', async () => {
     await renderHomeScreen(new FakeLotsClient([parkingTestPaliers, parkingDemo(10)]));
 
@@ -42,7 +44,6 @@ describe('HomeScreen with location allowed', () => {
     await act(() => jest.advanceTimersByTime(PLACEHOLDER_DELAY_MILLISECONDS));
 
     expect(screen.getAllByTestId('lot-placeholder')).toHaveLength(3);
-    jest.useRealTimers();
   });
 
   it('leaves out a lot further than 10 km', async () => {
