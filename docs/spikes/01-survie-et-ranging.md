@@ -64,6 +64,8 @@ npx expo run:ios --device
 
 ### Mesure 1
 
+Exports bruts des 3 essais, tels que l'app les a produits : [`01-exports.txt`](01-exports.txt).
+
 Rappels : rappels avec balise (voir « Survie » plus haut). Les 3 essais ont eu lieu le 2026-12-06 ; dans chacun, le journal indique « Autorisation de localisation : toujours ».
 
 | Essai | Date et heure | Rappels | Durée | Plus grand écart | Verdict |
@@ -74,7 +76,7 @@ Rappels : rappels avec balise (voir « Survie » plus haut). Les 3 essais ont eu
 | 4 | | | | | non fait |
 | 5 | | | | | non fait |
 
-- **Essai 1** : téléphone posé à environ 1 m des balises, précision de localisation 100 m. Avant le verrouillage, un rappel avec balise par seconde (`near`, -50 à -60 dBm). Écran verrouillé à 16:14:02 : les balises passent en `unknown -1.0 m 0 dBm` puis, dès 16:14:11, chaque rappel dit « aucune balise », jusqu'au déverrouillage à 16:17:32, où elles reviennent dans la seconde. Un second verrouillage (16:17:38 à 16:18:02) donne le même résultat. L'export de cet essai, produit avant le correctif du verdict, affichait « Survie : réussie, 294 rappels » : il comptait aussi les rappels sans balise. Les valeurs du tableau recomptent à la main, dans cet export, les seuls rappels dont l'allée la plus proche n'est pas « aucune allée » ; l'écart de 211,0 s va du dernier rappel avec balise avant le verrouillage (16:14:02.401) au premier après (16:17:33.358).
+- **Essai 1** : téléphone posé à environ 1 m des balises, précision de localisation 100 m. Avant le verrouillage, un rappel avec balise par seconde (`near`, -50 à -60 dBm). Écran verrouillé à 16:14:02 : les balises passent en `unknown -1.0 m 0 dBm` puis, dès 16:14:11, chaque rappel dit « aucune balise », jusqu'au déverrouillage à 16:17:32, où elles reviennent dans la seconde. Un second verrouillage (16:17:38 à 16:18:02) donne le même résultat. L'export de cet essai, produit avant le correctif du verdict, affichait « Survie : réussie, 294 rappels » : il comptait aussi les rappels sans balise. Les valeurs du tableau recomptent, dans cet export, les seuls rappels dont l'allée la plus proche n'est pas « aucune allée » ; l'écart de 211,0 s va du dernier rappel avec balise avant le verrouillage (16:14:02.401) au premier après (16:17:33.358).
 - **Essai 2** : marche avec le téléphone en poche, parfois à plus de 30 m des balises, et huit déverrouillages involontaires par Face ID en regardant l'heure. Non valable comme mesure de survie. Il montre deux fois « Hors de la région du parking » écran verrouillé (16:45:24, 5 s après le verrouillage ; 16:46:57, 7 s après).
 - **Essai 3** : même protocole que l'essai 1, précision de localisation `kCLLocationAccuracyBest` au lieu de 100 m, balises à 4–5 m, téléphone face contre la table. Les balises disparaissent 10 s après le verrouillage et ne reviennent qu'au déverrouillage. Seule exception : « Dans la région du parking » à 17:03:31, écran verrouillé, suivi de 2 rappels avec balise, puis plus rien. La précision ne change donc rien.
 
