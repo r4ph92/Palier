@@ -18,6 +18,7 @@ interface ReplayRow extends Record<string, unknown> {
 interface ConfirmedSessionRow extends Record<string, unknown> {
   readonly id: string;
   readonly assigned_spot_id: string;
+  readonly issued_at: string;
 }
 
 export class PostgresPassageLedger implements PassageLedger {
@@ -100,27 +101,26 @@ async function confirmOpening(tx: Transaction, entry: PassageEntry): Promise<str
     return null;
   }
   await occupySpot(tx, confirmed.assigned_spot_id);
-  await logLoopClosed(tx, entry, confirmed.id);
+  await logLoopClosed(tx, entry, confirmed);
   return confirmed.id;
 }
 
-// At the instant the gate reported, as entry_confirmed_at keeps it, not at the database clock.
-async function logLoopClosed(tx: Transaction, { gate }: PassageEntry, sessionId: string): Promise<void> {
+// At the instant the gate reported, never before the opening it closes: a gate clock behind the database must not predate the visit.
+async function logLoopClosed(tx: Transaction, { gate }: PassageEntry, confirmed: ConfirmedSessionRow): Promise<void> {
   await appendSessionEvent(tx, {
-    sessionId,
+    sessionId: confirmed.id,
     lotId: gate.lotId,
-    occurredAt: 'entry_confirmed_at',
+    occurredAt: sql`greatest((select entry_confirmed_at from parking_session where id = ${confirmed.id}), ${confirmed.issued_at}::timestamptz)`,
     event: { kind: 'ENTRY_LOOP_CLOSED', payload: { gateId: gate.id } },
   });
 }
 
 // The oldest opening wins; the parking_lot row lock taken by countVehicle serialises closures per lot, so it must run first.
+// entry_confirmed_at keeps the gate's raw instant; only the logged event is held to the opening's issued_at (decision 024 for the entry).
 async function confirmOldestOpening(tx: Transaction, entry: PassageEntry, window: OpeningWindow): Promise<ConfirmedSessionRow | undefined> {
   const rows = await tx.execute<ConfirmedSessionRow>(sql`
-    update parking_session
-    set state = 'ENTRY_CONFIRMED', entry_confirmed_at = ${entry.closedAt.toISOString()}
-    where id = (
-      select s.id
+    with matched_opening as (
+      select s.id as session_id, c.issued_at
       from gate_command c
       join parking_session s on s.id = c.session_id
       where c.gate_id = ${entry.gate.id} and c.kind = 'OPEN' and s.state = 'CREATED'
@@ -128,8 +128,12 @@ async function confirmOldestOpening(tx: Transaction, entry: PassageEntry, window
       order by c.issued_at, c.id
       limit 1
       for update of s
-    ) and state = 'CREATED'
-    returning id, assigned_spot_id`);
+    )
+    update parking_session
+    set state = 'ENTRY_CONFIRMED', entry_confirmed_at = ${entry.closedAt.toISOString()}
+    from matched_opening
+    where parking_session.id = matched_opening.session_id and parking_session.state = 'CREATED'
+    returning parking_session.id, parking_session.assigned_spot_id, matched_opening.issued_at::text as issued_at`);
   return rows[0];
 }
 
