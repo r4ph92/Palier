@@ -138,7 +138,7 @@ describe('BeaconDiagnosticSession', () => {
     expect(session.snapshot().survival?.callbackCount).toBe(0);
   });
 
-  it('exports the verdicts, every walk and every raw callback with milliseconds', () => {
+  it('exports the verdicts, every walk and every raw callback with milliseconds', async () => {
     const { port, session, at } = setup();
     session.start();
     port.status(at(500), 'Écran verrouillé');
@@ -150,7 +150,7 @@ describe('BeaconDiagnosticSession', () => {
     session.endWalk();
     session.stop();
 
-    const lines = session.report().split('\n');
+    const lines = (await session.report()).split('\n');
 
     expect(lines.slice(0, 5)).toEqual([
       'Palier — diagnostic balises (#14)',
@@ -176,14 +176,14 @@ describe('BeaconDiagnosticSession', () => {
     expect(port.listenerCount()).toBe(0);
   });
 
-  it('says in the report when the oldest lines were dropped', () => {
+  it('says in the report when the oldest lines were dropped', async () => {
     const { port, session, at } = setup();
     session.start();
     for (let index = 1; index <= 4001; index += 1) {
       port.range(at(index * 1000), [{ minor: 1 }]);
     }
 
-    const report = session.report();
+    const report = await session.report();
 
     expect(report).toContain('2 lignes les plus anciennes tronquées ; les verdicts comptent toute la session');
     expect(report).not.toContain('Session démarrée');

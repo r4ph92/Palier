@@ -1,6 +1,6 @@
 import { PLATFORM_BEACON_UUID } from '@palier/shared-types/beacons';
 import type { BeaconDiagnosticPort, RangingEvent, StatusEvent, Subscription } from './beaconDiagnosticPort';
-import { describeBeacons, describeMinor, describeSurvival, describeWalks, formatMoment, seconds } from './describeDiagnostic';
+import { describeBeacons, describeMinor, describeSurvival, describeWalks, formatLine, seconds } from './describeDiagnostic';
 import { nearestAisle } from './nearestAisle';
 import { survivalVerdict, type SurvivalVerdict } from './survivalVerdict';
 import { walksVerdict, type AisleReading, type Walk, type WalksVerdict } from './walkVerdict';
@@ -21,6 +21,8 @@ export interface DiagnosticLine {
 
 export interface DiagnosticSnapshot {
   readonly running: boolean;
+  // False once "Arrêter la localisation en arrière-plan" was tapped: only region monitoring goes on.
+  readonly keepingAlive: boolean;
   readonly startedAt: number | null;
   readonly nearestMinor: number | null;
   readonly midlineAt: number | null;
@@ -38,6 +40,7 @@ export class BeaconDiagnosticSession {
   private startedAt: number | null = null;
   private stoppedAt: number | null = null;
   private midlineAt: number | null = null;
+  private keepAliveStopped = false;
   private callbackTimes: number[] = [];
   private readings: AisleReading[] = [];
   private walks: Walk[] = [];
@@ -81,6 +84,16 @@ export class BeaconDiagnosticSession {
     this.append(this.stoppedAt, 'Session arrêtée');
   }
 
+  // As after the presumption (#20): the app can be suspended, and only leaving the region should wake it.
+  stopKeepAlive(): void {
+    if (!this.isRunning() || this.keepAliveStopped) {
+      return;
+    }
+    this.keepAliveStopped = true;
+    this.port.stopKeepAlive().catch((error: unknown) => this.onCommandFailed('arrêt de la localisation', error));
+    this.publish();
+  }
+
   markMidline(): void {
     if (!this.isRunning() || this.midlineAt !== null) {
       return;
@@ -113,7 +126,9 @@ export class BeaconDiagnosticSession {
     this.publish();
   }
 
-  report(): string {
+  // Ends with the journal the module kept in a file: after iOS terminated and relaunched the app, it is the only log left.
+  async report(): Promise<string> {
+    const nativeJournal = await this.describeNativeJournal();
     const { survival, walks } = this.computeSnapshot();
     const header = [
       'Palier — diagnostic balises (#14)',
@@ -128,13 +143,23 @@ export class BeaconDiagnosticSession {
       ...(this.droppedLines === 0 ? [] : [`${this.droppedLines} lignes les plus anciennes tronquées ; les verdicts comptent toute la session`]),
       '',
     ];
-    return [...header, ...this.lines.map((line) => `${formatMoment(line.at)}  ${line.text}`)].join('\n');
+    return [...header, ...this.lines.map(formatLine), '', ...nativeJournal].join('\n');
+  }
+
+  private async describeNativeJournal(): Promise<string[]> {
+    try {
+      const events = await this.port.readJournal();
+      return events.length === 0 ? ['Journal natif (persistant) : vide'] : ['Journal natif (persistant)', ...events.map(formatLine)];
+    } catch (error) {
+      return [`Journal natif illisible : ${error instanceof Error ? error.message : String(error)}`];
+    }
   }
 
   private resetMeasurements(startedAt: number): void {
     this.startedAt = startedAt;
     this.stoppedAt = null;
     this.midlineAt = null;
+    this.keepAliveStopped = false;
     this.callbackTimes = [];
     this.readings = [];
     this.walks = [];
@@ -183,6 +208,7 @@ export class BeaconDiagnosticSession {
     const lastReading = this.readings.at(-1);
     return {
       running: this.isRunning(),
+      keepingAlive: this.isRunning() && !this.keepAliveStopped,
       startedAt: this.startedAt,
       nearestMinor: lastReading === undefined ? null : lastReading.minor,
       midlineAt: this.midlineAt,

@@ -35,7 +35,11 @@ export function seconds(milliseconds: number): string {
   return `${(milliseconds / 1000).toFixed(1).replace('.', ',')} s`;
 }
 
-export function formatMoment(at: number): string {
+export function formatLine({ at, text }: { readonly at: number; readonly text: string }): string {
+  return `${formatMoment(at)}  ${text}`;
+}
+
+function formatMoment(at: number): string {
   const moment = new Date(at);
   const pad = (value: number, length = 2) => String(value).padStart(length, '0');
   return `${pad(moment.getHours())}:${pad(moment.getMinutes())}:${pad(moment.getSeconds())}.${pad(moment.getMilliseconds(), 3)}`;
