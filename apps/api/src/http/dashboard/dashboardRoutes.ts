@@ -20,13 +20,15 @@ import { clearDashboardCookie, dashboardCookieToken } from './dashboardSessionCo
 import { registerDashboardTestSignInRoutes } from './dashboardTestSignInRoutes.ts';
 import { handleDashboardError } from './handleDashboardError.ts';
 import { requireDashboardWriteHeader } from './requireDashboardWriteHeader.ts';
+import { strictValidatorCompiler } from './strictValidatorCompiler.ts';
 
 const NO_CONTENT = 204;
 
-// The cookie plugin, the write header and the error handler stay inside this scope: the app's routes never read cookies.
+// The cookie plugin, the write header, the strict validator and the error handler stay inside this scope: the app's routes never read cookies.
 export async function registerDashboardRoutes(scope: FastifyInstance, dependencies: DashboardRouteDependencies): Promise<void> {
   await scope.register(fastifyCookie);
   scope.decorateRequest('dashboardUser', null);
+  scope.setValidatorCompiler(strictValidatorCompiler);
   scope.setErrorHandler(handleDashboardError);
   scope.addHook('onRequest', requireDashboardWriteHeader);
   registerSignOutRoute(scope, dependencies);
