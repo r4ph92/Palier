@@ -18,19 +18,21 @@ function straightApostropheKeys(dictionary: Dictionary, path: string): string[] 
   });
 }
 
-function offendingKeys(): string[] {
-  return readdirSync(I18N_DIRECTORY)
-    .filter((file) => /(Fr|En|^fr|^en)\.ts$/.test(file))
-    .flatMap((file) => {
-      const exported = require(join(I18N_DIRECTORY, file)) as Record<string, unknown>;
-      return Object.values(exported)
-        .filter(isDictionary)
-        .flatMap((dictionary) => straightApostropheKeys(dictionary, file));
-    });
+async function offendingKeys(): Promise<string[]> {
+  const files = readdirSync(I18N_DIRECTORY).filter((file) => /(Fr|En)\.ts$|^(fr|en)\.ts$/.test(file));
+  const keys = await Promise.all(files.map(keysOfFile));
+  return keys.flat();
+}
+
+async function keysOfFile(file: string): Promise<string[]> {
+  const exported = (await import(join(I18N_DIRECTORY, file))) as Record<string, unknown>;
+  return Object.values(exported)
+    .filter(isDictionary)
+    .flatMap((dictionary) => straightApostropheKeys(dictionary, file));
 }
 
 describe('typographic apostrophe in app texts (story #222)', () => {
-  it('has no straight apostrophe in any French or English text', () => {
-    expect(offendingKeys()).toEqual([]);
+  it('has no straight apostrophe in any French or English text', async () => {
+    expect(await offendingKeys()).toEqual([]);
   });
 });
