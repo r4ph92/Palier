@@ -1,6 +1,6 @@
 import type { DashboardStaleSessions } from '@palier/shared-types';
 import { STALE_SESSION_LIST_LIMIT } from '@palier/shared-types/staleSessions';
-import { useCallback } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { dashboardClient } from '../api/dashboardClient.ts';
 import { useResource } from '../api/useResource.ts';
 import { AppLink } from '../components/AppLink.tsx';
@@ -29,6 +29,8 @@ export function StaleSessionsPage({ lotId }: { readonly lotId: string }) {
     return (
       <>
         <PageHeader eyebrow={text.lot.eyebrow} title={text.staleSessions.title} />
+        <p className="check-status" />
+        <StaleSessionsIntro count={<span className="count-placeholder" aria-hidden="true" />} />
         <SkeletonRows count={LOADING_ROWS} label={text.app.loading} />
       </>
     );
@@ -67,14 +69,23 @@ function StaleSessionsView({ lotId, initial }: { readonly lotId: string; readonl
 }
 
 function FlaggedSessions({ lotId, confirmation }: { readonly lotId: string; readonly confirmation: PresenceConfirmation }) {
-  const { text } = useLanguage();
+  return (
+    <>
+      <StaleSessionsIntro count={<SessionCount total={confirmation.sessions.length} />} />
+      <StaleSessionsTable lotId={lotId} confirmation={confirmation} labelledBy={COUNT_ID} />
+    </>
+  );
+}
+
+// The loading page draws the same count line and hint, so the table does not move down when the list arrives.
+function StaleSessionsIntro({ count }: { readonly count: ReactNode }) {
+  const { staleSessions: text } = useText();
   return (
     <>
       <p id={COUNT_ID} className="number-cell">
-        <SessionCount total={confirmation.sessions.length} />
+        {count}
       </p>
-      <p className="muted">{text.staleSessions.hint}</p>
-      <StaleSessionsTable lotId={lotId} confirmation={confirmation} labelledBy={COUNT_ID} />
+      <p className="muted">{text.hint}</p>
     </>
   );
 }
