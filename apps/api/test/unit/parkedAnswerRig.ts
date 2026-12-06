@@ -1,9 +1,10 @@
 import type { EntrySessionState } from '@palier/shared-types';
 import { configureServer } from './configureServer.ts';
 import { acceptNoticeAs, amelie, authorizationFor, julie, marc } from './fakeDriverRepository.ts';
-import { JULIE_SESSION_ID } from './fakes/fakeCurrentParkingSessions.ts';
 import { electricWithPermitNeeds } from './fakeVehicleRepository.ts';
 import type { StoredAnsweringSession, StoredSpot } from './fakes/fakeParkedAnswers.ts';
+
+export const AMELIE_SESSION_ID = '00000000-0000-4000-8000-000000000952';
 
 export const UNKNOWN_SPOT_BODY = { statusCode: 409, error: 'UNKNOWN_SPOT', message: 'No spot has this number in this parking lot.' };
 export const SPOT_NOT_SUITABLE_BODY = { statusCode: 409, error: 'SPOT_NOT_SUITABLE', message: 'This spot does not suit your vehicle.' };
@@ -19,18 +20,17 @@ export function amelieSessionIn(state: EntrySessionState, assignedSpotNumber: st
   return { driverId: amelie.id, assignedSpotNumber, needs: electricWithPermitNeeds, state, confirmedSpotNumber: null, answeredAt: null };
 }
 
-// Parking Démo with the session under the id of Julie's and the spots the case needs; Julie, Marc and Amélie all accepted the notice.
-export async function julieWithAnsweringSession(session: StoredAnsweringSession, spots: Readonly<Record<string, StoredSpot>>) {
+// Parking Démo with the session under the given id and the spots the case needs; Julie, Marc and Amélie are drivers, and only the session's driver and Marc accepted the notice.
+export async function withAnsweringSession(sessionId: string, session: StoredAnsweringSession, spots: Readonly<Record<string, StoredSpot>>) {
+  const owner = session.driverId === amelie.id ? amelie : julie;
   const configured = configureServer({ drivers: [julie, marc, amelie] });
   const { server, parkedAnswers, driverRepository } = configured;
-  parkedAnswers.add(JULIE_SESSION_ID, session);
+  parkedAnswers.add(sessionId, session);
   Object.entries(spots).forEach(([number, spot]) => parkedAnswers.setSpot(number, spot));
-  await acceptNoticeAs(driverRepository, julie);
+  await acceptNoticeAs(driverRepository, owner);
   await acceptNoticeAs(driverRepository, marc);
-  await acceptNoticeAs(driverRepository, amelie);
-  const julieHeaders = await authorizationFor(driverRepository, julie);
-  const answer = (spotNumber: unknown, headers: Record<string, string> = julieHeaders) =>
-    server.inject({ method: 'POST', url: `/v1/entries/${JULIE_SESSION_ID}/spot`, headers, payload: { spotNumber } });
-  const amelieHeaders = await authorizationFor(driverRepository, amelie);
-  return { ...configured, answer, amelieHeaders };
+  const ownerHeaders = await authorizationFor(driverRepository, owner);
+  const answer = (spotNumber: unknown, headers: Record<string, string> = ownerHeaders) =>
+    server.inject({ method: 'POST', url: `/v1/entries/${sessionId}/spot`, headers, payload: { spotNumber } });
+  return { ...configured, answer };
 }

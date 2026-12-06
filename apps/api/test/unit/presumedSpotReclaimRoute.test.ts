@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { authorizationFor, marc } from './fakeDriverRepository.ts';
 import { JULIE_SESSION_ID } from './fakes/fakeCurrentParkingSessions.ts';
-import { julieSessionIn, julieWithAnsweringSession, SPOT_TAKEN_BODY } from './parkedAnswerRig.ts';
+import { julieSessionIn, SPOT_TAKEN_BODY, withAnsweringSession } from './parkedAnswerRig.ts';
 import type { StoredSpot } from './fakes/fakeParkedAnswers.ts';
 
 const MARC_SESSION_ID = '00000000-0000-4000-8000-000000000952';
@@ -14,7 +14,7 @@ describe('POST /v1/entries/:sessionId/spot on a presumed spot moved by hand (sto
   afterEach(() => server.close());
 
   async function presumedWithA1(a1: StoredSpot) {
-    const rig = await julieWithAnsweringSession(julieSessionIn('PARKED_PRESUMED'), { 'A-1': a1, 'B-1': { state: 'OCCUPIED', needsCheck: false } });
+    const rig = await withAnsweringSession(JULIE_SESSION_ID, julieSessionIn('PARKED_PRESUMED'), { 'A-1': a1, 'B-1': { state: 'OCCUPIED', needsCheck: false } });
     server = rig.server;
     rig.parkedAnswers.add(MARC_SESSION_ID, { driverId: marc.id, assignedSpotNumber: 'B-1', state: 'PARKED_PRESUMED', confirmedSpotNumber: null, answeredAt: null });
     const marcHeaders = await authorizationFor(rig.driverRepository, marc);
