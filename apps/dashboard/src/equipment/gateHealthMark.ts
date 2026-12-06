@@ -1,7 +1,7 @@
 import type { DashboardGateHealth } from '@palier/shared-types';
 import type { StateMarkContent } from '../components/StateMark.tsx';
 import type { frEquipment } from '../i18n/frEquipment.ts';
-import { formatClockTime, formatDayAndMonth } from '../i18n/formatNumbers.ts';
+import { formatClockTime, formatDayAndMonth, isSameDay } from '../i18n/formatNumbers.ts';
 import { interpolate } from '../i18n/interpolate.ts';
 import type { Language } from '../i18n/LanguageContext.tsx';
 
@@ -30,8 +30,4 @@ export function gateHealthMarkOf(gate: DashboardGateHealth, { text, language, no
 // "11:38 PM" reads as one piece: some browsers format it with a plain space, where the line could break.
 function unbreakable(time: string): string {
   return time.replaceAll(' ', NO_BREAK_SPACE);
-}
-
-function isSameDay(first: Date, second: Date): boolean {
-  return first.toDateString() === second.toDateString();
 }
