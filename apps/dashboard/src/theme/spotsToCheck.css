@@ -64,12 +64,3 @@
     order: 7;
   }
 }
-
-/* The loading page holds the place of the count: a sunken block as tall as a line and as wide as « 200 sessions sans sortie ». */
-.count-placeholder {
-  display: inline-block;
-  width: 24ch;
-  height: 1lh;
-  vertical-align: top;
-  background: var(--sunken);
-}

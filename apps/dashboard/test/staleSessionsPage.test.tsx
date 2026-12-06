@@ -11,6 +11,8 @@ const PRESENCE_REQUEST = (sessionId: string) => `POST /lots/${parkingDemo.id}/st
 const rowOf = (plate: string): HTMLElement => screen.getByRole('link', { name: plate }).closest('tr') as HTMLElement;
 const presentButton = (plate: string) => screen.getByRole('button', { name: `Véhicule présent, ${plate}` });
 
+const shownLabelOf = (button: HTMLElement): string | undefined => button.querySelector('.stable-label > span:first-child')?.textContent ?? undefined;
+
 async function openStaleSessions(path = PAGE) {
   const api = installFakeApi({ signedInAs: sophie });
   renderDashboard({ path });
@@ -156,14 +158,13 @@ describe('the sessions with no exit page', () => {
     expect(screen.getByRole('link', { name: 'Retour au stationnement' })).toBeDefined();
   });
 
-  it('shows the busy word and the status line while a confirmation runs', async () => {
+  it('shows the busy word in the button and the status line while a confirmation runs', async () => {
     const api = await openStaleSessions();
     api.answers.set(PRESENCE_REQUEST(JULIE_STALE_SESSION_ID), 'pending');
 
     await userEvent.click(presentButton('JTR 482'));
 
-    const busyWord = within(rowOf('JTR 482')).getByText('Confirmation…');
-    expect(busyWord.getAttribute('aria-hidden')).toBe('true');
+    expect(shownLabelOf(presentButton('JTR 482'))).toBe('Confirmation…');
     expect(rowOf('JTR 482').getAttribute('aria-busy')).toBe('true');
     expect(screen.getByRole('status').textContent).toBe('Confirmation de la présence du véhicule JTR 482…');
   });
@@ -175,7 +176,7 @@ describe('the sessions with no exit page', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Sessions with no exit — Parking Démo' })).toBeDefined();
     expect(screen.getByText('2 sessions with no exit')).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Vehicle present, JTR 482' }).textContent).toBe('Vehicle present');
+    expect(shownLabelOf(screen.getByRole('button', { name: 'Vehicle present, JTR 482' }))).toBe('Vehicle present');
     expect(within(rowOf('JTR 482')).getByText(/Entry confirmed/)).toBeDefined();
     expect(frenchLeftOnEnglishPage()).toEqual([]);
   });

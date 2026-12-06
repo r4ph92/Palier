@@ -1,6 +1,7 @@
 import type { DashboardStaleSession, LastProofKind } from '@palier/shared-types';
 import { AppLink } from '../components/AppLink.tsx';
 import { ErrorNotice } from '../components/ErrorNotice.tsx';
+import { StableLabel } from '../components/StableLabel.tsx';
 import { formatRecentDateTime } from '../i18n/formatNumbers.ts';
 import { interpolate } from '../i18n/interpolate.ts';
 import { interpolateKeepingValuesWhole } from '../i18n/interpolateKeepingValuesWhole.tsx';
@@ -23,7 +24,7 @@ type RowProps = Pick<StaleSessionsTableProps, 'lotId' | 'confirmation'> & { read
 export function StaleSessionsTable({ lotId, confirmation, labelledBy }: StaleSessionsTableProps) {
   return (
     <div className="check-table-box">
-      <table className="data-table stacked-table check-table" role="table" aria-labelledby={labelledBy}>
+      <table className="data-table stacked-table check-table stale-table" role="table" aria-labelledby={labelledBy}>
         <StaleSessionsHead />
         <tbody role="rowgroup">
           {confirmation.sessions.map((session) => (
@@ -75,7 +76,7 @@ function SpotCell({ spot }: { readonly spot: DashboardStaleSession['spot'] }) {
   const { staleSessions: text } = useText();
   return (
     <td role="cell" className="check-place">
-      <span className="figure no-break">{spot.number}</span> · {interpolateKeepingValuesWhole(text.place, { level: spot.levelCode, aisle: spot.aisleCode })}
+      <span className="figure no-break">{spot.number}</span> · {interpolateKeepingValuesWhole(text.place, { level: spot.levelCode, aisle: spot.aisleCode }, ['level'])}
     </td>
   );
 }
@@ -85,22 +86,28 @@ function LastProofCell({ session }: { readonly session: DashboardStaleSession })
   const kind: LastProofKind = session.lastProofKind;
   return (
     <td role="cell" className="check-reason">
-      {text.proofs[kind]} · <InstantText instant={session.lastProofAt} />
+      {text.proofs[kind]} · <InstantText instant={session.lastProofAt} className="figure no-break" />
     </td>
   );
 }
 
+// Narrow rows stack, so the date carries its own column title there; wide rows have the column head.
 function InstantCell({ instant }: { readonly instant: string }) {
+  const { staleSessions: text } = useText();
   return (
     <td role="cell" className="check-since number-cell">
+      <span className="flagged-title">{text.columns.flagged} </span>
       <InstantText instant={instant} />
     </td>
   );
 }
 
-function InstantText({ instant }: { readonly instant: string }) {
+function InstantText({ instant, className }: { readonly instant: string; readonly className?: string }) {
   const { language } = useLanguage();
-  return <time dateTime={instant}>{formatRecentDateTime(new Date(instant), language, new Date())}</time>;
+  return (
+    <time dateTime={instant} className={className}>{formatRecentDateTime(new Date(instant), language, new Date())}
+    </time>
+  );
 }
 
 function RowButtons({ session, confirmation }: Pick<RowProps, 'session' | 'confirmation'>) {
@@ -116,6 +123,7 @@ function RowButtons({ session, confirmation }: Pick<RowProps, 'session' | 'confi
 function PresenceButton({ session, confirmation }: Pick<RowProps, 'session' | 'confirmation'>) {
   const { staleSessions: text } = useText();
   const refused = rowRefusalOf(session, confirmation);
+  const busyOnPresence = confirmation.confirmingId === session.id && confirmation.action === 'PRESENCE';
   return (
     <button
       type="button"
@@ -126,7 +134,7 @@ function PresenceButton({ session, confirmation }: Pick<RowProps, 'session' | 'c
       aria-disabled={confirmation.confirmingId !== null}
       onClick={() => void confirmation.confirm(session)}
     >
-      {text.present.shown}
+      <StableLabel shown={busyOnPresence ? text.confirming.shown : text.present.shown} reserved={[text.present.shown, text.confirming.shown]} />
     </button>
   );
 }
@@ -160,7 +168,7 @@ function CloseQuestion({ session, confirmation }: Pick<RowProps, 'session' | 'co
     <span className="row-actions delete-question" onKeyDown={(event) => closesOnEscape(event, confirmation.question.cancel)}>
       <span>{interpolateKeepingValuesWhole(text.closeQuestion, { plate: session.plate })}</span>
       <button type="button" ref={confirmRef} className="text-button" aria-label={interpolate(text.closeConfirm.name, { plate: session.plate })} aria-disabled={confirmation.confirmingId !== null} onClick={() => void confirmation.close(session)}>
-        {closing ? text.closing.shown : text.closeConfirm.shown}
+        <StableLabel shown={closing ? text.closing.shown : text.closeConfirm.shown} reserved={[text.closeConfirm.shown, text.closing.shown]} />
       </button>
       <button type="button" className="text-button" onClick={confirmation.question.cancel}>
         {text.closeCancel}
@@ -169,18 +177,17 @@ function CloseQuestion({ session, confirmation }: Pick<RowProps, 'session' | 'co
   );
 }
 
-// Beside the button: the busy word while its request runs, then the refusal if one came. The status line says the busy state to screen readers.
+// Beside the buttons: the refusal, if one came. It takes no width of its own, so the columns keep theirs. The status line says the busy state to screen readers.
 function PresenceOutcome({ session, confirmation }: Pick<RowProps, 'session' | 'confirmation'>) {
-  const { staleSessions: text } = useText();
-  if (confirmation.confirmingId === session.id) {
-    return (
-      <span className="muted check-busy-word" aria-hidden="true">
-        {confirmation.action === 'CLOSE' ? text.closing.shown : text.confirming.shown}
-      </span>
-    );
-  }
   const refused = rowRefusalOf(session, confirmation);
-  return refused === null ? null : <ErrorNotice code={refused.code} id={presenceErrorId(session.id)} values={refused.values} takesFocus />;
+  if (confirmation.confirmingId === session.id || refused === null) {
+    return null;
+  }
+  return (
+    <span className="row-refusal">
+      <ErrorNotice code={refused.code} id={presenceErrorId(session.id)} values={refused.values} takesFocus />
+    </span>
+  );
 }
 
 function rowRefusalOf(session: DashboardStaleSession, confirmation: PresenceConfirmation): RowRefusal | null {
