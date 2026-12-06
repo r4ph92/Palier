@@ -1,56 +1,88 @@
-import type { DashboardLotMap, DashboardMapLevel } from '@palier/shared-types';
-import { useState } from 'react';
-import { interpolate } from '../i18n/interpolate.ts';
-import { useText } from '../i18n/LanguageContext.tsx';
+import type { DashboardLotMap, DashboardMapAisle, DashboardMapLevel } from '@palier/shared-types';
+import { useState, type ComponentProps } from 'react';
+import { ErrorNotice } from '../components/ErrorNotice.tsx';
+import { useLanguage, useText } from '../i18n/LanguageContext.tsx';
 import { AddAisleForm } from './AddAisleForm.tsx';
-import { AisleTable, editButtonIdOf } from './AisleTable.tsx';
+import { editButtonIdOf } from './AisleRowActions.tsx';
+import { statusTextOf, useAisleStatus, type AisleStatusRecorder } from './aisleStatus.ts';
+import { AisleTable } from './AisleTable.tsx';
 import { EditAisleForm } from './EditAisleForm.tsx';
 import type { MapSectionProps } from './LevelsSection.tsx';
+import { useAisleRemoval } from './useAisleRemoval.ts';
+import { useFocusAfterRender } from './useFocusAfterRender.ts';
 import { useRowEditing, type RowEditing } from './useRowEditing.ts';
 
-// An added aisle names its level; a saved edit names the aisle alone.
-interface AisleStatus {
-  readonly code: string;
-  readonly level: string | null;
+const AISLES_TITLE_ID = 'aisles-title';
+
+interface AislesSectionProps extends MapSectionProps {
+  readonly onStale: () => Promise<boolean>;
 }
 
 // One level at a time: its aisles, its plan and the form that adds an aisle to it. Hidden until the lot has a level.
 // The edit form takes the add form's place while it is open, so the section offers one form at a time.
-export function AislesSection({ map, onSaved }: MapSectionProps) {
-  const text = useText();
+export function AislesSection({ map, onSaved, onStale }: AislesSectionProps) {
+  const { text, language } = useLanguage();
   const editing = useRowEditing(editButtonIdOf);
   const { level, select } = useShownLevel(map, editing);
-  const { status, record } = useAisleStatus(onSaved);
+  const { status, record, removal } = useAisleChanges({ map, onSaved, onStale, editing });
   if (level === undefined) {
     return null;
   }
   return (
-    <section className="section" aria-labelledby="aisles-title">
-      <h2 id="aisles-title" className="section-title">
+    <section className="section" aria-labelledby={AISLES_TITLE_ID}>
+      <h2 id={AISLES_TITLE_ID} className="section-title" tabIndex={-1}>
         {text.map.aislesTitle}
       </h2>
       <LevelSelect levels={map.levels} selectedId={level.id} onSelect={select} />
-      <AisleTable aisles={level.aisles} onEdit={editing.open} />
+      <AisleList aisles={level.aisles} onEdit={editing.open} removal={removal} />
       <AisleForm lotId={map.lotId} level={level} editing={editing} record={record} />
-      <p role="status">{statusTextOf(status, text.map)}</p>
+      <p role="status">{statusTextOf(status, text, language)}</p>
     </section>
   );
+}
+
+// A refused removal is said under the table: after AISLE_NOT_FOUND the map was read again and the row may be gone.
+function AisleList({ removal, ...table }: ComponentProps<typeof AisleTable>) {
+  return (
+    <>
+      <AisleTable removal={removal} {...table} />
+      {removal.refusal === null ? null : <ErrorNotice key={removal.refusal.key} code={removal.refusal.code} takesFocus />}
+    </>
+  );
+}
+
+function useAisleChanges({ map, onSaved, onStale, editing }: AislesSectionProps & { readonly editing: RowEditing }) {
+  const { status, record } = useAisleStatus(onSaved);
+  const removal = useAisleRemoval({ lotId: map.lotId, onRemoved: useRemovedAisleRecorder(record, editing), onStale });
+  return { status, record, removal };
+}
+
+// The removed row is gone, so focus goes to the section title; an edit form open on that aisle goes with it.
+function useRemovedAisleRecorder(record: AisleStatusRecorder, editing: RowEditing) {
+  const focusAfterRender = useFocusAfterRender();
+  return (saved: DashboardLotMap, aisle: DashboardMapAisle) => {
+    record(saved, { kind: 'removed', code: aisle.code, spotCount: aisle.spotCount });
+    if (editing.editingId === aisle.id) {
+      editing.drop();
+    }
+    focusAfterRender(AISLES_TITLE_ID);
+  };
 }
 
 interface AisleFormProps {
   readonly lotId: string;
   readonly level: DashboardMapLevel;
   readonly editing: RowEditing;
-  readonly record: (saved: DashboardLotMap, status: AisleStatus) => void;
+  readonly record: AisleStatusRecorder;
 }
 
 function AisleForm({ lotId, level, editing, record }: AisleFormProps) {
   const edited = level.aisles.find(({ id, isExitLane }) => id === editing.editingId && !isExitLane);
   if (edited === undefined) {
-    return <AddAisleForm key={level.id} lotId={lotId} level={level} onAdded={(saved, code) => record(saved, { code, level: level.code })} />;
+    return <AddAisleForm key={level.id} lotId={lotId} level={level} onAdded={(saved, code) => record(saved, { kind: 'added', code, level: level.code })} />;
   }
   const onSaved = (saved: DashboardLotMap, code: string) => {
-    record(saved, { code, level: null });
+    record(saved, { kind: 'saved', code });
     editing.close();
   };
   return <EditAisleForm key={edited.id} lotId={lotId} level={level} aisle={edited} onSaved={onSaved} onCancel={editing.close} />;
@@ -64,22 +96,6 @@ function useShownLevel(map: DashboardLotMap, editing: RowEditing) {
     editing.drop();
   };
   return { level: map.levels.find(({ id }) => id === selectedId) ?? map.levels[0], select };
-}
-
-function statusTextOf(status: AisleStatus | null, text: ReturnType<typeof useText>['map']): string | null {
-  if (status === null) {
-    return null;
-  }
-  return status.level === null ? interpolate(text.edit.aisleSaved, { code: status.code }) : interpolate(text.aisleAdded, { code: status.code, level: status.level });
-}
-
-function useAisleStatus(onSaved: (map: DashboardLotMap) => void) {
-  const [status, setStatus] = useState<AisleStatus | null>(null);
-  const record = (saved: DashboardLotMap, aisleStatus: AisleStatus) => {
-    onSaved(saved);
-    setStatus(aisleStatus);
-  };
-  return { status, record };
 }
 
 interface LevelSelectProps {

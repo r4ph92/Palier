@@ -166,6 +166,7 @@ export const dashboardClient = {
     dashboardRequest<DashboardLotMap>(`${aislePathOf(lotId, aisleId)}/beacon-battery`, { method: 'PUT', body: reading }),
   changeAisleMinor: (lotId: string, aisleId: string, change: AisleMinorChange) =>
     dashboardRequest<DashboardLotMap>(`${aislePathOf(lotId, aisleId)}/beacon-minor`, { method: 'PUT', body: change }),
+  removeAisle: (lotId: string, aisleId: string) => dashboardRequest<DashboardLotMap>(aislePathOf(lotId, aisleId), { method: 'DELETE' }),
   sessions: (lotId: string, request: SessionListRequest) => dashboardRequest<DashboardSessionList>(`${lotPathOf(lotId)}/sessions?${sessionsQueryOf(request)}`),
   session: (lotId: string, sessionId: string) => dashboardRequest<DashboardSessionDetail>(`${lotPathOf(lotId)}/sessions/${encodeURIComponent(sessionId)}`),
   lotEquipment: (lotId: string) => dashboardRequest<DashboardLotEquipment>(`${lotPathOf(lotId)}/equipment`),

@@ -3,7 +3,7 @@ import { beaconBatteryErrors, LOW_BATTERY_PERCENT } from '@palier/shared-types/b
 import { type FakeResponse, refused } from './fakeDashboardData.ts';
 import { NO_BATTERY_READING } from './fakeMapData.ts';
 
-const MAP_REQUEST = /^(GET|POST|PUT) \/lots\/([^/]+)\/(map|levels(?:\/[^/]+(?:\/aisles)?)?|aisles\/[^/]+(?:\/beacon-battery)?)$/;
+const MAP_REQUEST = /^(GET|POST|PUT|DELETE) \/lots\/([^/]+)\/(map|levels(?:\/[^/]+(?:\/aisles)?)?|aisles\/[^/]+(?:\/beacon-battery)?)$/;
 // What the fake API stamps on a reading, so a test can read the time the page shows.
 export const FAKE_READING_TIME = '2026-11-13T19:05:00.000Z';
 const STATUS_BY_REFUSAL: Readonly<Record<string, number>> = { LEVEL_NOT_FOUND: 404, AISLE_NOT_FOUND: 404, BATTERY_PERCENT_INVALID: 400 };
@@ -61,6 +61,7 @@ const MAP_CHANGES: Readonly<Record<string, MapChange>> = {
   'POST levels/:id/aisles': (map, id, body) => withAisle(map, id, body as unknown as AisleDraft),
   'PUT aisles/:id': (map, id, body) => withAisleEdit(map, id, body as unknown as AisleEdit),
   'PUT aisles/:id/beacon-battery': (map, id, body) => withBattery(map, id, Number(body['percent'])),
+  'DELETE aisles/:id': (map, id) => withoutAisle(map, id),
 };
 
 function changedMap(map: DashboardLotMap, { key, id }: MapRoute, body: Record<string, unknown>): DashboardLotMap | string {
@@ -122,6 +123,14 @@ function withAisleEdit(map: DashboardLotMap, aisleId: string, { code, rectangle 
   }
   const levels = map.levels.map((each) => ({ ...each, aisles: each.aisles.map((aisle) => (aisle.id === aisleId ? { ...aisle, code, rectangle } : aisle)) }));
   return { ...map, levels };
+}
+
+// The exit lane is never removed, as the API answers; a test sets an AISLE_IN_USE answer for an aisle still in use.
+function withoutAisle(map: DashboardLotMap, aisleId: string): DashboardLotMap | string {
+  if (!map.levels.some(({ aisles }) => aisles.some(({ id, isExitLane }) => id === aisleId && !isExitLane))) {
+    return 'AISLE_NOT_FOUND';
+  }
+  return { ...map, levels: map.levels.map((level) => ({ ...level, aisles: level.aisles.filter(({ id }) => id !== aisleId) })) };
 }
 
 function withBattery(map: DashboardLotMap, aisleId: string, percent: number): DashboardLotMap | string {
