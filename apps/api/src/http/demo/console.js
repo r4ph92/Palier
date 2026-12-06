@@ -24,6 +24,7 @@ import { applyPressOutcome, patchIfKeyUnchanged } from './pressOutcome.js';
 import { clearQueue, hasPendingPassages, isToggleAvailable, pressLoopWhileOffline, statusMessageOf, toggleOffline } from './offlineControls.js';
 import { restoredLanguage, saveLanguage } from './languageStorage.js';
 import { restoredConnection, saveConnection } from './queueStorage.js';
+import { guardedStorage } from './siteStorage.js';
 import { readingMessage, sendReading } from './readerRead.js';
 import { sendTestPassage, testPassageMessage } from './testPassage.js';
 import { createPresenceArming } from './presenceArming.js';
@@ -41,10 +42,12 @@ const BUSY_MESSAGE = { key: /** @type {TextKey} */ ('sending'), isError: false, 
 
 const api = createGateApi(window.fetch.bind(window));
 
-const initialConnection = restoredConnection(window.sessionStorage);
+const tabStorage = guardedStorage(() => window.sessionStorage);
+const siteStorage = guardedStorage(() => window.localStorage);
+const initialConnection = restoredConnection(tabStorage);
 
 const state = {
-  /** @type {Language} */ language: restoredLanguage(window.localStorage),
+  /** @type {Language} */ language: restoredLanguage(siteStorage),
   deviceKey: '',
   /** @type {GateIdentity | null} */ identity: null,
   /** @type {GatePassageResponse[]} */ passages: [],
@@ -71,7 +74,7 @@ function applyIfKeyUnchanged(sentKey, patch) {
 /** @param {import('./offlineControls.js').ConsolePatch} patch */
 function applyPatch(patch) {
   Object.assign(state, patch);
-  saveConnection(state.connection, window.sessionStorage);
+  saveConnection(state.connection, tabStorage);
 }
 
 /**
@@ -208,7 +211,7 @@ for (const button of loopButtons) {
 for (const button of languageButtons) {
   button.addEventListener('click', () => {
     state.language = button.dataset['language'] === 'en' ? 'en' : 'fr';
-    saveLanguage(state.language, window.localStorage);
+    saveLanguage(state.language, siteStorage);
     render(state);
   });
 }
