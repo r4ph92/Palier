@@ -51,7 +51,7 @@ describe('editing an aisle in Postgres', () => {
     expect(scripted.labels()).toEqual(['limit-lock-wait', 'lock-owned-lot', 'edit-aisle']);
     const update = scripted.statement('edit-aisle');
     expect(update?.text).not.toContain('beacon_minor');
-    expect(update?.text).toMatch(/where aisle\.id = \$3 and aisle\.lot_id = \$4 and not aisle\.is_exit_lane\s+and parking_lot\.id = aisle\.lot_id and parking_lot\.operator_id = \$5/);
+    expect(update?.text).toMatch(/where aisle\.id = \$3 and aisle\.lot_id = \$4 and not aisle\.is_exit_lane and aisle\.retired_at is null\s+and parking_lot\.id = aisle\.lot_id and parking_lot\.operator_id = \$5/);
     expect(update?.params).toEqual(['A1', '{"x":0,"y":0,"width":120,"height":40}', 'aisle-a', GARAGE_ROY_NORD, ROY_OPERATOR]);
   });
 

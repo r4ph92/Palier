@@ -5,19 +5,22 @@ import { MAX_LEVELS_PER_LOT } from '@palier/shared-types/levelDraft';
 import type { AislePlacement, LevelPlacement } from '../../domain/dashboard/LotMapRepository.ts';
 import type { RecordedBatteryReading } from '../../domain/equipment/batteryReadings.ts';
 import { beaconBatteryAssignment } from './beaconBatteryAssignment.ts';
+import { liveAisle } from './liveAisle.ts';
+import { liveSpot } from './liveSpot.ts';
 import type { OwnedLot } from './lockParkingLot.ts';
-import { AISLE_MINOR_UNIQUE } from './lotSchema.ts';
 
-// Levels in display order, aisles by code with the exit lane last; a lot with no level reads as one row of nulls.
+// Levels in display order, live aisles by code with the exit lane last; a lot with no level reads as one row of nulls.
+// The spot count is the aisle's live spots, the ones a removal takes with it.
 export function readLotMapStatement({ operatorId, lotId }: OwnedLot): SQL {
   return sql`
     select parking_lot.name as lot_name, parking_lot.beacon_major,
       level.id as level_id, level.code as level_code, level.display_order,
       aisle.id as aisle_id, aisle.code as aisle_code, aisle.beacon_minor, aisle.is_exit_lane, aisle.map_polygon,
-      aisle.beacon_battery_percent, aisle.beacon_battery_reported_at
+      aisle.beacon_battery_percent, aisle.beacon_battery_reported_at,
+      (select count(*)::int from spot where spot.aisle_id = aisle.id and spot.lot_id = aisle.lot_id and ${liveSpot()}) as spot_count
     from parking_lot
     left join level on level.lot_id = parking_lot.id
-    left join aisle on aisle.level_id = level.id
+    left join aisle on aisle.level_id = level.id and ${liveAisle()}
     where parking_lot.id = ${lotId} and parking_lot.operator_id = ${operatorId}
     order by level.display_order, level.code, aisle.is_exit_lane, aisle.code`;
 }
@@ -36,6 +39,7 @@ export function insertLevelStatement({ operatorId, lotId }: OwnedLot, code: stri
 }
 
 // Minor 0 is unique per lot and only the exit lane's (aisle_beacon_minor_matches_lane), so a lot that has one keeps it.
+// The conflict names the columns and predicate of the partial index AISLE_MINOR_UNIQUE: ON CONSTRAINT cannot name an index.
 export function insertExitLaneStatement(operatorId: string, levelId: string): SQL {
   return sql`
     insert into aisle (level_id, lot_id, code, beacon_minor, is_exit_lane)
@@ -43,7 +47,7 @@ export function insertExitLaneStatement(operatorId: string, levelId: string): SQ
     from level
     join parking_lot on parking_lot.id = level.lot_id
     where level.id = ${levelId} and parking_lot.operator_id = ${operatorId}
-    on conflict on constraint ${sql.identifier(AISLE_MINOR_UNIQUE)} do nothing`;
+    on conflict (lot_id, beacon_minor) where retired_at is null do nothing`;
 }
 
 // In display order, the order the map shows.
@@ -85,12 +89,12 @@ export function renameLevelStatement(operatorId: string, { lotId, levelId }: Lev
     returning level.id`;
 }
 
-// No row for the exit lane or an aisle that is not one of this operator's lot; the beacon minor stays.
+// No row for the exit lane, a retired aisle or an aisle that is not one of this operator's lot; the beacon minor stays.
 export function editAisleStatement(operatorId: string, { lotId, aisleId }: AislePlacement, { code, rectangle }: AisleEdit): SQL {
   return sql`
     update aisle set code = ${code}, map_polygon = ${JSON.stringify(rectangle)}::jsonb
     from parking_lot
-    where aisle.id = ${aisleId} and aisle.lot_id = ${lotId} and not aisle.is_exit_lane
+    where aisle.id = ${aisleId} and aisle.lot_id = ${lotId} and not aisle.is_exit_lane and ${liveAisle()}
       and parking_lot.id = aisle.lot_id and parking_lot.operator_id = ${operatorId}
     returning aisle.id`;
 }
@@ -100,11 +104,11 @@ export function readOwnedLotIdStatement({ operatorId, lotId }: OwnedLot): SQL {
   return sql`select parking_lot.id from parking_lot where parking_lot.id = ${lotId} and parking_lot.operator_id = ${operatorId}`;
 }
 
-// No row when the aisle is not one of this operator's lot.
+// No row when the aisle is retired or not one of this operator's lot.
 export function recordAisleBatteryStatement(operatorId: string, { lotId, aisleId }: AislePlacement, reading: RecordedBatteryReading): SQL {
   return sql`
     update aisle set ${beaconBatteryAssignment(reading)}
     from parking_lot
-    where aisle.id = ${aisleId} and aisle.lot_id = ${lotId} and parking_lot.id = aisle.lot_id and parking_lot.operator_id = ${operatorId}
+    where aisle.id = ${aisleId} and aisle.lot_id = ${lotId} and ${liveAisle()} and parking_lot.id = aisle.lot_id and parking_lot.operator_id = ${operatorId}
     returning aisle.id`;
 }

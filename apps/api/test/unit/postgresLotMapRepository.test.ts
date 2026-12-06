@@ -11,7 +11,7 @@ const aisleA = { code: 'A', beaconMinor: 1, rectangle: { x: 0, y: 0, width: 100,
 const placement = { lotId: GARAGE_ROY_NORD, levelId: LEVEL_P1 };
 const lotRow = { lot_name: 'Garage Roy Nord', beacon_major: 4 };
 const noBattery = { beacon_battery_percent: null, beacon_battery_reported_at: null };
-const noAisle = { aisle_id: null, aisle_code: null, beacon_minor: null, is_exit_lane: null, map_polygon: null, ...noBattery };
+const noAisle = { aisle_id: null, aisle_code: null, beacon_minor: null, is_exit_lane: null, map_polygon: null, spot_count: 0, ...noBattery };
 const READ_AT = new Date('2026-11-13T19:05:00Z');
 const lowBattery = { beacon_battery_percent: 15, beacon_battery_reported_at: '2026-11-13 19:05:00+00' };
 const p1Row = { ...lotRow, level_id: LEVEL_P1, level_code: 'P1', display_order: 1 };
@@ -28,8 +28,8 @@ function repositoryOn(scripted: ScriptedSql) {
 describe('reading the map of a lot from Postgres', () => {
   it('groups aisles under their level, in the order of the statement, with the platform UUID and the lot major', async () => {
     const scripted = new ScriptedSql().answer('read-lot-map', [
-      { ...p1Row, aisle_id: 'aisle-a', aisle_code: 'A', beacon_minor: 1, is_exit_lane: false, map_polygon: aisleA.rectangle, ...lowBattery },
-      { ...p1Row, aisle_id: 'exit', aisle_code: 'Sortie', beacon_minor: 0, is_exit_lane: true, map_polygon: null, ...noBattery },
+      { ...p1Row, aisle_id: 'aisle-a', aisle_code: 'A', beacon_minor: 1, is_exit_lane: false, map_polygon: aisleA.rectangle, spot_count: 20, ...lowBattery },
+      { ...p1Row, aisle_id: 'exit', aisle_code: 'Sortie', beacon_minor: 0, is_exit_lane: true, map_polygon: null, spot_count: 0, ...noBattery },
       { ...p2Row, ...noAisle },
     ]);
 
@@ -46,8 +46,8 @@ describe('reading the map of a lot from Postgres', () => {
           code: 'P1',
           displayOrder: 1,
           aisles: [
-            { id: 'aisle-a', code: 'A', beaconMinor: 1, isExitLane: false, rectangle: aisleA.rectangle, batteryPercent: 15, batteryReportedAt: READ_AT },
-            { id: 'exit', code: 'Sortie', beaconMinor: 0, isExitLane: true, rectangle: null, batteryPercent: null, batteryReportedAt: null },
+            { id: 'aisle-a', code: 'A', beaconMinor: 1, isExitLane: false, rectangle: aisleA.rectangle, spotCount: 20, batteryPercent: 15, batteryReportedAt: READ_AT },
+            { id: 'exit', code: 'Sortie', beaconMinor: 0, isExitLane: true, rectangle: null, spotCount: 0, batteryPercent: null, batteryReportedAt: null },
           ],
         },
         { id: LEVEL_P2, code: 'P2', displayOrder: 2, aisles: [] },
@@ -55,6 +55,7 @@ describe('reading the map of a lot from Postgres', () => {
     });
     const statement = scripted.statement('read-lot-map');
     expect(statement?.text).toMatch(/where parking_lot\.id = \$1 and parking_lot\.operator_id = \$2\s+order by level\.display_order, level\.code, aisle\.is_exit_lane, aisle\.code/);
+    expect(statement?.text).toMatch(/\(select count\(\*\)::int from spot where spot\.aisle_id = aisle\.id and spot\.lot_id = aisle\.lot_id and spot\.retired_at is null\) as spot_count/);
     expect(statement?.params).toEqual([GARAGE_ROY_NORD, ROY_OPERATOR]);
   });
 
@@ -86,7 +87,7 @@ describe('adding a level in Postgres', () => {
     expect(level?.text).toMatch(/having count\(level\.id\) < \$4/);
     expect(level?.params).toEqual(['P1', GARAGE_ROY_NORD, ROY_OPERATOR, 20]);
     const exitLane = scripted.statement('insert-exit-lane');
-    expect(exitLane?.text).toContain('on conflict on constraint "aisle_lot_id_beacon_minor_unique" do nothing');
+    expect(exitLane?.text).toContain('on conflict (lot_id, beacon_minor) where retired_at is null do nothing');
     expect(exitLane?.params).toEqual(['Sortie', 0, LEVEL_P1, ROY_OPERATOR]);
   });
 
@@ -188,7 +189,7 @@ describe('recording a beacon battery reading in Postgres', () => {
     expect(await repositoryOn(scripted).recordBeaconBattery(ROY_OPERATOR, placement, reading)).toBe('WRITTEN');
     expect(scripted.labels()).toEqual(['record-aisle-battery']);
     const write = scripted.statement('record-aisle-battery');
-    expect(write?.text).toMatch(/where aisle\.id = \$3 and aisle\.lot_id = \$4 and parking_lot\.id = aisle\.lot_id and parking_lot\.operator_id = \$5\s+returning aisle\.id/);
+    expect(write?.text).toMatch(/where aisle\.id = \$3 and aisle\.lot_id = \$4 and aisle\.retired_at is null and parking_lot\.id = aisle\.lot_id and parking_lot\.operator_id = \$5\s+returning aisle\.id/);
     expect(write?.params).toEqual([15, READ_AT.toISOString(), 'aisle-a', GARAGE_ROY_NORD, ROY_OPERATOR]);
     expect(scripted.isolationLevels).toEqual([]);
   });

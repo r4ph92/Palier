@@ -386,6 +386,13 @@
       "when": 1796595091491,
       "tag": "0054_spot_reported_taken_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796598641972,
+      "tag": "0055_aisle_retired_at",
+      "breakpoints": true
     }
   ]
 }

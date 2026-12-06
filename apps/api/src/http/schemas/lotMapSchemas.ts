@@ -60,7 +60,7 @@ export const aisleEditBodySchema = {
 
 const mapAisleSchema = {
   type: 'object',
-  required: ['id', 'code', 'beaconMinor', 'isExitLane', 'rectangle', 'batteryPercent', 'batteryReportedAt', 'batteryStatus'],
+  required: ['id', 'code', 'beaconMinor', 'isExitLane', 'rectangle', 'batteryPercent', 'batteryReportedAt', 'batteryStatus', 'spotCount'],
   additionalProperties: false,
   properties: {
     id: { type: 'string' },
@@ -71,6 +71,7 @@ const mapAisleSchema = {
     batteryPercent: { type: ['integer', 'null'] },
     batteryReportedAt: { type: ['string', 'null'] },
     batteryStatus: { type: 'string', enum: ['OK', 'LOW', 'UNKNOWN'] },
+    spotCount: { type: 'integer' },
   },
 } as const;
 

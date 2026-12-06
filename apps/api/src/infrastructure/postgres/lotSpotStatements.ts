@@ -4,6 +4,7 @@ import type { AislePlace, SpotBatch, SpotPlace } from '../../domain/dashboard/Lo
 import type { SpotState } from '../../domain/spots/spotStates.ts';
 import { ACTIVE_SPOT_HOLD } from './activeSpotHold.ts';
 import { canonicalNumberOf } from './canonicalNumberSql.ts';
+import { liveAisle } from './liveAisle.ts';
 import { liveSpot, liveSpotCountOf } from './liveSpot.ts';
 import { sessionHoldsOrReportedSpot } from './sessionHoldsSpot.ts';
 
@@ -16,17 +17,18 @@ const NO_ACTIVE_SPOT_HOLD = sql`not exists (select 1 from spot_hold where spot_h
 const SPOT_NOT_HELD_OR_REPORTED = sql`not ${sessionHoldsOrReportedSpot()} and ${NO_ACTIVE_SPOT_HOLD}`;
 
 // Free or out of service, and nothing to wait for before it goes.
-const SPOT_NOT_IN_USE = sql`spot.state in ('AVAILABLE', 'OUT_OF_SERVICE') and ${SPOT_NOT_HELD_OR_REPORTED}`;
+export const SPOT_NOT_IN_USE = sql`spot.state in ('AVAILABLE', 'OUT_OF_SERVICE') and ${SPOT_NOT_HELD_OR_REPORTED}`;
 
 // No session, hold or report ever pointed at it, so the row can go without breaking a foreign key.
-const SPOT_WITHOUT_HISTORY = sql`not exists (select 1 from parking_session past where past.assigned_spot_id = spot.id and past.lot_id = spot.lot_id)
+export const SPOT_WITHOUT_HISTORY = sql`not exists (select 1 from parking_session past where past.assigned_spot_id = spot.id and past.lot_id = spot.lot_id)
   and not exists (select 1 from parking_session past where past.confirmed_spot_id = spot.id and past.lot_id = spot.lot_id)
   and not exists (select 1 from spot_hold past where past.spot_id = spot.id and past.lot_id = spot.lot_id)
   and not exists (select 1 from parking_session_reported_spot past where past.spot_id = spot.id and past.lot_id = spot.lot_id)
   and not exists (select 1 from spot_service_change past where past.spot_id = spot.id and past.lot_id = spot.lot_id)`;
 
-function ownedParkingAisle(operatorId: string, { lotId, aisleId }: AislePlace): SQL {
-  return sql`aisle.id = ${aisleId} and aisle.lot_id = ${lotId} and not aisle.is_exit_lane and parking_lot.id = aisle.lot_id and parking_lot.operator_id = ${operatorId}`;
+// A live aisle that is not the exit lane, of a lot of this operator.
+export function ownedParkingAisle(operatorId: string, { lotId, aisleId }: AislePlace): SQL {
+  return sql`aisle.id = ${aisleId} and aisle.lot_id = ${lotId} and not aisle.is_exit_lane and ${liveAisle()} and parking_lot.id = aisle.lot_id and parking_lot.operator_id = ${operatorId}`;
 }
 
 // A spot not retired, of a lot of this operator.

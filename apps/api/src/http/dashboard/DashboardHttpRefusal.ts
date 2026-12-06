@@ -1,6 +1,6 @@
 import type { DashboardErrorCode } from '@palier/shared-types';
 
-export type DashboardHttpRefusalReason = Extract<DashboardErrorCode, 'UNAUTHORIZED' | 'CSRF_HEADER_MISSING' | 'TOO_MANY_LOTS' | 'TOO_MANY_PRICING_CHANGES' | 'TOO_MANY_KEY_REGENERATIONS' | 'TOO_MANY_SPOT_SERVICE_CHANGES' | 'TOO_MANY_MINOR_CHANGES'>;
+export type DashboardHttpRefusalReason = Extract<DashboardErrorCode, 'UNAUTHORIZED' | 'CSRF_HEADER_MISSING' | 'TOO_MANY_LOTS' | 'TOO_MANY_PRICING_CHANGES' | 'TOO_MANY_KEY_REGENERATIONS' | 'TOO_MANY_SPOT_SERVICE_CHANGES' | 'TOO_MANY_MINOR_CHANGES' | 'TOO_MANY_AISLE_REMOVALS'>;
 
 const MESSAGES: Readonly<Record<DashboardHttpRefusalReason, string>> = {
   UNAUTHORIZED: 'Sign in to the dashboard first.',
@@ -10,6 +10,7 @@ const MESSAGES: Readonly<Record<DashboardHttpRefusalReason, string>> = {
   TOO_MANY_KEY_REGENERATIONS: 'Too many key regenerations in a short time. Try again in a few minutes.',
   TOO_MANY_SPOT_SERVICE_CHANGES: 'Too many service changes in a short time. Try again in a few minutes.',
   TOO_MANY_MINOR_CHANGES: 'Too many beacon minor changes in a short time. Try again in a few minutes.',
+  TOO_MANY_AISLE_REMOVALS: 'Too many aisle removals in a short time. Try again in a few minutes.',
 };
 
 // Refusals of the request itself (no session, missing header, too many creations), kept apart from the business refusals of the domain.

@@ -130,8 +130,8 @@ describe('dashboard lot map routes', () => {
 
       expect(response.statusCode).toBe(200);
       expect(response.json<DashboardLotMap>().levels[0]?.aisles).toEqual([
-        { id: expect.any(String), ...aisleA, isExitLane: false, ...UNREAD_BATTERY },
-        { id: expect.any(String), code: 'Sortie', beaconMinor: 0, isExitLane: true, rectangle: null, ...UNREAD_BATTERY },
+        { id: expect.any(String), ...aisleA, isExitLane: false, spotCount: 0, ...UNREAD_BATTERY },
+        { id: expect.any(String), code: 'Sortie', beaconMinor: 0, isExitLane: true, rectangle: null, spotCount: 0, ...UNREAD_BATTERY },
       ]);
     });
 

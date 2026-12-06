@@ -1,4 +1,4 @@
-import { AISLE_MINOR_STATEMENT_PATTERNS, type AisleMinorStatementLabel } from './aisleMinorStatementLabels.ts';
+import { AISLE_STATEMENT_PATTERNS, type AisleStatementLabel } from './aisleStatementLabels.ts';
 import { matchingLabels, type StatementPatterns } from './matchingLabels.ts';
 import { DASHBOARD_STATEMENT_PATTERNS, type DashboardStatementLabel } from './dashboardStatementLabels.ts';
 import { IDENTITY_STATEMENT_PATTERNS, type IdentityStatementLabel } from './identityStatementLabels.ts';
@@ -99,13 +99,13 @@ export type StatementLabel =
   | 'log-entry-without-loop'
   | 'backdate-entry'
   | 'append-session-event'
-  | (DashboardStatementLabel | IdentityStatementLabel | SpotTakenStatementLabel | AisleMinorStatementLabel)
+  | (DashboardStatementLabel | IdentityStatementLabel | SpotTakenStatementLabel | AisleStatementLabel)
   | 'unknown';
 
 // Checked in order: the claim also tests state = 'AVAILABLE', so it must match before the free-spot read.
 export const STATEMENT_PATTERNS: StatementPatterns = [
   ['limit-lock-wait', /set local lock_timeout/],
-  ...[...IDENTITY_STATEMENT_PATTERNS, ...DASHBOARD_STATEMENT_PATTERNS, ...AISLE_MINOR_STATEMENT_PATTERNS],
+  ...[...IDENTITY_STATEMENT_PATTERNS, ...DASHBOARD_STATEMENT_PATTERNS, ...AISLE_STATEMENT_PATTERNS],
   ['insert-lot', /insert into parking_lot/],
   ['lock-owned-lot', /from parking_lot where id = \$1 and operator_id = \$2 for no key update/],
   ['read-lot-map', /aisle\.is_exit_lane, aisle\.map_polygon/],

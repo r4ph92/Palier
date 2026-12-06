@@ -44,7 +44,7 @@ describe('reading the spots of an aisle from Postgres', () => {
     const { text, params } = scripted.statement('read-aisle-spots') ?? { text: '', params: [] };
     expect(text).toMatch(/left join spot on spot\.aisle_id = aisle\.id and spot\.retired_at is null/);
     expect(text).toMatch(/cross join \(select count\(\*\)::int from spot where spot\.lot_id = \$1 and spot\.retired_at is null\) as lot_spots\(spot_count\)/);
-    expect(text).toMatch(/aisle\.id = \$2 and aisle\.lot_id = \$3 and not aisle\.is_exit_lane and parking_lot\.id = aisle\.lot_id and parking_lot\.operator_id = \$4/);
+    expect(text).toMatch(/aisle\.id = \$2 and aisle\.lot_id = \$3 and not aisle\.is_exit_lane and aisle\.retired_at is null and parking_lot\.id = aisle\.lot_id and parking_lot\.operator_id = \$4/);
     expect(text).toMatch(/order by regexp_replace\(spot\.number, '\[0-9\]\+\$', ''\), substring\(spot\.number from '\[0-9\]\+\$'\)::numeric nulls first, spot\.number$/);
     expect(params).toEqual([GARAGE_ROY_NORD, AISLE_A, GARAGE_ROY_NORD, ROY_OPERATOR]);
   });
@@ -69,7 +69,7 @@ describe('adding spots in Postgres', () => {
     const insert = scripted.statement('insert-spots');
     expect(insert?.text).toMatch(/select aisle\.id, aisle\.lot_id, wanted\.number, \$\d+::boolean, \$\d+::boolean, \$\d+::boolean, \$\d+::int/);
     expect(insert?.text).toMatch(/cross join unnest\(array\[(\$\d+, ){19}\$\d+\]::text\[\]\) as wanted\(number\)/);
-    expect(insert?.text).toMatch(/aisle\.lot_id = \$\d+ and not aisle\.is_exit_lane and parking_lot\.id = aisle\.lot_id and parking_lot\.operator_id = \$\d+/);
+    expect(insert?.text).toMatch(/aisle\.lot_id = \$\d+ and not aisle\.is_exit_lane and aisle\.retired_at is null and parking_lot\.id = aisle\.lot_id and parking_lot\.operator_id = \$\d+/);
     expect(insert?.params).toEqual([false, false, false, 30, ...aisleARange.numbers, AISLE_A, GARAGE_ROY_NORD, ROY_OPERATOR]);
   });
 

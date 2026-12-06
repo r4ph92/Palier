@@ -25,7 +25,8 @@ export interface FakeLevel extends StoredMapLevel {
   readonly aisles: StoredMapAisle[];
 }
 
-const NO_BATTERY_READING = { batteryPercent: null, batteryReportedAt: null };
+// The fake keeps no spots: the spot fake counts them for its own routes.
+const UNREAD_AND_EMPTY = { batteryPercent: null, batteryReportedAt: null, spotCount: 0 };
 
 // Parking Démo as seeded: level P1 with aisles A and B and the exit lane; Garage Roy has no level yet.
 function seededLevels(): FakeLevel[] {
@@ -39,7 +40,7 @@ function seededLevels(): FakeLevel[] {
       .map((aisle) => {
         const reading = aisleRectangleOf(aisle.mapPolygon);
         const rectangle = reading.kind === 'drawn' ? reading.rectangle : null;
-        return { id: aisle.id ?? '', code: aisle.code, beaconMinor: aisle.beaconMinor, isExitLane: aisle.isExitLane ?? false, rectangle, ...NO_BATTERY_READING };
+        return { id: aisle.id ?? '', code: aisle.code, beaconMinor: aisle.beaconMinor, isExitLane: aisle.isExitLane ?? false, rectangle, ...UNREAD_AND_EMPTY };
       }),
   }));
 }
@@ -73,7 +74,7 @@ export class FakeLotMapRepository implements LotMapRepository {
         return 'LEVEL_CODE_TAKEN';
       }
       const hasExitLane = levels.some(({ aisles }) => aisles.some(({ isExitLane }) => isExitLane));
-      const exitLane: StoredMapAisle = { id: randomUUID(), code: EXIT_LANE_CODE, beaconMinor: EXIT_LANE_MINOR, isExitLane: true, rectangle: null, ...NO_BATTERY_READING };
+      const exitLane: StoredMapAisle = { id: randomUUID(), code: EXIT_LANE_CODE, beaconMinor: EXIT_LANE_MINOR, isExitLane: true, rectangle: null, ...UNREAD_AND_EMPTY };
       this.levels.push({ id: randomUUID(), lotId, code, displayOrder: levels.length + 1, aisles: hasExitLane ? [] : [exitLane] });
       return LOT_MAP_WRITTEN;
     });
@@ -103,7 +104,7 @@ export class FakeLotMapRepository implements LotMapRepository {
       if (levels.some(({ aisles }) => aisles.some(({ beaconMinor }) => beaconMinor === aisle.beaconMinor))) {
         return 'AISLE_MINOR_TAKEN';
       }
-      level.aisles.push({ id: randomUUID(), ...aisle, isExitLane: false, ...NO_BATTERY_READING });
+      level.aisles.push({ id: randomUUID(), ...aisle, isExitLane: false, ...UNREAD_AND_EMPTY });
       return LOT_MAP_WRITTEN;
     });
   }

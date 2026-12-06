@@ -33,7 +33,7 @@ function MapView({ page, map, onSaved, onStale }: MapViewProps) {
   return (
     <LotSubpageFrame page={page} lotName={map.lotName}>
       <LevelsSection map={map} onSaved={onSaved} onStale={onStale} />
-      <AislesSection map={map} onSaved={onSaved} />
+      <AislesSection map={map} onSaved={onSaved} onStale={onStale} />
       <SpotsSection map={map} onStale={onStale} />
       <BeaconTable map={map} onSaved={onSaved} onStale={onStale} />
     </LotSubpageFrame>

@@ -5,7 +5,7 @@ import { LOT_MAP_WRITTEN, type LotMapWrite, type StoredLotMap, type StoredMapAis
 const NOW = new Date('2026-11-13T19:05:00Z');
 const DAY = 24 * 60 * 60 * 1000;
 const member = { userId: 'sophie', lotId: 'lot-demo' };
-const aisleA = { id: 'aisle-a', code: 'A', beaconMinor: 1, isExitLane: false, rectangle: null };
+const aisleA = { id: 'aisle-a', code: 'A', beaconMinor: 1, isExitLane: false, rectangle: null, spotCount: 0 };
 const savedMap: StoredLotMap = { lotId: 'lot-roy', lotName: 'Garage Roy', platformUuid: 'uuid', beaconMajor: 4, levels: [] };
 
 function mapWith(aisles: readonly StoredMapAisle[]): StoredLotMap {
