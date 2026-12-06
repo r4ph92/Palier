@@ -68,6 +68,7 @@ export type StatementLabel =
   | 'delete-unused-spot'
   | 'retire-spot'
   | 'read-live-spot'
+  | 'insert-spot-service-change'
   | 'take-spot-out-of-service'
   | 'put-spot-back-in-service'
   | 'read-live-spot-state'
@@ -120,6 +121,7 @@ const STATEMENT_PATTERNS: readonly (readonly [StatementLabel, RegExp])[] = [
   ['delete-unused-spot', /delete from spot using parking_lot/],
   ['retire-spot', /update spot set retired_at/],
   ['read-live-spot', /select spot\.id from spot cross join parking_lot/],
+  ['insert-spot-service-change', /insert into spot_service_change/],
   ['take-spot-out-of-service', /update spot set state = 'OUT_OF_SERVICE', state_changed_at/],
   ['put-spot-back-in-service', /update spot set state = 'AVAILABLE', state_changed_at = now\(\)\s+from parking_lot/],
   ['read-live-spot-state', /select spot\.state, spot\.aisle_id from spot/],

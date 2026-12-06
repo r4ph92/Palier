@@ -8,3 +8,4 @@ export * from './spotHoldSchema.ts';
 export * from './exitBeaconSchema.ts';
 export * from './eventLogSchema.ts';
 export * from './lotPricingChangeSchema.ts';
+export * from './spotServiceChangeSchema.ts';
