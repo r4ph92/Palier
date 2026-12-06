@@ -3,6 +3,7 @@ import type { EntrySessionState } from '@palier/shared-types';
 import type { DetectedAisle, SessionAfterRefusal, WalkAisles, WalkingSignal } from '../../domain/parkingSessions/ParkedPresumption.ts';
 import { clampedParkedAt } from './clampedParkedAt.ts';
 import type { Database, Transaction } from './database.ts';
+import { liveAisle } from './liveAisle.ts';
 import { inLotLock } from './lockParkingLot.ts';
 import { flagAssignedSpotToCheck } from './parkedAnswerStatements.ts';
 import { appendSessionEvent } from './sessionEventStatements.ts';
@@ -35,14 +36,14 @@ export interface WrongAisleWalk {
   readonly wrongAisle: DetectedAisle;
 }
 
-// Minors are unique within a lot, so the detected aisle is looked for across every level; an exit lane is no place to park.
+// Minors are unique among a lot's live aisles, so the detected aisle is looked for across every level; an exit lane is no place to park.
 export async function readWalkFacts(database: Database, { sessionId, driverId, detectedAisleMinor }: WalkingSignal): Promise<WalkFacts | null> {
   const [row] = await database.execute<WalkFactsRow>(sql`
     select ps.state, ps.parked_at, ps.lot_id, ps.assigned_spot_id, spot.aisle_id as assigned_aisle_id,
       detected.id as detected_aisle_id, detected.code as detected_aisle_code, detected.beacon_minor as detected_aisle_minor
     from parking_session ps
     join spot on spot.id = ps.assigned_spot_id
-    left join aisle detected on detected.lot_id = ps.lot_id and detected.beacon_minor = ${detectedAisleMinor} and detected.is_exit_lane = false
+    left join aisle detected on detected.lot_id = ps.lot_id and detected.beacon_minor = ${detectedAisleMinor} and detected.is_exit_lane = false and ${liveAisle('detected')}
     where ps.id = ${sessionId} and ps.user_id = ${driverId}`);
   return row === undefined ? null : walkFactsOf(row);
 }

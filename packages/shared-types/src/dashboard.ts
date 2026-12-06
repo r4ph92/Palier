@@ -94,6 +94,8 @@ export interface DashboardMapAisle {
   readonly batteryPercent: number | null;
   readonly batteryReportedAt: string | null;
   readonly batteryStatus: BatteryStatus;
+  // The aisle's spots, the ones its removal takes with it.
+  readonly spotCount: number;
 }
 
 // Levels come in display order, which is also the order spots are handed out in; aisles by code, the exit lane last.

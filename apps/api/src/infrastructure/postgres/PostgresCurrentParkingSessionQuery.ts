@@ -6,6 +6,7 @@ import type { ActiveParkingSession, CurrentParkingSessionQuery } from '../../dom
 import { ACTIVE_SESSION } from './activeSessionStates.ts';
 import type { Database } from './database.ts';
 import { LEAVABLE_STATES } from './exitableSessionSql.ts';
+import { liveAisle } from './liveAisle.ts';
 import { isWithinOpeningWindow } from './openingWindowSql.ts';
 import { readParkedQuestion } from './parkedQuestion.ts';
 import { sessionNeedsColumns, vehicleNeedsOf, type VehicleNeedsRow } from './sessionNeedsSql.ts';
@@ -84,7 +85,7 @@ export class PostgresCurrentParkingSessionQuery implements CurrentParkingSession
   async #levelAisles(levelId: string): Promise<StoredLevelAisle[]> {
     const rows = await this.#database.execute<LevelAisleRow>(sql`
       select code, beacon_minor, map_polygon from aisle
-      where level_id = ${levelId} and is_exit_lane = false
+      where level_id = ${levelId} and is_exit_lane = false and ${liveAisle()}
       order by code`);
     return rows.map((row) => ({ code: row.code, beaconMinor: row.beacon_minor, mapPolygon: row.map_polygon }));
   }

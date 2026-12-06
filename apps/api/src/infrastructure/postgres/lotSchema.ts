@@ -70,6 +70,7 @@ export const parkingLot = pgTable(
 );
 
 // Named once, so the dashboard's writes read a refused insert by the constraint that refused it.
+// The aisle code and minor are partial: a retired aisle keeps them for its history, and they are free again for a new aisle.
 export const LEVEL_CODE_UNIQUE = 'level_lot_id_code_unique';
 export const AISLE_CODE_UNIQUE = 'aisle_level_id_code_unique';
 export const AISLE_MINOR_UNIQUE = 'aisle_lot_id_beacon_minor_unique';
@@ -93,6 +94,23 @@ export const level = pgTable(
   ],
 );
 
+interface RetirableAisleColumns {
+  readonly levelId: AnyPgColumn;
+  readonly lotId: AnyPgColumn;
+  readonly code: AnyPgColumn;
+  readonly beaconMinor: AnyPgColumn;
+  readonly isExitLane: AnyPgColumn;
+  readonly retiredAt: AnyPgColumn;
+}
+
+function liveAisleConstraints(table: RetirableAisleColumns) {
+  return [
+    uniqueIndex(AISLE_CODE_UNIQUE).on(table.levelId, table.code).where(sql`${table.retiredAt} is null`),
+    uniqueIndex(AISLE_MINOR_UNIQUE).on(table.lotId, table.beaconMinor).where(sql`${table.retiredAt} is null`),
+    check('aisle_exit_lane_never_retired', sql`${table.retiredAt} is null or not ${table.isExitLane}`),
+  ];
+}
+
 export const aisle = pgTable(
   'aisle',
   {
@@ -105,6 +123,8 @@ export const aisle = pgTable(
     isExitLane: boolean('is_exit_lane').notNull().default(false),
     beaconBatteryPercent: smallint('beacon_battery_percent'),
     beaconBatteryReportedAt: timestamp('beacon_battery_reported_at', { withTimezone: true }),
+    // Set when an operator removes an aisle that past visits still point at (decision 050).
+    retiredAt: timestamp('retired_at', { withTimezone: true }),
   },
   (table) => [
     foreignKey({
@@ -112,9 +132,8 @@ export const aisle = pgTable(
       columns: [table.levelId, table.lotId],
       foreignColumns: [level.id, level.lotId],
     }),
-    unique(AISLE_CODE_UNIQUE).on(table.levelId, table.code),
     unique('aisle_id_lot_id_unique').on(table.id, table.lotId),
-    unique(AISLE_MINOR_UNIQUE).on(table.lotId, table.beaconMinor),
+    ...liveAisleConstraints(table),
     index('aisle_level_id_lot_id_index').on(table.levelId, table.lotId),
     // With the unique minor per lot, this leaves one exit lane per lot (Q40).
     check(

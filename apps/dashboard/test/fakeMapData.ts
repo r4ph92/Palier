@@ -17,9 +17,9 @@ export const parkingDemoMap: DashboardLotMap = {
       code: 'P1',
       displayOrder: 1,
       aisles: [
-        { id: '00000000-0000-4000-8000-000000000401', code: 'A', beaconMinor: 1, isExitLane: false, rectangle: { x: 0, y: 0, width: 100, height: 40 }, ...NO_BATTERY_READING },
-        { id: '00000000-0000-4000-8000-000000000402', code: 'B', beaconMinor: 2, isExitLane: false, rectangle: { x: 0, y: 50, width: 100, height: 40 }, ...NO_BATTERY_READING },
-        { id: '00000000-0000-4000-8000-000000000403', code: 'Sortie', beaconMinor: 0, isExitLane: true, rectangle: null, ...NO_BATTERY_READING },
+        { id: '00000000-0000-4000-8000-000000000401', code: 'A', beaconMinor: 1, isExitLane: false, rectangle: { x: 0, y: 0, width: 100, height: 40 }, spotCount: 5, ...NO_BATTERY_READING },
+        { id: '00000000-0000-4000-8000-000000000402', code: 'B', beaconMinor: 2, isExitLane: false, rectangle: { x: 0, y: 50, width: 100, height: 40 }, spotCount: 5, ...NO_BATTERY_READING },
+        { id: '00000000-0000-4000-8000-000000000403', code: 'Sortie', beaconMinor: 0, isExitLane: true, rectangle: null, spotCount: 0, ...NO_BATTERY_READING },
       ],
     },
   ],

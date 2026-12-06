@@ -15,6 +15,7 @@ export interface LotMapRow extends Record<string, unknown> {
   readonly map_polygon: unknown;
   readonly beacon_battery_percent: number | null;
   readonly beacon_battery_reported_at: Date | string | null;
+  readonly spot_count: number;
 }
 
 type LevelRow = LotMapRow & { readonly level_id: string; readonly level_code: string; readonly display_order: number };
@@ -45,7 +46,7 @@ function levelsOf(rows: readonly LotMapRow[]): StoredMapLevel[] {
 function aisleOf(row: AisleRow): StoredMapAisle {
   const reading = aisleRectangleOf(row.map_polygon);
   const rectangle = reading.kind === 'drawn' ? reading.rectangle : null;
-  return { id: row.aisle_id, code: row.aisle_code, beaconMinor: row.beacon_minor, isExitLane: row.is_exit_lane, rectangle, ...batteryOf(row) };
+  return { id: row.aisle_id, code: row.aisle_code, beaconMinor: row.beacon_minor, isExitLane: row.is_exit_lane, rectangle, spotCount: row.spot_count, ...batteryOf(row) };
 }
 
 function batteryOf(row: AisleRow): Pick<StoredMapAisle, 'batteryPercent' | 'batteryReportedAt'> {

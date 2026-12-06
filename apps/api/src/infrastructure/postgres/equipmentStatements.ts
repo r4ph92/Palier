@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { BeaconBatteryReport, ReportingGate, TestPassage } from '../../domain/equipment/EquipmentReports.ts';
 import { beaconBatteryAssignment } from './beaconBatteryAssignment.ts';
+import { liveAisle } from './liveAisle.ts';
 
 export function recordHeartbeatStatement(gate: ReportingGate, at: Date): SQL {
   return sql`update gate set last_heartbeat_at = ${at.toISOString()}::timestamptz where id = ${gate.id} and lot_id = ${gate.lotId}`;
@@ -16,11 +17,11 @@ export function recordTestPassageStatement(gate: ReportingGate, { at, heardSince
     returning id`;
 }
 
-// No row when the lot has no beacon with this minor.
+// No row when the lot has no live beacon with this minor: a retired aisle's old minor may already be a new aisle's.
 export function recordReportedBatteryStatement({ lotId, beaconMinor, ...reading }: BeaconBatteryReport): SQL {
   return sql`
     update aisle set ${beaconBatteryAssignment(reading)}
-    where lot_id = ${lotId} and beacon_minor = ${beaconMinor}
+    where lot_id = ${lotId} and beacon_minor = ${beaconMinor} and ${liveAisle()}
     returning id`;
 }
 

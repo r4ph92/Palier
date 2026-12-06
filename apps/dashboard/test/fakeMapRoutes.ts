@@ -71,7 +71,7 @@ function withLevel(map: DashboardLotMap, code: string): DashboardLotMap | string
   if (map.levels.some((level) => level.code === code)) {
     return 'LEVEL_CODE_TAKEN';
   }
-  const exitLane = { id: newId(), code: 'Sortie', beaconMinor: 0, isExitLane: true, rectangle: null, ...NO_BATTERY_READING };
+  const exitLane = { id: newId(), code: 'Sortie', beaconMinor: 0, isExitLane: true, rectangle: null, spotCount: 0, ...NO_BATTERY_READING };
   const level: DashboardMapLevel = { id: newId(), code, displayOrder: map.levels.length + 1, aisles: map.levels.length === 0 ? [exitLane] : [] };
   return { ...map, levels: [...map.levels, level] };
 }
@@ -96,7 +96,7 @@ function withAisle(map: DashboardLotMap, levelId: string, aisle: AisleDraft): Da
   if (map.levels.some(({ aisles }) => aisles.some(({ beaconMinor }) => beaconMinor === aisle.beaconMinor))) {
     return 'AISLE_MINOR_TAKEN';
   }
-  const added = { id: newId(), ...aisle, isExitLane: false, ...NO_BATTERY_READING };
+  const added = { id: newId(), ...aisle, isExitLane: false, spotCount: 0, ...NO_BATTERY_READING };
   const levels = map.levels.map((level) => (level.id === levelId ? { ...level, aisles: [added, ...level.aisles] } : level));
   return { ...map, levels };
 }
