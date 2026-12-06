@@ -44,6 +44,13 @@ export function readOwnedGateQrSecretStatement({ lotId, gateId }: GatePlace): SQ
   return sql`select gate.qr_secret from gate where gate.id = ${gateId} and gate.lot_id = ${lotId}`;
 }
 
+// The operator is named in the statement because no lot lock has checked it: another operator's gate reads as no row.
+export function readQrSecretOfOperatorGateStatement(operatorId: string, { lotId, gateId }: GatePlace): SQL {
+  return sql`
+    select gate.qr_secret from gate join parking_lot on parking_lot.id = gate.lot_id
+    where gate.id = ${gateId} and gate.lot_id = ${lotId} and parking_lot.operator_id = ${operatorId}`;
+}
+
 // A new wiring, endpoint or loop setting may break what the test passage proved, so the gate must pass it again; a new name does not.
 export function changeGateStatement({ lotId, gateId }: GatePlace, settings: GateSettings): SQL {
   const integrationKind = sql`${settings.integrationKind}::gate_integration_kind`;
