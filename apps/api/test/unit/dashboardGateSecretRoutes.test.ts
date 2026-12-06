@@ -3,12 +3,16 @@ import type { CreatedGate, GateDeviceKey, GateQrLink } from '@palier/shared-type
 import type { FastifyInstance } from 'fastify';
 import { isSignedWith, readGateToken, type GateToken } from '../../src/domain/entries/gateToken.ts';
 import { hashDeviceKey } from '../../src/domain/gates/hashDeviceKey.ts';
-import { ENTREE_ROY_DEVICE_KEY, ENTREE_ROY_ID } from '../../src/seed/fixtures/gates.ts';
-import { pierre } from './fakes/dashboardFixtures.ts';
+import { ENTREE_DEMO_ID, ENTREE_ROY_DEVICE_KEY, ENTREE_ROY_ID } from '../../src/seed/fixtures/gates.ts';
+import { pierre, sophie } from './fakes/dashboardFixtures.ts';
 import { dashboardCookieFor, startDashboardServer } from './fakes/dashboardServer.ts';
 import type { FakeLotGateRepository } from './fakes/fakeLotGateRepository.ts';
 import { entreePrincipale, lotGateRoutesOf, sortieNord, type LotGateRoutes } from './fakes/lotGateRoutes.ts';
+import { PARKING_DEMO_ID } from '../../src/seed/fixtures/parkingDemo.ts';
 import type { Cookies } from './fakes/lotMapRoutes.ts';
+
+const KEY_REGENERATIONS_PER_WINDOW = 10;
+const TEN_MINUTES_IN_SECONDS = 600;
 
 describe('dashboard gate secret routes', () => {
   let server: FastifyInstance;
@@ -58,6 +62,47 @@ describe('dashboard gate secret routes', () => {
       const { gateId, deviceKey } = (await routes.addGate(cookies, entreePrincipale)).json<CreatedGate>();
 
       expect((await heartbeat(deviceKey, gateId)).statusCode).toBe(204);
+    });
+
+    describe('when a member regenerates too often', () => {
+      async function regenerateTimes(count: number, cookies: Cookies): Promise<string> {
+        let latestKey = ENTREE_ROY_DEVICE_KEY;
+        for (let regenerated = 0; regenerated < count; regenerated += 1) {
+          latestKey = (await routes.replaceDeviceKey(cookies, ENTREE_ROY_ID)).json<GateDeviceKey>().deviceKey;
+        }
+        return latestKey;
+      }
+
+      it('refuses the 11th in 10 minutes with 429 and Retry-After, and the current key keeps working', async () => {
+        const cookies = await pierreOnGarageRoy();
+        const currentKey = await regenerateTimes(KEY_REGENERATIONS_PER_WINDOW, cookies);
+
+        const refused = await routes.replaceDeviceKey(cookies, ENTREE_ROY_ID);
+
+        expect(refused.statusCode).toBe(429);
+        expect(refused.headers['retry-after']).toBe(String(TEN_MINUTES_IN_SECONDS));
+        expect(refused.json()).toMatchObject({ error: 'TOO_MANY_KEY_REGENERATIONS' });
+        expect((await heartbeat(currentKey)).statusCode).toBe(204);
+      });
+
+      it('counts each member separately', async () => {
+        const pierres = await pierreOnGarageRoy();
+        const sophies = await dashboardCookieFor(server, sophie);
+        await regenerateTimes(KEY_REGENERATIONS_PER_WINDOW + 1, pierres);
+
+        const regenerated = await lotGateRoutesOf(server, PARKING_DEMO_ID).replaceDeviceKey(sophies, ENTREE_DEMO_ID);
+
+        expect(regenerated.statusCode).toBe(200);
+      });
+
+      it('does not count a malformed request', async () => {
+        const cookies = await pierreOnGarageRoy();
+        for (let attempt = 0; attempt < KEY_REGENERATIONS_PER_WINDOW + 1; attempt += 1) {
+          await routes.replaceDeviceKey(cookies, 'not-a-uuid');
+        }
+
+        expect((await routes.replaceDeviceKey(cookies, ENTREE_ROY_ID)).statusCode).toBe(200);
+      });
     });
   });
 
