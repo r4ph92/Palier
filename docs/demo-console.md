@@ -97,7 +97,7 @@ secondes l'un de l'autre, dans l'ordre qu'on veut.
 ## Temps de présence (#77)
 
 1. Coller la clé d'Entrée Démo dans la console, appuyer sur « Véhicule sur la boucle
-   d'armement » (« Boucle armée à 14:05:03 »), attendre quelques secondes, puis sur
+   d'armement » (« Boucle armée à 14 h 05 », à la minute comme « Barrière vérifiée à … »), attendre quelques secondes, puis sur
    « Boucle d'entrée fermée ».
 2. À une sortie, « Véhicule à la sortie » arme la boucle ; « Boucle de sortie fermée »
    envoie ensuite le passage avec son armement.

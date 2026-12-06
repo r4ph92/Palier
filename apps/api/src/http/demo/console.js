@@ -157,9 +157,12 @@ function onReadingSent() {
 }
 
 function onArmingPressed() {
+  if (state.isSending) {
+    return;
+  }
   const armedAt = new Date();
   presenceArming.arm(state.deviceKey, armedAt);
-  state.message = { armedAt, isError: false };
+  state.message = { datedKey: 'armed', at: armedAt, isError: false };
   render(state);
 }
 
