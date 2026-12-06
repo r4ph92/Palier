@@ -86,9 +86,9 @@ describe('payment method on the account', () => {
 
     await user.press(await screen.findByRole('button', { name: 'Enregistrer la carte' }));
 
-    expect(await screen.findByText("Carte refusée par l'émetteur")).toBeTruthy();
+    expect(await screen.findByText("Carte refusée par l’émetteur")).toBeTruthy();
     expect(paymentClient.savedPaymentMethodIds).toEqual([]);
-    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith("Carte refusée par l'émetteur");
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith("Carte refusée par l’émetteur");
   });
 
   it('confirms the card only once when the button is pressed again while saving', async () => {
