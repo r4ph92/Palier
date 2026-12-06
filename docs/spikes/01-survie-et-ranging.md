@@ -1,6 +1,6 @@
 # Spike 01 — Survie de l'app et ranging des allées (#14)
 
-**Statut** : outil prêt, mesures à faire.
+**Statut** : mesure 1 faite (3 essais), décision « fallback ». Mesure 2 non faite (voir « Décision »).
 
 **Question.** Sur un vrai iPhone, l'app reste-t-elle vivante écran verrouillé de la lecture du QR jusqu'au passage à pied, et distingue-t-elle deux allées voisines assez vite pour la présomption (Q12, Q13, Q36, Q40, Q41) ?
 
@@ -62,42 +62,46 @@ npx expo run:ios --device
 
 ### Mesure 1
 
+Rappels : rappels avec balise (voir « Survie » plus haut). Les 3 essais ont eu lieu le 2026-12-06, iPhone 14 sous iOS 27.2.1, balises minors 1, 2 et 3 (la balise minor 0 n'était pas disponible).
+
 | Essai | Date et heure | Rappels | Durée | Plus grand écart | Verdict |
 |---|---|---|---|---|---|
-| 1 | | | | | |
-| 2 | | | | | |
-| 3 | | | | | |
-| 4 | | | | | |
-| 5 | | | | | |
+| 1 | 2026-12-06 16:13 | 61 | 294,9 s | 211,0 s | échoué |
+| 2 | 2026-12-06 16:45 | 6 | 235,9 s | 188,0 s | non valable |
+| 3 | 2026-12-06 17:00 | 10 | 241,5 s | 203,0 s | échoué |
+| 4 | | | | | non fait |
+| 5 | | | | | non fait |
+
+- **Essai 1** : téléphone posé à environ 1 m des balises, précision de localisation 100 m. Avant le verrouillage, un rappel avec balise par seconde (`near`, -50 à -60 dBm). Écran verrouillé à 16:14:02 : les balises passent en `unknown -1.0 m 0 dBm` puis, dès 16:14:11, chaque rappel dit « aucune balise », jusqu'au déverrouillage à 16:17:32, où elles reviennent dans la seconde. Un second verrouillage (16:17:38 à 16:18:02) donne le même résultat. L'export de cet essai, produit avant le correctif du verdict, affichait « Survie : réussie, 294 rappels » : il comptait aussi les rappels sans balise. Les valeurs du tableau recomptent les seuls rappels avec balise.
+- **Essai 2** : marche avec le téléphone en poche, parfois à plus de 30 m des balises, et huit déverrouillages involontaires par Face ID en regardant l'heure. Non valable comme mesure de survie. Il montre deux fois « Hors de la région du parking » écran verrouillé (16:45:24, 5 s après le verrouillage ; 16:46:57, 7 s après).
+- **Essai 3** : même protocole que l'essai 1, précision de localisation `kCLLocationAccuracyBest` au lieu de 100 m, balises à 4–5 m, téléphone face contre la table. Les balises disparaissent 10 s après le verrouillage et ne reviennent qu'au déverrouillage. Seule exception : « Dans la région du parking » à 17:03:31, écran verrouillé, suivi de 2 rappels avec balise, puis plus rien. La précision ne change donc rien.
+
+Observations :
+
+- Écran verrouillé, l'app reste vivante : les rappels arrivent chaque seconde, sans écart, dans les 3 essais. Mais iOS n'y rapporte plus aucune balise utilisable après une dizaine de secondes.
+- Les événements de région (entrée et sortie) arrivent écran verrouillé ; un événement d'entrée rouvre le ranging 1 à 2 s.
+- Les « Dans la région du parking » vus juste avant chaque déverrouillage viennent de `notifyEntryStateOnDisplay` : iOS revérifie la région quand l'écran s'allume. Ils ne prouvent pas une détection écran verrouillé.
+- Les distances affichées sont estimées par iOS à partir du RSSI et du réglage « RSSI à 1 m ». À l'essai 3, des balises à 4–5 m apparaissaient à 17–40 m (-79 à -86 dBm). Elles ne mesurent pas la portée réelle, qui reste à mesurer.
 
 ### Mesure 2
 
-| Passage | Délai après la ligne | Retour en arrière | Verdict |
-|---|---|---|---|
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
-| 4 | | | |
-| 5 | | | |
-| 6 | | | |
-| 7 | | | |
-| 8 | | | |
-| 9 | | | |
-| 10 | | | |
+Non faite. La mesure 1 montre que le ranging ne fonctionne pas écran verrouillé : la mesure 2 ne peut plus servir la présomption. Elle reste utile écran déverrouillé, pour savoir si le plan guide le conducteur qui regarde son téléphone ; elle se fera avec la balise minor 3 éteinte et la portée réelle mesurée d'abord.
 
 ## Décision
 
-_À remplir après les mesures_ : « go », ou « fallback : notification différée à la sortie de la région du parking (Q41) ».
+**Fallback : notification différée à la sortie de la région du parking (Q41).**
+
+Écran verrouillé, l'app survit mais iOS ne rapporte pas les balises : l'allée ne peut pas être suivie entre la lecture du QR et le passage à pied. Deux réglages de précision (100 m et `Best`) donnent le même résultat, ce n'est donc pas un réglage de l'app. En revanche, les sorties et entrées de la région du parking arrivent écran verrouillé, ce dont le fallback a besoin.
 
 ## Si une mesure échoue
 
-_À remplir seulement en cas de fallback_ : quelles stories changent et comment.
+Changements proposés, à valider avec le chef d'équipe avant tout travail sur ces stories.
 
 Chef d'équipe informé le : _à remplir_ (avant tout travail sur #18, #19, #20 et #25 ; #15 est déjà fermée).
 
 | Story | Changement |
 |---|---|
-| #18 | |
-| #19 | |
-| #20 | |
-| #25 | |
+| #18 | Fermée, pas de code à changer. Écran verrouillé, aucune allée ne sera détectée avant « Stationné » : la présomption passera presque toujours par son deuxième critère (aucune allée détectée, présomption sur la place assignée). |
+| #19 | Le troisième critère (changements d'allée reçus en arrière-plan jusqu'à la présomption) est à retirer : le ranging ne sert qu'app ouverte et écran déverrouillé. `onLotExit` et la surveillance de région restent, et deviennent le signal principal écran verrouillé. Le gap « #14 must have concluded go » est à remplacer par ce fallback. |
+| #20 | `keepAlive` garde l'app vivante écran verrouillé (vu dans les 3 essais) ; la détection de mouvement par CoreMotion n'a pas été mesurée. L'allée au moment de la présomption sera en général inconnue. Le gap « #14 must have concluded go » est à remplacer par ce fallback. |
+| #25 | La mauvaise allée (#21) ne peut pas être détectée écran verrouillé, faute de ranging. La question « Où êtes-vous garé ? » est à déclencher à la sortie de la région du parking (Q41) plutôt qu'à la détection de la mauvaise allée. |
