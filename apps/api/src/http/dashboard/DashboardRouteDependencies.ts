@@ -1,4 +1,5 @@
 import type { AisleMinorRepository } from '../../domain/dashboard/AisleMinorRepository.ts';
+import type { AisleRemovalRepository } from '../../domain/dashboard/AisleRemovalRepository.ts';
 import type { CardHoldCanceller } from '../../domain/dashboard/CardHoldCanceller.ts';
 import type { ExitIdentificationReader } from '../../domain/dashboard/ExitIdentificationReader.ts';
 import type { GateSecretRepository } from '../../domain/dashboard/GateSecretRepository.ts';
@@ -31,6 +32,7 @@ export interface DashboardRouteDependencies {
   readonly occupancy: LevelOccupancyReader;
   readonly maps: LotMapRepository;
   readonly aisleMinors: AisleMinorRepository;
+  readonly aisleRemovals: AisleRemovalRepository;
   readonly equipment: LotEquipmentReader;
   // The test clock when it is active, so moving it makes a gate silent or a battery reading old.
   readonly clock: Clock;

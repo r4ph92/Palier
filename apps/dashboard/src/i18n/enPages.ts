@@ -1,4 +1,5 @@
 import { enAisleMinor, enAisleMinorErrors } from './enAisleMinor.ts';
+import { enAisleRemoval, enAisleRemovalErrors } from './enAisleRemoval.ts';
 import { enExits } from './enExits.ts';
 import { enEquipment } from './enEquipment.ts';
 import { enGateErrors } from './enGateErrors.ts';
@@ -18,10 +19,11 @@ export const enPageTexts = {
   exits: enExits,
   map: enMap,
   aisleMinor: enAisleMinor,
+  aisleRemoval: enAisleRemoval,
   equipment: enEquipment,
   gates: enGates,
   publication: enPublication,
   pricingHistory: enPricingHistory,
 };
 
-export const enPageErrors = { ...enSessionErrors, ...enStaleSessionErrors, ...enGateErrors, ...enPublicationErrors, ...enAisleMinorErrors };
+export const enPageErrors = { ...enSessionErrors, ...enStaleSessionErrors, ...enGateErrors, ...enPublicationErrors, ...enAisleMinorErrors, ...enAisleRemovalErrors };

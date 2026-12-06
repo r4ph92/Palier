@@ -1,3 +1,4 @@
+import { AISLE_REMOVAL_ERROR_CODES } from './aisleRemoval.ts';
 import { GATE_ERROR_CODES } from './dashboardGates.ts';
 import { PRICING_ERROR_CODES } from './lotPricing.ts';
 import { PUBLICATION_ERROR_CODES } from './publication.ts';
@@ -38,6 +39,7 @@ export const DASHBOARD_ERROR_CODES = [
   'AISLE_MINOR_TAKEN',
   'AISLE_RECTANGLE_INVALID',
   'AISLE_NOT_FOUND',
+  ...AISLE_REMOVAL_ERROR_CODES,
   'VEHICLE_ENTERING',
   'TOO_MANY_MINOR_CHANGES',
   'BATTERY_PERCENT_INVALID',
