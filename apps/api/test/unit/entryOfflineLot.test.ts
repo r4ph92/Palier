@@ -44,7 +44,7 @@ describe('an entry on a lot the operator put offline after the eligibility check
 
     expect(refusal).toBeInstanceOf(EntryRefusedError);
     expect(refusal).toMatchObject({ reason: 'LOT_NOT_IN_SERVICE' });
-    expect(scripted.labels()).toEqual(['limit-lock-wait', 'lock-lot', 'read-active-session']);
+    expect(scripted.labels()).toEqual(['read-active-session', 'limit-lock-wait', 'lock-lot', 'read-active-session']);
   });
 
   it('still gives back the entry already opening at this gate, so a double tap is not refused', async () => {

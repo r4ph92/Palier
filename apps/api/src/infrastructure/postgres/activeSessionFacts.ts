@@ -3,7 +3,7 @@ import type { ActiveEntrySessionState } from '@palier/shared-types';
 import type { ActiveSessionFacts } from '../../domain/entries/decideRepeatedScan.ts';
 import type { OpeningWindow } from '../../domain/gates/OpeningWindow.ts';
 import { ACTIVE_SESSION } from './activeSessionStates.ts';
-import type { Transaction } from './database.ts';
+import type { Database } from './database.ts';
 import { entryOpenedAt, isWithinOpeningWindow } from './openingWindowSql.ts';
 import { spotOf, type SpotLabelRow } from './spotLabel.ts';
 
@@ -16,7 +16,7 @@ interface ActiveSessionRow extends SpotLabelRow {
 }
 
 // The active session is filtered alone first, with the index's own condition, before the joins (docs/decisions/007).
-export async function findActiveSessionFacts(tx: Transaction, driverId: string, window: OpeningWindow): Promise<ActiveSessionFacts | null> {
+export async function findActiveSessionFacts(tx: Pick<Database, 'execute'>, driverId: string, window: OpeningWindow): Promise<ActiveSessionFacts | null> {
   const rows = await tx.execute<ActiveSessionRow>(sql`
     with active as (select * from parking_session where user_id = ${driverId} and ${ACTIVE_SESSION} limit 1)
     select s.id, s.lot_id, s.entry_gate_id, s.state, ${isWithinOpeningWindow(entryOpenedAt('s'), window)} as is_within_opening_window,
