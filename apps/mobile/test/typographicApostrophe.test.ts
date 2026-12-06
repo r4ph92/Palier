@@ -18,21 +18,20 @@ function straightApostropheKeys(dictionary: Dictionary, path: string): string[] 
   });
 }
 
-async function offendingKeys(): Promise<string[]> {
+function offendingKeys(): string[] {
   const files = readdirSync(I18N_DIRECTORY).filter((file) => /(Fr|En)\.ts$|^(fr|en)\.ts$/.test(file));
-  const keys = await Promise.all(files.map(keysOfFile));
-  return keys.flat();
+  return files.flatMap(keysOfFile);
 }
 
-async function keysOfFile(file: string): Promise<string[]> {
-  const exported = (await import(join(I18N_DIRECTORY, file))) as Record<string, unknown>;
+function keysOfFile(file: string): string[] {
+  const exported = jest.requireActual<Record<string, unknown>>(join(I18N_DIRECTORY, file));
   return Object.values(exported)
     .filter(isDictionary)
     .flatMap((dictionary) => straightApostropheKeys(dictionary, file));
 }
 
 describe('typographic apostrophe in app texts (story #222)', () => {
-  it('has no straight apostrophe in any French or English text', async () => {
-    expect(await offendingKeys()).toEqual([]);
+  it('has no straight apostrophe in any French or English text', () => {
+    expect(offendingKeys()).toEqual([]);
   });
 });
