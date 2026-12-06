@@ -1,10 +1,13 @@
 import { CANCELLATION_REASONS, GATE_DIRECTIONS, PRESUMED_PARKING_EVIDENCES, SESSION_EXIT_METHODS, type TimelineDetails, type TimelineEntry } from '@palier/shared-types/sessionTimeline';
-import { SESSION_EVENT_KINDS, type SessionEventKind } from '../sessionEvents/SessionEvent.ts';
+import type { SessionEventKind } from '../sessionEvents/SessionEvent.ts';
 import { booleanField, centsField, choiceField, payloadOf, textField, type EventPayload } from './payloadFields.ts';
 import type { StoredSessionEvent } from './SessionTimelineRepository.ts';
 
+// A "Place prise" report shows as an unknown step until the timeline gives it its own display (#72).
+type DisplayedKind = Exclude<SessionEventKind, 'SPOT_REPORTED_TAKEN'>;
+
 // What each kind shows, picked field by field: a payload field that is not listed here never leaves the API (decision 042).
-const DETAILS_OF: Readonly<Record<SessionEventKind, (payload: EventPayload) => TimelineDetails>> = {
+const DETAILS_OF: Readonly<Record<DisplayedKind, (payload: EventPayload) => TimelineDetails>> = {
   ENTRY_SCANNED: (payload) => detailsOf({ spotNumber: textField(payload, 'spotNumber') }),
   GATE_OPENED: (payload) => detailsOf({ direction: choiceField(payload, 'direction', GATE_DIRECTIONS) }),
   ENTRY_LOOP_CLOSED: () => ({}),
@@ -27,11 +30,11 @@ export function timelineOf(events: readonly StoredSessionEvent[]): TimelineEntry
 
 function timelineEntryOf({ kind, occurredAt, payload }: StoredSessionEvent, step: number): TimelineEntry {
   const base = { step, occurredAt: occurredAt.toISOString() };
-  return isKnownKind(kind) ? { ...base, kind, details: DETAILS_OF[kind](payloadOf(payload)) } : { ...base, kind: 'UNKNOWN', details: {} };
+  return isDisplayedKind(kind) ? { ...base, kind, details: DETAILS_OF[kind](payloadOf(payload)) } : { ...base, kind: 'UNKNOWN', details: {} };
 }
 
-function isKnownKind(kind: string): kind is SessionEventKind {
-  return (SESSION_EVENT_KINDS as readonly string[]).includes(kind);
+function isDisplayedKind(kind: string): kind is DisplayedKind {
+  return Object.hasOwn(DETAILS_OF, kind);
 }
 
 function amountWithSurplusOf(payload: EventPayload, mainKey: string, surplusKey: string): number | undefined {

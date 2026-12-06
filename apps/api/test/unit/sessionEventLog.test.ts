@@ -9,8 +9,10 @@ const migration = readFileSync(new URL('../../drizzle/0038_session_event_log.sql
 const exitKindsMigration = readFileSync(new URL('../../drizzle/0039_exit_payment_event_kinds.sql', import.meta.url), 'utf8');
 const staleSessionsMigration = readFileSync(new URL('../../drizzle/0043_stale_sessions.sql', import.meta.url), 'utf8');
 const closedByStaffMigration = readFileSync(new URL('../../drizzle/0049_closed_by_staff.sql', import.meta.url), 'utf8');
+const spotReportedTakenMigration = readFileSync(new URL('../../drizzle/0054_spot_reported_taken_kind.sql', import.meta.url), 'utf8');
 const ENTRY_AND_PARKING_KINDS = ['ENTRY_SCANNED', 'GATE_OPENED', 'ENTRY_LOOP_CLOSED', 'AISLE_DETECTED', 'PARKING_PRESUMED', 'PARKING_CONFIRMED', 'ENTRY_CANCELLED'];
 const EXIT_KINDS = ['EXIT_IDENTIFIED', 'CAPTURED', 'CAPTURE_PENDING', 'EXIT_LOOP_CLOSED'];
+const STAFF_KINDS = ['PRESENCE_CONFIRMED', 'CLOSED_BY_STAFF'];
 
 function kindCheckOf(kinds: readonly string[]): string {
   return `CONSTRAINT "event_log_kind_known" CHECK ("event_log"."kind" in (${kinds.map((kind) => `'${kind}'`).join(', ')}))`;
@@ -83,11 +85,11 @@ describe('migration 0043, the presence kind (story #74)', () => {
 describe('migration 0049, the staff closing kind (story #75)', () => {
   it('widens the named check to exactly the kinds the domain writes', () => {
     expect(closedByStaffMigration).toContain('ALTER TABLE "event_log" DROP CONSTRAINT "event_log_kind_known"');
-    expect(closedByStaffMigration).toContain(`ALTER TABLE "event_log" ADD ${kindCheckOf(SESSION_EVENT_KINDS)}`);
+    expect(closedByStaffMigration).toContain(`ALTER TABLE "event_log" ADD ${kindCheckOf([...ENTRY_AND_PARKING_KINDS, ...EXIT_KINDS, ...STAFF_KINDS])}`);
   });
 
   it('adds the staff closing kind after the presence one', () => {
-    expect(SESSION_EVENT_KINDS.slice(11)).toEqual(['PRESENCE_CONFIRMED', 'CLOSED_BY_STAFF']);
+    expect(SESSION_EVENT_KINDS.slice(11, 13)).toEqual(STAFF_KINDS);
   });
 
   it('adds the staff state, the staff exit and the stale session reason, and a closed session must say when, who and that nothing was captured', () => {
@@ -97,6 +99,17 @@ describe('migration 0049, the staff closing kind (story #75)', () => {
     expect(closedByStaffMigration).toContain(
       `CHECK ("parking_session"."state"::text <> 'CLOSED_BY_STAFF' or ("parking_session"."exit_at" is not null and "parking_session"."exit_identification"::text = 'STAFF' and "parking_session"."staff_closed_by" is not null and "parking_session"."captured_cents" is null))`,
     );
+  });
+});
+
+describe('migration 0054, the spot-taken report kind (story #170)', () => {
+  it('widens the named check to exactly the kinds the domain writes', () => {
+    expect(spotReportedTakenMigration).toContain('ALTER TABLE "event_log" DROP CONSTRAINT "event_log_kind_known"');
+    expect(spotReportedTakenMigration).toContain(`ALTER TABLE "event_log" ADD ${kindCheckOf(SESSION_EVENT_KINDS)}`);
+  });
+
+  it('adds the spot-taken report kind after the staff ones', () => {
+    expect(SESSION_EVENT_KINDS.slice(11)).toEqual([...STAFF_KINDS, 'SPOT_REPORTED_TAKEN']);
   });
 });
 
