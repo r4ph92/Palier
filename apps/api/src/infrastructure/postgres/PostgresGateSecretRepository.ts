@@ -7,6 +7,7 @@ import {
   insertDeviceKeyStatement,
   readOwnedGateKindStatement,
   readOwnedGateQrSecretStatement,
+  readQrSecretOfOperatorGateStatement,
   replaceQrSecretStatement,
   revokeDeviceKeysStatement,
   type OwnedGateKindRow,
@@ -42,7 +43,17 @@ export class PostgresGateSecretRepository implements GateSecretRepository {
     });
   }
 
+  // A stored usable secret is only read, on the shared connection: printing a QR never queues on the lot lock.
+  // Anything else (no secret yet, another operator's gate, an unknown gate) takes the locked path, which answers or stores the spare one.
   async usableQrSecret(operatorId: string, gate: GatePlace, spareSecret: string): Promise<QrSecretRead> {
+    const [stored] = await this.#database.execute<OwnedGateQrSecretRow>(readQrSecretOfOperatorGateStatement(operatorId, gate));
+    if (stored !== undefined && isUsableQrSecret(stored.qr_secret)) {
+      return { kind: 'secret', qrSecret: stored.qr_secret };
+    }
+    return this.#usableQrSecretUnderLotLock(operatorId, gate, spareSecret);
+  }
+
+  async #usableQrSecretUnderLotLock(operatorId: string, gate: GatePlace, spareSecret: string): Promise<QrSecretRead> {
     const outcome = await writeInOwnedLot(this.#database, { operatorId, lotId: gate.lotId }, (tx) => storedOrSpareSecret(tx, gate, spareSecret));
     return typeof outcome === 'string' ? { kind: 'refused', reason: outcome } : outcome;
   }

@@ -126,13 +126,54 @@ describe('the secrets of a gate in Postgres', () => {
     expect(await new PostgresGateSecretRepository(lockedLot().database()).replaceQrSecret(ROY_OPERATOR, gatePlace, 'new')).toEqual({ kind: 'refused', reason: 'GATE_NOT_FOUND' });
   });
 
-  it('reads a usable QR secret without writing, and stores the spare one only for a gate that has none', async () => {
-    const usable = lockedLot().answer('read-owned-gate-qr-secret', [{ qr_secret: USABLE_SECRET }]);
-    const missing = lockedLot().answer('read-owned-gate-qr-secret', [{ qr_secret: null }]).answer('replace-qr-secret', [{ id: GATE }]);
+  it('stores the spare QR secret only for a gate that has none, under the lot lock', async () => {
+    const missing = lockedLot().answer('read-qr-secret-of-operator-gate', [{ qr_secret: null }]).answer('read-owned-gate-qr-secret', [{ qr_secret: null }]).answer('replace-qr-secret', [{ id: GATE }]);
 
-    expect(await new PostgresGateSecretRepository(usable.database()).usableQrSecret(ROY_OPERATOR, gatePlace, 'spare')).toEqual({ kind: 'secret', qrSecret: USABLE_SECRET });
-    expect(usable.count('replace-qr-secret')).toBe(0);
     expect(await new PostgresGateSecretRepository(missing.database()).usableQrSecret(ROY_OPERATOR, gatePlace, 'spare')).toEqual({ kind: 'secret', qrSecret: 'spare' });
-    expect(missing.labels()).toEqual(['limit-lock-wait', 'lock-owned-lot', 'read-owned-gate-qr-secret', 'replace-qr-secret']);
+    expect(missing.labels()).toEqual(['read-qr-secret-of-operator-gate', 'limit-lock-wait', 'lock-owned-lot', 'read-owned-gate-qr-secret', 'replace-qr-secret']);
+  });
+});
+
+describe('reading the QR secret of a gate without the lot lock (story #181)', () => {
+  const LOCK_STATEMENTS = ['limit-lock-wait', 'lock-owned-lot'] as const;
+
+  function readSecret(scripted: ScriptedSql, operatorId: string = ROY_OPERATOR) {
+    return new PostgresGateSecretRepository(scripted.database()).usableQrSecret(operatorId, gatePlace, 'spare');
+  }
+
+  it('answers a stored secret with one read on the shared connection: no lock statement, no transaction, no write', async () => {
+    const scripted = new ScriptedSql().answer('read-qr-secret-of-operator-gate', [{ qr_secret: USABLE_SECRET }]);
+
+    expect(await readSecret(scripted)).toEqual({ kind: 'secret', qrSecret: USABLE_SECRET });
+
+    expect(scripted.labels()).toEqual(['read-qr-secret-of-operator-gate']);
+    expect(scripted.statement('read-qr-secret-of-operator-gate')?.onTransaction).toBe(false);
+    expect(scripted.isolationLevels).toEqual([]);
+    expect(scripted.labels().some((label) => (LOCK_STATEMENTS as readonly string[]).includes(label))).toBe(false);
+  });
+
+  it('names the operator, the lot and the gate in the read, so another operator’s gate is no row', async () => {
+    const scripted = new ScriptedSql().answer('read-qr-secret-of-operator-gate', [{ qr_secret: USABLE_SECRET }]);
+
+    await readSecret(scripted);
+
+    const { text, params } = scripted.statement('read-qr-secret-of-operator-gate') ?? { text: '', params: [] };
+    expect(text).toMatch(/parking_lot\.operator_id = \$3$/);
+    expect(params).toEqual([GATE, GARAGE_ROY_NORD, ROY_OPERATOR]);
+  });
+
+  it('refuses another operator’s gate as LOT_NOT_FOUND, reading nothing of it and storing nothing', async () => {
+    const sophie = new ScriptedSql();
+
+    expect(await readSecret(sophie, 'operator-lavoie')).toEqual({ kind: 'refused', reason: 'LOT_NOT_FOUND' });
+    expect(sophie.statement('read-qr-secret-of-operator-gate')?.params[2]).toBe('operator-lavoie');
+    expect(sophie.count('read-owned-gate-qr-secret')).toBe(0);
+    expect(sophie.count('replace-qr-secret')).toBe(0);
+  });
+
+  it('refuses a gate that is not in the operator’s lot as GATE_NOT_FOUND', async () => {
+    const scripted = lockedLot();
+
+    expect(await readSecret(scripted)).toEqual({ kind: 'refused', reason: 'GATE_NOT_FOUND' });
   });
 });
