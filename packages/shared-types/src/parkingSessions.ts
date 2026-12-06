@@ -112,7 +112,8 @@ export type SpotTakenRefusalCode =
   | 'SESSION_CLOSED'
   | 'SPOT_NOT_ASSIGNED'
   | 'SPOT_REPORT_LIMIT'
-  | 'LOT_BUSY';
+  | 'LOT_BUSY'
+  | 'TOO_MANY_SPOT_REPORTS';
 
 // One line of the receipt of a stay over 24 hours: a full day at the daily cap, or the minutes beyond the last full day (Q39).
 export type ReceiptLine =

@@ -4,7 +4,7 @@ import type { ParkingSessionClient } from '../api/ParkingSessionClient';
 import { useSingleFlight } from '../useSingleFlight';
 import { spotTakenFailureOf } from './spotTakenOutcome';
 
-export type SpotTakenProblem = 'unreachable' | 'limit';
+export type SpotTakenProblem = 'unreachable' | 'limit' | 'tooMany';
 
 export interface SpotTakenReportController {
   readonly isSending: boolean;
@@ -58,7 +58,7 @@ async function sendReport(send: () => Promise<SpotTakenResponse>, { onReported, 
     if (failure === 'refresh') {
       onReported(null);
     }
-    if (failure === 'unreachable' || failure === 'limit') {
+    if (failure === 'unreachable' || failure === 'limit' || failure === 'tooMany') {
       onProblem(failure);
     }
   }

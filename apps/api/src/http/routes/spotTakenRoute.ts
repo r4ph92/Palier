@@ -6,10 +6,21 @@ import { consentedDriverGuards } from '../requireConsent.ts';
 import { signedInDriver } from '../requireDriver.ts';
 import { entrySessionParametersSchema, type EntrySessionParameters } from '../schemas/entrySchemas.ts';
 import { spotTakenRequestSchema, spotTakenResponseSchema } from '../schemas/parkingSessionSchemas.ts';
-import { ENTRY_NOT_CONFIRMED_BODY, isBlankSpotNumber, LOT_BUSY_BODY, refusalSender, replyBlankSpotNumber, SESSION_CLOSED_BODY } from '../parkedRefusals.ts';
+import {
+  ENTRY_NOT_CONFIRMED_BODY,
+  isBlankSpotNumber,
+  LOT_BUSY_BODY,
+  refusalSender,
+  replyBlankSpotNumber,
+  SESSION_CLOSED_BODY,
+  TOO_MANY_SPOT_REPORTS_BODY,
+} from '../parkedRefusals.ts';
+import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
+import { PARKED_ATTEMPT_WINDOW_MILLISECONDS, SPOT_REPORT_ATTEMPT_LIMIT } from '../../domain/parkingSessions/parkedAttemptLimits.ts';
 import { SESSION_NOT_FOUND_BODY } from '../sessionNotFound.ts';
 
 const CONFLICT = 409;
+const RETRY_AFTER_SECONDS = PARKED_ATTEMPT_WINDOW_MILLISECONDS / 1000;
 
 interface SpotTakenRoute {
   readonly Params: EntrySessionParameters;
@@ -32,15 +43,26 @@ const sendRefusal = refusalSender<SpotTakenRefusal, SpotTakenRefusalCode>(
 export function registerSpotTakenRoute(server: FastifyInstance, driverAccess: DriverAccess, reports: SpotTakenReportRepository): void {
   const onRequest = consentedDriverGuards(driverAccess);
   const schema = { params: entrySessionParametersSchema, body: spotTakenRequestSchema, response: { 200: spotTakenResponseSchema } };
-  server.post<SpotTakenRoute>('/v1/entries/:sessionId/spot-taken', { onRequest, schema }, (request, reply) => report(reports, request, reply));
+  const limiter = createSetupLimiter(SPOT_REPORT_ATTEMPT_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS);
+  server.post<SpotTakenRoute>('/v1/entries/:sessionId/spot-taken', { onRequest, schema }, (request, reply) => report({ reports, limiter }, request, reply));
 }
 
-async function report(reports: SpotTakenReportRepository, request: FastifyRequest<SpotTakenRoute>, reply: FastifyReply): Promise<SpotTakenResponse | FastifyReply> {
+interface ReportContext {
+  readonly reports: SpotTakenReportRepository;
+  readonly limiter: SetupLimiter;
+}
+
+// A blank number is refused before the count; every other report counts, accepted or refused, before the lot lock is taken.
+async function report({ reports, limiter }: ReportContext, request: FastifyRequest<SpotTakenRoute>, reply: FastifyReply): Promise<SpotTakenResponse | FastifyReply> {
   const spotNumber = request.body.spotNumber.trim();
   if (isBlankSpotNumber(spotNumber)) {
     return replyBlankSpotNumber(reply);
   }
-  const reported = await reports.report({ sessionId: request.params.sessionId, driverId: signedInDriver(request).id, spotNumber });
+  const driver = signedInDriver(request);
+  if (!limiter.allow(driver.id)) {
+    return reply.status(TOO_MANY_SPOT_REPORTS_BODY.statusCode).header('Retry-After', RETRY_AFTER_SECONDS).send(TOO_MANY_SPOT_REPORTS_BODY);
+  }
+  const reported = await reports.report({ sessionId: request.params.sessionId, driverId: driver.id, spotNumber });
   if (reported.outcome === 'reassigned' || reported.outcome === 'none-free') {
     return reported;
   }

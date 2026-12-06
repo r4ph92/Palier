@@ -131,7 +131,11 @@ function ReportProblem({ problem, attempts }: { readonly problem: SpotTakenProbl
   return message === null ? null : <FieldError message={message} />;
 }
 
-const PROBLEM_MESSAGES = { unreachable: 'session.spotTaken.unreachable', limit: 'session.spotTaken.limitReached' } as const;
+const PROBLEM_MESSAGES = {
+  unreachable: 'session.spotTaken.unreachable',
+  limit: 'session.spotTaken.limitReached',
+  tooMany: 'session.spotTaken.tooManyAttempts',
+} as const;
 
 const styles = StyleSheet.create({
   group: { gap: spacing.medium },
