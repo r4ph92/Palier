@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { SpotAttributes } from '@palier/shared-types/spotDraft';
 import type { AislePlace, SpotBatch, SpotPlace } from '../../domain/dashboard/LotSpotRepository.ts';
+import type { SpotState } from '../../domain/spots/spotStates.ts';
 import { ACTIVE_SPOT_HOLD } from './activeSpotHold.ts';
 import { canonicalNumberOf } from './canonicalNumberSql.ts';
 import { liveSpot, liveSpotCountOf } from './liveSpot.ts';
@@ -24,7 +25,8 @@ const SPOT_NOT_IN_USE = sql`spot.state in ('AVAILABLE', 'OUT_OF_SERVICE') and ${
 const SPOT_WITHOUT_HISTORY = sql`not exists (select 1 from parking_session past where past.assigned_spot_id = spot.id and past.lot_id = spot.lot_id)
   and not exists (select 1 from parking_session past where past.confirmed_spot_id = spot.id and past.lot_id = spot.lot_id)
   and not exists (select 1 from spot_hold past where past.spot_id = spot.id and past.lot_id = spot.lot_id)
-  and not exists (select 1 from parking_session_reported_spot past where past.spot_id = spot.id and past.lot_id = spot.lot_id)`;
+  and not exists (select 1 from parking_session_reported_spot past where past.spot_id = spot.id and past.lot_id = spot.lot_id)
+  and not exists (select 1 from spot_service_change past where past.spot_id = spot.id and past.lot_id = spot.lot_id)`;
 
 function ownedParkingAisle(operatorId: string, { lotId, aisleId }: AislePlace): SQL {
   return sql`aisle.id = ${aisleId} and aisle.lot_id = ${lotId} and not aisle.is_exit_lane and parking_lot.id = aisle.lot_id and parking_lot.operator_id = ${operatorId}`;
@@ -129,6 +131,10 @@ export function putBackInServiceStatement(operatorId: string, place: SpotPlace):
     from parking_lot
     where ${ownedLiveSpot(operatorId, place)} and spot.state = 'OUT_OF_SERVICE' and ${SPOT_NOT_HELD_OR_REPORTED}
     returning spot.aisle_id`;
+}
+
+export function insertServiceChangeStatement({ lotId, spotId }: SpotPlace, changedByUserId: string, newState: SpotState): SQL {
+  return sql`insert into spot_service_change (lot_id, spot_id, changed_by_user_id, new_state) values (${lotId}, ${spotId}, ${changedByUserId}, ${newState})`;
 }
 
 export function readLiveSpotStateStatement(operatorId: string, place: SpotPlace): SQL {

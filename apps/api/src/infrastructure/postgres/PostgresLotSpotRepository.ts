@@ -8,6 +8,7 @@ import {
   countLiveSpotsStatement,
   deleteSpotWithoutHistoryStatement,
   firstTakenNumberStatement,
+  insertServiceChangeStatement,
   insertSpotsStatement,
   putBackInServiceStatement,
   readAisleSpotsStatement,
@@ -64,12 +65,12 @@ export class PostgresLotSpotRepository implements LotSpotRepository {
     return this.#write({ operatorId, lotId: spot.lotId }, (tx) => removeUnusedSpot(tx, operatorId, spot));
   }
 
-  takeSpotOutOfService(operatorId: string, spot: SpotPlace): Promise<LotSpotWrite> {
-    return this.#write({ operatorId, lotId: spot.lotId }, (tx) => changeService(tx, { operatorId, spot, statement: takeOutOfServiceStatement(operatorId, spot), wanted: 'OUT_OF_SERVICE' }));
+  takeSpotOutOfService(operatorId: string, spot: SpotPlace, changedByUserId: string): Promise<LotSpotWrite> {
+    return this.#write({ operatorId, lotId: spot.lotId }, (tx) => changeService(tx, { operatorId, spot, changedByUserId, statement: takeOutOfServiceStatement(operatorId, spot), wanted: 'OUT_OF_SERVICE' }));
   }
 
-  putSpotBackInService(operatorId: string, spot: SpotPlace): Promise<LotSpotWrite> {
-    return this.#write({ operatorId, lotId: spot.lotId }, (tx) => changeService(tx, { operatorId, spot, statement: putBackInServiceStatement(operatorId, spot), wanted: 'AVAILABLE' }));
+  putSpotBackInService(operatorId: string, spot: SpotPlace, changedByUserId: string): Promise<LotSpotWrite> {
+    return this.#write({ operatorId, lotId: spot.lotId }, (tx) => changeService(tx, { operatorId, spot, changedByUserId, statement: putBackInServiceStatement(operatorId, spot), wanted: 'AVAILABLE' }));
   }
 
   async #write(lot: OwnedLot, write: (tx: Executor) => Promise<LotSpotWrite>): Promise<LotSpotWrite> {
@@ -117,13 +118,15 @@ async function spotInUseOrNotFound(tx: Executor, operatorId: string, spot: SpotP
 interface ServiceChange {
   readonly operatorId: string;
   readonly spot: SpotPlace;
+  readonly changedByUserId: string;
   readonly statement: SQL;
   readonly wanted: SpotState;
 }
 
-async function changeService(tx: Executor, { operatorId, spot, statement, wanted }: ServiceChange): Promise<LotSpotWrite> {
+async function changeService(tx: Executor, { operatorId, spot, changedByUserId, statement, wanted }: ServiceChange): Promise<LotSpotWrite> {
   const [changed] = await tx.execute<AisleIdRow>(statement);
   if (changed !== undefined) {
+    await tx.execute(insertServiceChangeStatement(spot, changedByUserId, wanted));
     return spotsWritten(changed.aisle_id);
   }
   return outcomeOfUnchangedSpot(await tx.execute<SpotStateRow>(readLiveSpotStateStatement(operatorId, spot)), wanted);

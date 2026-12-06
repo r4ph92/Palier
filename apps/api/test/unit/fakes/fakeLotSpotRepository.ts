@@ -37,6 +37,7 @@ function seededSpots(): FakeSpot[] {
 export class FakeLotSpotRepository implements LotSpotRepository {
   readonly spots: FakeSpot[] = seededSpots();
   readonly busyLots = new Set<string>();
+  readonly serviceChanges: { readonly spotId: string; readonly changedByUserId: string; readonly newState: SpotState }[] = [];
   readonly #lots: FakeLotStore;
   readonly #maps: FakeLotMapRepository;
 
@@ -95,15 +96,15 @@ export class FakeLotSpotRepository implements LotSpotRepository {
     });
   }
 
-  takeSpotOutOfService(operatorId: string, place: SpotPlace): Promise<LotSpotWrite> {
-    return this.#changeService(operatorId, place, { from: 'AVAILABLE', wanted: 'OUT_OF_SERVICE' });
+  takeSpotOutOfService(operatorId: string, place: SpotPlace, changedByUserId: string): Promise<LotSpotWrite> {
+    return this.#changeService(operatorId, place, { from: 'AVAILABLE', wanted: 'OUT_OF_SERVICE', changedByUserId });
   }
 
-  putSpotBackInService(operatorId: string, place: SpotPlace): Promise<LotSpotWrite> {
-    return this.#changeService(operatorId, place, { from: 'OUT_OF_SERVICE', wanted: 'AVAILABLE' });
+  putSpotBackInService(operatorId: string, place: SpotPlace, changedByUserId: string): Promise<LotSpotWrite> {
+    return this.#changeService(operatorId, place, { from: 'OUT_OF_SERVICE', wanted: 'AVAILABLE', changedByUserId });
   }
 
-  #changeService(operatorId: string, place: SpotPlace, { from, wanted }: { readonly from: SpotState; readonly wanted: SpotState }): Promise<LotSpotWrite> {
+  #changeService(operatorId: string, place: SpotPlace, { from, wanted, changedByUserId }: { readonly from: SpotState; readonly wanted: SpotState; readonly changedByUserId: string }): Promise<LotSpotWrite> {
     return this.#write(operatorId, place.lotId, () => {
       const spot = this.#liveSpot(place);
       if (spot === undefined) {
@@ -111,6 +112,9 @@ export class FakeLotSpotRepository implements LotSpotRepository {
       }
       if (spot.state !== wanted && (spot.state !== from || spot.isHeldBySession)) {
         return spotsRefused('SPOT_IN_USE');
+      }
+      if (spot.state !== wanted) {
+        this.serviceChanges.push({ spotId: spot.id, changedByUserId, newState: wanted });
       }
       spot.state = wanted;
       return spotsWritten(spot.aisleId);
