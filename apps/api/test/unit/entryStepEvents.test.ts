@@ -12,6 +12,7 @@ const COMMAND_ID = '00000000-0000-4000-8000-000000000961';
 const SPOT_A1_ID = '00000000-0000-4000-8000-0000000003a1';
 const WINDOW = { withinMilliseconds: 60_000 };
 const CLOSED_AT = new Date('2026-11-14T18:01:00Z');
+const OPENED_AT = new Date('2026-11-14T18:00:00Z');
 
 const julieAtEntreeDemo: SessionDraft = {
   driverId: '00000000-0000-4000-8000-000000000501',
@@ -146,7 +147,7 @@ describe('the console closing the entry loop (story #156)', () => {
   }
 
   function loopConfirmingJulie(): ScriptedSql {
-    return new ScriptedSql().answer('count-vehicle', [{ vehicle_count: 1 }]).answer('confirm-opening', [{ id: SESSION_ID, assigned_spot_id: SPOT_A1_ID }]);
+    return new ScriptedSql().answer('count-vehicle', [{ vehicle_count: 1 }]).answer('confirm-opening', [{ id: SESSION_ID, assigned_spot_id: SPOT_A1_ID, issued_at: OPENED_AT.toISOString() }]);
   }
 
   it('logs the loop in the passage transaction, after the confirmation and the spot', async () => {
@@ -168,7 +169,17 @@ describe('the console closing the entry loop (story #156)', () => {
     expect(loop.kind).toBe('ENTRY_LOOP_CLOSED');
     expect(loop.payload).toEqual({ gateId: entreeDemo.id });
     expect([loop.sessionId, loop.lotId]).toEqual([SESSION_ID, entreeDemo.lotId]);
-    expect(loop.occurredAtText).toMatch(/select "entry_confirmed_at" from parking_session where id = \$\d+/);
+    expect(loop.occurredAtText).toMatch(/greatest\(\(select entry_confirmed_at from parking_session where id = \$\d+\), \$\d+::timestamptz\)/);
+    expect(scripted.statement('confirm-opening')?.params).toContain(CLOSED_AT.toISOString());
+  });
+
+  it('dates the event no earlier than the opening it follows, and keeps the raw closing time on the session', async () => {
+    const scripted = loopConfirmingJulie();
+
+    await closeLoop(scripted);
+
+    expect(scripted.statement('append-session-event')?.params).toContain(OPENED_AT.toISOString());
+    expect(scripted.statement('confirm-opening')?.text).toMatch(/matched_opening\.issued_at::text as issued_at/);
     expect(scripted.statement('confirm-opening')?.params).toContain(CLOSED_AT.toISOString());
   });
 
