@@ -15,3 +15,5 @@
 **Hors portée.** Lever le signalement d'une place occupée (il se lève à la sortie ou quand un conducteur la déclare) ; lever plusieurs places d'un coup ; historique des signalements.
 
 **Preuve SQL.** Énoncés testés sur l'exécuteur scripté ; lecture, verrou et contraintes essayés le 2026-11-13 sur `palier_l72` dans une transaction annulée (ligne signalée lue avec niveau et allée ; signaler sans heure refusé par `spot_needs_check_since_matches_flag`).
+
+**Mise à jour #220 (2026-12-06).** `occupyAnsweredSpot` n'efface plus toujours drapeau, heure et raison : il les garde quand la place répondue est une place que la session a elle-même signalée prise (`parking_session_reported_spot`). La place est alors `OCCUPIED` et marquée ; tant que la session est active, la levée répond `SPOT_STILL_ASSIGNED`, puis la sortie la rend `AVAILABLE` toujours marquée et la levée l'accepte. Une réponse sans signalement (mauvaise allée, place présumée corrigée) lève la marque comme avant. Voir 022.
