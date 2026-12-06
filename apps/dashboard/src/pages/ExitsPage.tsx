@@ -3,12 +3,11 @@ import { useCallback } from 'react';
 import { dashboardClient } from '../api/dashboardClient.ts';
 import { useResource } from '../api/useResource.ts';
 import { CountedText } from '../components/CountedText.tsx';
-import { exitSharesOf, type ExitShare } from '../exits/exitShares.ts';
-import { formatPercent } from '../i18n/formatNumbers.ts';
+import { exitSharesOf, formatExitShare, type ExitShare } from '../exits/exitShares.ts';
 import { useLanguage, useText } from '../i18n/LanguageContext.tsx';
 import { LotSubpageFailure, LotSubpageFrame, LotSubpageLoading, type LotSubpage } from './LotSubpage.tsx';
 
-const LOADING_ROWS = 2;
+const LOADING_ROWS = 5;
 
 // Read once when the page opens: a share over 30 days does not move in the time anyone looks at it.
 export function ExitsPage({ lotId }: { readonly lotId: string }) {
@@ -31,28 +30,33 @@ export function ExitsPage({ lotId }: { readonly lotId: string }) {
 function ExitsView({ shares }: { readonly shares: LotExitShares }) {
   const { exits: text } = useText();
   if (shares.totalExits === 0) {
-    return <p>{text.empty}</p>;
+    return (
+      <>
+        <p>{text.empty}</p>
+        <p className="lead muted">{text.emptyHint}</p>
+      </>
+    );
   }
   return (
     <>
+      <ShareList shares={exitSharesOf(shares)} />
       <p className="count-line">
         <CountedText template={text.summary} count={shares.totalExits} />
       </p>
-      <ShareList shares={exitSharesOf(shares)} />
-      <p className="muted">{text.hint}</p>
+      <p className="lead muted">{text.hint}</p>
     </>
   );
 }
 
-// The dots only separate the shares on a wide line: they are hidden from a screen reader, which reads a list.
+// The dots stay in the text for #78 but are hidden from the eye and from a screen reader: each row is its own item.
 function ShareList({ shares }: { readonly shares: readonly ExitShare[] }) {
   const { text, language } = useLanguage();
   return (
-    <ul className="share-list" aria-label={text.exits.listLabel}>
+    <ul className="row-list" aria-label={text.exits.listLabel}>
       {shares.map(({ method, percent }, index) => (
-        <li key={method}>
-          {text.exits.methods[method]} <span className="figure">{formatPercent(percent, language)}</span>
-          {index < shares.length - 1 ? <span aria-hidden="true"> ·</span> : null}{' '}
+        <li key={method} className="row share-row">
+          <span>{text.exits.methods[method]}</span> <span className="figure">{formatExitShare(percent, language)}</span>
+          {index < shares.length - 1 ? <span className="share-separator" aria-hidden="true"> ·</span> : null}{' '}
         </li>
       ))}
     </ul>
