@@ -379,6 +379,13 @@
       "when": 1796592167026,
       "tag": "0053_spot_service_change",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796595091491,
+      "tag": "0054_spot_reported_taken_kind",
+      "breakpoints": true
     }
   ]
 }
