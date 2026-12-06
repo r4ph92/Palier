@@ -1,7 +1,7 @@
 import type { GateIdentity, GatePassageResponse } from '@palier/shared-types';
 import { describe, expect, it } from 'vitest';
 import { ONLINE, isLoopAvailable } from '../../src/http/demo/offlineControls.js';
-import { applyPressOutcome, isKeyInputLocked, loopToFocusAfterPress, patchIfKeyUnchanged } from '../../src/http/demo/pressOutcome.js';
+import { applyPressOutcome, isKeyInputLocked, loopToFocusAfterPress } from '../../src/http/demo/pressOutcome.js';
 import { messageText, type ConsoleMessage } from '../../src/http/demo/consoleText.js';
 
 const entree: GateIdentity = { id: 'gate-501', name: 'Entrée Démo', kind: 'ENTRY', lotName: 'Parking Démo' };
@@ -12,7 +12,7 @@ const SORTIE_KEY = 'sortie-key';
 
 describe('applyPressOutcome', () => {
   it('shows the identity, the passage and the message of a press whose key is still in the field', () => {
-    const patch = applyPressOutcome({ deviceKey: ENTREE_KEY, passages: [] }, ENTREE_KEY, { kind: 'recorded', identity: entree, passage });
+    const patch = applyPressOutcome({ passages: [] }, { kind: 'recorded', identity: entree, passage }, false);
 
     expect(patch.identity).toBe(entree);
     expect(patch.passages).toEqual([passage]);
@@ -22,7 +22,7 @@ describe('applyPressOutcome', () => {
   it('keeps the Sortie Démo identity when a stale Entrée Démo answer arrives after the key changed', () => {
     const state = { deviceKey: SORTIE_KEY, passages: [], identity: sortie, connection: ONLINE };
 
-    const patch = applyPressOutcome(state, ENTREE_KEY, { kind: 'wrongLoop', identity: entree });
+    const patch = applyPressOutcome(state, { kind: 'wrongLoop', identity: entree }, true);
     const afterwards = { ...state, ...patch };
 
     expect(afterwards.identity).toBe(sortie);
@@ -31,7 +31,7 @@ describe('applyPressOutcome', () => {
   });
 
   it('keeps the passage the server counted when the key changed meanwhile', () => {
-    const patch = applyPressOutcome({ deviceKey: SORTIE_KEY, passages: [] }, ENTREE_KEY, { kind: 'recorded', identity: entree, passage });
+    const patch = applyPressOutcome({ passages: [] }, { kind: 'recorded', identity: entree, passage }, true);
 
     expect(patch).toEqual({ passages: [passage] });
   });
@@ -42,7 +42,7 @@ describe('applyPressOutcome', () => {
   ] as const)('names the %s button when the gate is of that kind', (kind, key) => {
     const identity = kind === 'ENTRY' ? entree : sortie;
 
-    const patch = applyPressOutcome({ deviceKey: ENTREE_KEY, passages: [] }, ENTREE_KEY, { kind: 'wrongLoop', identity });
+    const patch = applyPressOutcome({ passages: [] }, { kind: 'wrongLoop', identity }, false);
 
     expect(patch.message).toEqual({ key, isError: true });
     expect(messageText('fr', patch.message as ConsoleMessage)).toContain(kind === 'ENTRY' ? 'Boucle d’entrée fermée' : 'Boucle de sortie fermée');
@@ -50,17 +50,10 @@ describe('applyPressOutcome', () => {
 
   it('announces two passages in a row with different texts', () => {
     const later = { ...passage, closedAt: '2026-11-17T19:03:19.000Z' };
-    const first = applyPressOutcome({ deviceKey: ENTREE_KEY, passages: [] }, ENTREE_KEY, { kind: 'recorded', identity: entree, passage });
-    const second = applyPressOutcome({ deviceKey: ENTREE_KEY, passages: [] }, ENTREE_KEY, { kind: 'recorded', identity: entree, passage: later });
+    const first = applyPressOutcome({ passages: [] }, { kind: 'recorded', identity: entree, passage }, false);
+    const second = applyPressOutcome({ passages: [] }, { kind: 'recorded', identity: entree, passage: later }, false);
 
     expect(messageText('fr', second.message as ConsoleMessage)).not.toBe(messageText('fr', first.message as ConsoleMessage));
-  });
-});
-
-describe('patchIfKeyUnchanged', () => {
-  it('drops a patch built for another key', () => {
-    expect(patchIfKeyUnchanged({ deviceKey: SORTIE_KEY }, ENTREE_KEY, { identity: entree })).toEqual({});
-    expect(patchIfKeyUnchanged({ deviceKey: ENTREE_KEY }, ENTREE_KEY, { identity: entree })).toEqual({ identity: entree });
   });
 });
 
@@ -83,15 +76,19 @@ describe('isKeyInputLocked', () => {
 
 describe('loopToFocusAfterPress', () => {
   it('moves the focus to the enabled loop when a wrong press disabled the pressed one', () => {
-    expect(loopToFocusAfterPress('ENTRY', { deviceKey: SORTIE_KEY, identity: sortie, connection: ONLINE })).toBe('EXIT');
-    expect(loopToFocusAfterPress('EXIT', { deviceKey: ENTREE_KEY, identity: entree, connection: ONLINE })).toBe('ENTRY');
+    expect(loopToFocusAfterPress('ENTRY', { deviceKey: SORTIE_KEY, identity: sortie, connection: ONLINE }, false)).toBe('EXIT');
+    expect(loopToFocusAfterPress('EXIT', { deviceKey: ENTREE_KEY, identity: entree, connection: ONLINE }, false)).toBe('ENTRY');
   });
 
   it('leaves the focus when the pressed loop is still enabled', () => {
-    expect(loopToFocusAfterPress('ENTRY', { deviceKey: ENTREE_KEY, identity: entree, connection: ONLINE })).toBeNull();
+    expect(loopToFocusAfterPress('ENTRY', { deviceKey: ENTREE_KEY, identity: entree, connection: ONLINE }, false)).toBeNull();
   });
 
   it('leaves the focus when no loop is enabled', () => {
-    expect(loopToFocusAfterPress('ENTRY', { deviceKey: '', identity: null, connection: ONLINE })).toBeNull();
+    expect(loopToFocusAfterPress('ENTRY', { deviceKey: '', identity: null, connection: ONLINE }, false)).toBeNull();
+  });
+
+  it('leaves the focus where the user moved it, even if the pressed loop was disabled', () => {
+    expect(loopToFocusAfterPress('ENTRY', { deviceKey: SORTIE_KEY, identity: sortie, connection: ONLINE }, true)).toBeNull();
   });
 });
