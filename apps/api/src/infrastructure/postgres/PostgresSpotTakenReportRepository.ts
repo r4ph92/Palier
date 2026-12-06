@@ -4,6 +4,7 @@ import type { Database, Transaction } from './database.ts';
 import { inLotLock, orLotBusy } from './lockParkingLot.ts';
 import { flagAssignedSpotToCheck, readSessionLot } from './parkedAnswerStatements.ts';
 import { spotOf } from './spotLabel.ts';
+import { type LoggedReport, logNoneFree, logReassignment } from './spotTakenEvents.ts';
 import { claimFirstFittingSpot, OCCUPIED_BY_REPORT, readFreeSpotsNoSessionHolds, type SpotChooser } from './spotClaim.ts';
 import { askWhereParkedAfterReport, lockReportingSession, readReportHistory, reassignSession, recordReportedSpot, type ReportingSession } from './spotTakenStatements.ts';
 
@@ -38,24 +39,27 @@ async function reportUnderLotLock(tx: Transaction, report: SpotTakenReport, lotI
     await flagAssignedSpotToCheck(tx, session.assignedSpot.id, 'REPORTED_TAKEN');
   }
   await recordReportedSpot(tx, { sessionId: report.sessionId, spotId: session.assignedSpot.id, lotId });
-  return moveDriver(tx, { sessionId: report.sessionId, lotId, session, reportedSpotIds });
+  const logged: LoggedReport = { sessionId: report.sessionId, lotId, reportedSpot: session.assignedSpot, flaggedToCheck: plan.flagsReported };
+  return moveDriver(tx, { logged, session, reportedSpotIds });
 }
 
 interface DriverToMove {
-  readonly sessionId: string;
-  readonly lotId: string;
+  readonly logged: LoggedReport;
   readonly session: ReportingSession;
   readonly reportedSpotIds: ReadonlySet<string>;
 }
 
-async function moveDriver(tx: Transaction, { sessionId, lotId, session, reportedSpotIds }: DriverToMove): Promise<SpotTakenOutcome> {
+async function moveDriver(tx: Transaction, { logged, session, reportedSpotIds }: DriverToMove): Promise<SpotTakenOutcome> {
+  const { sessionId, lotId } = logged;
   const { needs, assignedSpot } = session;
   const choose: SpotChooser = (vehicleNeeds, freeSpots) => chooseReplacementSpot(vehicleNeeds, freeSpots, { ...assignedSpot, earlierReportIds: reportedSpotIds });
   const claimed = await claimFirstFittingSpot(tx, { lotId, needs, target: OCCUPIED_BY_REPORT, choose, readCandidates: readFreeSpotsNoSessionHolds });
   if (claimed === undefined) {
     await askWhereParkedAfterReport(tx, sessionId, assignedSpot.aisleId);
+    await logNoneFree(tx, logged);
     return { outcome: 'none-free' };
   }
   await reassignSession(tx, sessionId, claimed.id);
+  await logReassignment(tx, logged, claimed);
   return { outcome: 'reassigned', spot: spotOf(claimed) };
 }
