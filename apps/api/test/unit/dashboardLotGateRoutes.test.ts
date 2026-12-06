@@ -172,7 +172,9 @@ describe('dashboard gate routes', () => {
       const cookies = await pierreOnGarageRoy();
 
       expect((await routes.changeGate(cookies, ENTREE_ROY_ID, { ...settingsOf(entreePrincipale), endpoint: 'http://a.ca' })).json()).toMatchObject({ error: 'GATE_ENDPOINT_NOT_HTTPS' });
-      const changed = await routes.changeGate(cookies, ENTREE_ROY_ID, { ...entreePrincipale, name: 'Entrée Roy', kind: 'EXIT' });
+      const forged = await routes.changeGate(cookies, ENTREE_ROY_ID, { ...settingsOf(entreePrincipale), name: 'Entrée Roy', kind: 'EXIT' });
+      expect(forged.statusCode).toBe(400);
+      const changed = await routes.changeGate(cookies, ENTREE_ROY_ID, { ...settingsOf(entreePrincipale), name: 'Entrée Roy' });
       expect(gateNamed(changed.json<DashboardLotGates>(), 'Entrée Roy')).toMatchObject({ kind: 'ENTRY', integrationKind: 'ACCESS_CONTROL_API' });
     });
   });

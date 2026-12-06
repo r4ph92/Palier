@@ -62,14 +62,23 @@ describe('go-live input under attack (QA #68)', () => {
     expect((await routes.attestWifi(cookies, { ...measured, ...change })).statusCode).toBe(200);
   });
 
-  it('keeps markup and SQL in a note as plain text, and never takes the lot online through extra keys', async () => {
+  it('keeps markup and SQL in a note as plain text, and never takes the lot online', async () => {
     const cookies = await signedIn();
     const note = `<script>alert(1)</script> P1'); update parking_lot set is_online = true; --`;
 
-    const response = await routes.attestWifi(cookies, { ...measured, note, isOnline: true, wifi_verified_at: '2000-01-01' });
+    const response = await routes.attestWifi(cookies, { ...measured, note });
 
     expect(response.json<LotPublication>().wifi).toEqual({ measuredOn: measured.measuredOn, note });
     expect(response.json<LotPublication>().isOnline).toBe(false);
+  });
+
+  it('refuses extra keys in an attestation, and takes the lot online through none', async () => {
+    const cookies = await signedIn();
+
+    const response = await routes.attestWifi(cookies, { ...measured, isOnline: true, wifi_verified_at: '2000-01-01' });
+
+    expect(response.statusCode).toBe(400);
+    expect(publication.changes).toEqual([]);
   });
 
   it.each([

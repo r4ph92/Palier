@@ -122,22 +122,25 @@ describe('dashboard lot map routes under attack (QA #65)', () => {
     expect((await readMap(cookies)).json()).toEqual(map);
   });
 
-  it('saves only the four sides of a rectangle sent with an extra key, and no exit lane flag from the body', async () => {
+  it('refuses a level body with a field the route does not know, and adds no level', async () => {
+    const cookies = await signInPierre();
+    const map = (await readMap(cookies)).json<DashboardLotMap>();
+
+    const response = await server.inject({ method: 'POST', url: `/v1/dashboard/lots/${GARAGE_ROY_ID}/levels`, cookies, headers: writeHeader, payload: { code: 'P3', displayOrder: 1 } });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({ error: 'FST_ERR_VALIDATION' });
+    expect((await readMap(cookies)).json()).toEqual(map);
+  });
+
+  it('refuses a rectangle sent with an extra key and an exit lane flag in the body, and adds no aisle', async () => {
     const cookies = await signInPierre();
     const map = await garageRoyWith(cookies, ['P1']);
 
-    const response = await addAisle(cookies, idOf(map, 'P1'), { code: 'A', beaconMinor: 5, rectangle: { ...rectangle, z: 1 }, isExitLane: true });
+    const extraKey = await addAisle(cookies, idOf(map, 'P1'), { code: 'A', beaconMinor: 5, rectangle: { ...rectangle, z: 1 } });
+    const extraField = await addAisle(cookies, idOf(map, 'P1'), { code: 'A', beaconMinor: 5, rectangle, isExitLane: true });
 
-    expect(response.statusCode).toBe(200);
-    expect(response.json<DashboardLotMap>().levels[0]?.aisles.find(({ code }) => code === 'A')).toEqual({
-      id: expect.any(String),
-      code: 'A',
-      beaconMinor: 5,
-      isExitLane: false,
-      rectangle,
-      batteryPercent: null,
-      batteryReportedAt: null,
-      batteryStatus: 'UNKNOWN',
-    });
+    expect([extraKey.statusCode, extraField.statusCode]).toEqual([400, 400]);
+    expect((await readMap(cookies)).json()).toEqual(map);
   });
 });
