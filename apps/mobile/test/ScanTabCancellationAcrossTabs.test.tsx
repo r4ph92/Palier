@@ -26,7 +26,7 @@ async function advance(milliseconds: number): Promise<void> {
 async function julieOpensEntreeDemo(language: SupportedLanguage) {
   const entryClient = new FakeEntryClient();
   const parkingSession = new FakeParkingSessionClient(null);
-  await renderPalierApp({ ...signedInJulie(), language, testSignInEnabled: false, clients: () => ({ entry: entryClient, parkingSession }) });
+  await renderPalierApp({ ...signedInJulie(), language, testSignIn: null, clients: () => ({ entry: entryClient, parkingSession }) });
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync });
   const text = TEXT[language];
   await user.press(await screen.findByRole('tab', { name: text.scan }));

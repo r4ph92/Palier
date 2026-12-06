@@ -28,7 +28,7 @@ async function relaunchAtB3(language: SupportedLanguage = 'fr', session = julieA
   const toolkit = createSimulatedToolkit(() => Date.now());
   const positioning = new PositioningCore(toolkit.module);
   const parkingSession = new FakeParkingSessionClient(session);
-  await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, language, developerEntry: toolkit.bind(positioning), positioning, clients: () => ({ parkingSession }) });
+  await renderPalierApp({ ...signedInJulie(), testSignIn: null, language, developerEntry: toolkit.bind(positioning), positioning, clients: () => ({ parkingSession }) });
   await screen.findByRole('tab', { name: 'Session', selected: true });
   const simulator = toolkit.module as SimulatedPositioningModule;
   return { user: userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync }), simulator, parkingSession };
@@ -128,7 +128,7 @@ const START_MAJOR_1 = `startMonitoring uuid=${MONITORED_UUID} major=1`;
 async function relaunchWith(session: CurrentParkingSession | null, language: SupportedLanguage = 'fr') {
   const rig = positioningRig();
   const parkingSession = new FakeParkingSessionClient(session);
-  await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, language, positioning: rig.core, clients: () => ({ parkingSession }) });
+  await renderPalierApp({ ...signedInJulie(), testSignIn: null, language, positioning: rig.core, clients: () => ({ parkingSession }) });
   await screen.findByRole('tab', { name: 'Session', selected: true });
   const enterAisle = (minor: number) => act(async () => rig.simulator.enterAisle(minor));
   return { ...rig, parkingSession, enterAisle };

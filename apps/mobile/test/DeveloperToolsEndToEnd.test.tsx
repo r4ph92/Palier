@@ -17,7 +17,7 @@ function wireDeveloperTools() {
 
 async function renderSignedInApp(language: 'fr' | 'en') {
   const { positioningCore, developerEntry } = wireDeveloperTools();
-  await renderPalierApp({ ...signedInJulie(), language, testSignInEnabled: false, developerEntry });
+  await renderPalierApp({ ...signedInJulie(), language, testSignIn: null, developerEntry });
   return { user: userEvent.setup(), positioningCore };
 }
 

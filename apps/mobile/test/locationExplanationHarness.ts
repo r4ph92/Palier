@@ -60,7 +60,7 @@ export async function signInAndOpenScanner(harness: Harness = {}) {
   const entry = new FakeEntryClient();
   await renderPalierApp({
     ...signedInJulie(),
-    testSignInEnabled: harness.testSignInEnabled ?? false,
+    ...(harness.testSignInEnabled ? {} : { testSignIn: null }),
     language: harness.language ?? 'fr',
     clients: () => ({ backgroundLocation: location, locationExplanation: store, parkingSession, location: homeLocation, entry }),
   });

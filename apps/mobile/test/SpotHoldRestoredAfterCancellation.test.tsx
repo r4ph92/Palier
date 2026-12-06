@@ -20,7 +20,7 @@ describe('a hold used by an entry that is then cancelled', () => {
     const spotHold = new FakeSpotHoldClient(julieHoldAtParkingDemo());
     const entry = new FakeEntryClient();
     const parkingSession = new FakeParkingSessionClient(null);
-    await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, clients: () => ({ entry, parkingSession, spotHold }) });
+    await renderPalierApp({ ...signedInJulie(), testSignIn: null, clients: () => ({ entry, parkingSession, spotHold }) });
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync });
     await user.press(await screen.findByRole('tab', { name: 'Scanner' }));
     parkingSession.session = julieAtParkingDemo({ state: 'CREATED', elapsedMinutes: 0, amountCents: 75 });

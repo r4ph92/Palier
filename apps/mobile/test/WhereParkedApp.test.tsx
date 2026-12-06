@@ -20,7 +20,7 @@ describe('asking where Julie parked after a walk in another aisle (story #21)', 
     const toolkit = createSimulatedToolkit(() => Date.now());
     const positioning = new PositioningCore(toolkit.module);
     const parkingSession = new FakeParkingSessionClient(julieAtParkingDemo());
-    await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, developerEntry: toolkit.bind(positioning), positioning, clients: () => ({ parkingSession }) });
+    await renderPalierApp({ ...signedInJulie(), testSignIn: null, developerEntry: toolkit.bind(positioning), positioning, clients: () => ({ parkingSession }) });
     await screen.findByText(GO_TO_A1, visibleText);
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync });
     await user.press(screen.getByRole('tab', { name: 'Compte' }));

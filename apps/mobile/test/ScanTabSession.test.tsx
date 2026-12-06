@@ -9,7 +9,7 @@ import { acceptShownTariff } from './acceptShownTariff';
 const NEW_SESSION = julieAtParkingDemo({ state: 'CREATED', elapsedMinutes: 0, amountCents: 75 });
 
 async function scanAtEntreeDemo(parkingSession: FakeParkingSessionClient, readAfterScan: CurrentParkingSession = NEW_SESSION) {
-  await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, clients: () => ({ entry: new FakeEntryClient(), parkingSession }) });
+  await renderPalierApp({ ...signedInJulie(), testSignIn: null, clients: () => ({ entry: new FakeEntryClient(), parkingSession }) });
   const user = userEvent.setup();
   await user.press(await screen.findByRole('tab', { name: 'Scanner' }));
   await screen.findByText('Aucune session en cours');

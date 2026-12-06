@@ -21,7 +21,7 @@ async function signedInWithoutSession() {
   const positioning = new PositioningCore(toolkit.module);
   const parkingSession = new FakeParkingSessionClient(null);
   const clients = () => ({ entry: new FakeEntryClient(), parkingSession });
-  await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, developerEntry: toolkit.bind(positioning), positioning, clients });
+  await renderPalierApp({ ...signedInJulie(), testSignIn: null, developerEntry: toolkit.bind(positioning), positioning, clients });
   await closeStartupScanner();
   await screen.findByText('Parking Démo');
   return { user: userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync }), parkingSession };
@@ -84,7 +84,7 @@ describe('beacon monitoring over the session (story #17)', () => {
 describe('signing out', () => {
   it('sends no stopMonitoring when Julie had no session', async () => {
     const { core, commands } = positioningRig();
-    await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, positioning: core, clients: () => ({ parkingSession: new FakeParkingSessionClient(null) }) });
+    await renderPalierApp({ ...signedInJulie(), testSignIn: null, positioning: core, clients: () => ({ parkingSession: new FakeParkingSessionClient(null) }) });
     const user = userEvent.setup();
     await user.press(await screen.findByRole('tab', { name: 'Compte' }));
 
@@ -95,7 +95,7 @@ describe('signing out', () => {
 
   it('stops monitoring when Julie signs out during her session', async () => {
     const { core, commands } = positioningRig();
-    await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, positioning: core, clients: () => ({ parkingSession: new FakeParkingSessionClient(julieAtB3()) }) });
+    await renderPalierApp({ ...signedInJulie(), testSignIn: null, positioning: core, clients: () => ({ parkingSession: new FakeParkingSessionClient(julieAtB3()) }) });
     const user = userEvent.setup();
     await user.press(await screen.findByRole('tab', { name: 'Compte' }));
 

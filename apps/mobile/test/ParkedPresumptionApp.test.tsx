@@ -21,7 +21,7 @@ async function julieAtA1WithPanel(language: SupportedLanguage = 'fr') {
   const toolkit = createSimulatedToolkit(() => Date.now());
   const positioning = new PositioningCore(toolkit.module);
   const parkingSession = new FakeParkingSessionClient(julieAtParkingDemo());
-  await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, language, developerEntry: toolkit.bind(positioning), positioning, clients: () => ({ parkingSession }) });
+  await renderPalierApp({ ...signedInJulie(), testSignIn: null, language, developerEntry: toolkit.bind(positioning), positioning, clients: () => ({ parkingSession }) });
   await screen.findByText(GO_TO_A1, visibleText);
   return { user: userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync }), parkingSession };
 }

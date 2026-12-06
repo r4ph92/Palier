@@ -9,7 +9,7 @@ const developerEntry: DeveloperEntry = {
 };
 
 async function renderSignedInApp(entry: DeveloperEntry | undefined) {
-  return renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, developerEntry: entry });
+  return renderPalierApp({ ...signedInJulie(), testSignIn: null, developerEntry: entry });
 }
 
 describe('Account developer entry', () => {

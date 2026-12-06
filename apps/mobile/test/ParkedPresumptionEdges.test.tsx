@@ -66,7 +66,7 @@ async function scanAndConfirmAtA1(language: SupportedLanguage) {
   const positioning = new PositioningCore(toolkit.module);
   const entry = new FakeEntryClient();
   const parkingSession = new FakeParkingSessionClient(null);
-  await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, language, developerEntry: toolkit.bind(positioning), positioning, clients: () => ({ entry, parkingSession }) });
+  await renderPalierApp({ ...signedInJulie(), testSignIn: null, language, developerEntry: toolkit.bind(positioning), positioning, clients: () => ({ entry, parkingSession }) });
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync });
   await user.press(await screen.findByRole('tab', { name: language === 'fr' ? 'Scanner' : 'Scan' }));
   parkingSession.session = julieAtParkingDemo({ state: 'CREATED', elapsedMinutes: 0, amountCents: 75 });
@@ -128,7 +128,7 @@ describe('the automatic detection notice once parked (story #18)', () => {
     const backgroundLocation = new FakeBackgroundLocationClient();
     backgroundLocation.hasAlwaysPermission = false;
     const parkingSession = new FakeParkingSessionClient(julieAtParkingDemo({ state }));
-    await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, clients: () => ({ parkingSession, backgroundLocation }) });
+    await renderPalierApp({ ...signedInJulie(), testSignIn: null, clients: () => ({ parkingSession, backgroundLocation }) });
     await screen.findByRole('tab', { name: 'Session', selected: true });
     await act(async () => undefined);
 

@@ -1,11 +1,11 @@
 import { AccessibilityInfo } from 'react-native';
 import { render, screen, userEvent } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { PalierStatusError } from '../src/api/LotsClient';
 import { applyLanguage, type SupportedLanguage } from '../src/i18n/i18n';
 import { SignInScreen } from '../src/screens/SignInScreen';
-import { TestSignInSection } from '../src/testSignIn/TestSignInSection';
+import type { TestSignIn } from '../src/testSignIn/TestSignIn';
 import { FakeAuthClient, FakeTestSignInClient, julie } from './fakeAuth';
+import { fakeTestSignIn } from './fakeTestSignIn';
 
 const SAFE_AREA_METRICS = {
   frame: { x: 0, y: 0, width: 393, height: 852 },
@@ -13,21 +13,23 @@ const SAFE_AREA_METRICS = {
 };
 
 interface RenderOptions {
-  readonly testSignInEnabled?: boolean;
+  readonly testSignIn?: TestSignIn | null;
   readonly language?: SupportedLanguage;
-  readonly testSignInClient?: FakeTestSignInClient;
-  readonly onSignIn?: (driverId: string) => Promise<void>;
+  readonly onSignedIn?: (token: string) => Promise<void>;
+}
+
+function newTestSignInClient() {
+  return new FakeTestSignInClient(new FakeAuthClient());
 }
 
 async function renderSignInScreen(options: RenderOptions = {}) {
   applyLanguage(options.language ?? 'fr');
-  const client = options.testSignInClient ?? new FakeTestSignInClient(new FakeAuthClient());
-  const testSignIn = (options.testSignInEnabled ?? true) ? { Section: TestSignInSection, client } : null;
+  const testSignIn = options.testSignIn === undefined ? fakeTestSignIn(newTestSignInClient()) : options.testSignIn;
   return render(
     <SafeAreaProvider initialMetrics={SAFE_AREA_METRICS}>
       <SignInScreen
         testSignIn={testSignIn}
-        onSignIn={options.onSignIn ?? (() => Promise.resolve())}
+        onSignedIn={options.onSignedIn ?? (() => Promise.resolve())}
         onContinueWith={() => Promise.resolve()}
       />
     </SafeAreaProvider>,
@@ -45,37 +47,38 @@ describe('SignInScreen with test sign-in enabled', () => {
   });
 
   it('signs in as the driver who is picked', async () => {
-    const onSignIn = jest.fn(() => Promise.resolve());
-    await renderSignInScreen({ onSignIn });
+    const onSignedIn = jest.fn(() => Promise.resolve());
+    await renderSignInScreen({ onSignedIn });
     const user = userEvent.setup();
 
     await user.press(screen.getByRole('button', { name: 'Connexion de test' }));
     await user.press(await screen.findByRole('button', { name: 'Julie Tremblay' }));
 
-    expect(onSignIn).toHaveBeenCalledWith(`${julie.id}-token`);
+    expect(onSignedIn).toHaveBeenCalledWith(`${julie.id}-token`);
   });
 
   it('offers to try again when the drivers cannot be loaded', async () => {
-    const testSignInClient = new FakeTestSignInClient(new FakeAuthClient());
-    testSignInClient.driversListIsReachable = false;
-    await renderSignInScreen({ testSignInClient });
+    const client = newTestSignInClient();
+    client.driversListIsReachable = false;
+    await renderSignInScreen({ testSignIn: fakeTestSignIn(client) });
     const user = userEvent.setup();
 
     await user.press(screen.getByRole('button', { name: 'Connexion de test' }));
     expect(await screen.findByText('Impossible de joindre Palier.')).toBeOnTheScreen();
 
-    testSignInClient.driversListIsReachable = true;
+    client.driversListIsReachable = true;
     await user.press(screen.getByRole('button', { name: 'Réessayer' }));
 
     expect(await screen.findByRole('button', { name: 'Julie Tremblay' })).toBeOnTheScreen();
   });
 
   it('says a driver removed by a reseed no longer exists, and lists the drivers again', async () => {
-    const testSignInClient = new FakeTestSignInClient(new FakeAuthClient());
-    const listDrivers = jest.spyOn(testSignInClient, 'listTestDrivers');
+    const client = newTestSignInClient();
+    client.driverIsGone = true;
+    const listDrivers = jest.spyOn(client, 'listTestDrivers');
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
-    const onSignIn = jest.fn(() => Promise.reject(new PalierStatusError(404)));
-    await renderSignInScreen({ testSignInClient, onSignIn });
+    const onSignedIn = jest.fn(() => Promise.resolve());
+    await renderSignInScreen({ testSignIn: fakeTestSignIn(client), onSignedIn });
     const user = userEvent.setup();
 
     await user.press(screen.getByRole('button', { name: 'Connexion de test' }));
@@ -84,6 +87,7 @@ describe('SignInScreen with test sign-in enabled', () => {
     expect(await screen.findByText('Ce conducteur n’existe plus.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Marc Gagnon' })).toBeOnTheScreen();
     expect(screen.queryByText('Impossible de joindre Palier.')).not.toBeOnTheScreen();
+    expect(onSignedIn).not.toHaveBeenCalled();
     expect(listDrivers).toHaveBeenCalledTimes(2);
     expect(announce).toHaveBeenCalledWith('Ce conducteur n’existe plus.');
     announce.mockRestore();
@@ -107,7 +111,7 @@ describe('SignInScreen with test sign-in enabled', () => {
 
 describe('SignInScreen in a production build', () => {
   it('shows no test sign-in', async () => {
-    await renderSignInScreen({ testSignInEnabled: false });
+    await renderSignInScreen({ testSignIn: null });
 
     expect(screen.getByText('Connexion')).toBeOnTheScreen();
     expect(screen.queryByText('Connexion de test')).not.toBeOnTheScreen();

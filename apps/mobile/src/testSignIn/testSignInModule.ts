@@ -1,7 +1,11 @@
+import { createElement } from 'react';
 import { HttpTestSignInClient } from './HttpTestSignInClient';
-import type { TestSignInModule } from './TestSignIn';
+import type { TestSignIn, TestSignInModule } from './TestSignIn';
 import { TestSignInSection } from './TestSignInSection';
 
-export const testSignInModule: TestSignInModule = {
-  createTestSignIn: (baseUrl) => ({ Section: TestSignInSection, client: new HttpTestSignInClient({ baseUrl }) }),
-};
+function createTestSignIn(baseUrl: string): TestSignIn {
+  const client = new HttpTestSignInClient({ baseUrl });
+  return { Section: ({ onSignedIn }) => createElement(TestSignInSection, { client, onSignedIn }) };
+}
+
+export const testSignInModule: TestSignInModule = { createTestSignIn };

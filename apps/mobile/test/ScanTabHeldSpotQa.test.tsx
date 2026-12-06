@@ -18,7 +18,7 @@ async function julieHoldingOnTheScanner(language: 'fr' | 'en' = 'fr') {
   await renderPalierApp({
     ...signedInJulie(),
     language,
-    testSignInEnabled: false,
+    testSignIn: null,
     clients: () => ({ entry, parkingSession: new FakeParkingSessionClient(null), spotHold, lots: new FakeLotsClient(parkingDemoWith(0)) }),
   });
 

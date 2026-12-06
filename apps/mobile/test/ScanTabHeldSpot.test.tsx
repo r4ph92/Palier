@@ -11,7 +11,7 @@ async function scanWithHold(entry: FakeEntryClient) {
   const spotHold = new FakeSpotHoldClient(julieHoldAtParkingDemo());
   await renderPalierApp({
     ...signedInJulie(),
-    testSignInEnabled: false,
+    testSignIn: null,
     clients: () => ({ entry, parkingSession: new FakeParkingSessionClient(null), spotHold, lots: new FakeLotsClient(parkingDemoWith(0)) }),
   });
 

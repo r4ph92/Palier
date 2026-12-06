@@ -9,12 +9,12 @@ import { biometricSession, secureTokenStore } from './TokenStore';
 type RestoreSession = (token: string, restored: boolean) => Promise<void>;
 
 interface BiometricUnlockProps {
-  readonly onSignIn: RestoreSession;
+  readonly onSignedIn: RestoreSession;
 }
 
 // Shown only once a session was saved behind Face ID or Touch ID on this device.
-export function BiometricUnlock({ onSignIn }: BiometricUnlockProps) {
-  const { canUnlock, failed, isUnlocking, unlock } = useBiometricUnlock(onSignIn);
+export function BiometricUnlock({ onSignedIn }: BiometricUnlockProps) {
+  const { canUnlock, failed, isUnlocking, unlock } = useBiometricUnlock(onSignedIn);
   if (!canUnlock) {
     return null;
   }
@@ -26,7 +26,7 @@ export function BiometricUnlock({ onSignIn }: BiometricUnlockProps) {
   );
 }
 
-function useBiometricUnlock(onSignIn: RestoreSession) {
+function useBiometricUnlock(onSignedIn: RestoreSession) {
   const [canUnlock, setCanUnlock] = useState(false);
   const [failed, setFailed] = useState(false);
   const { runningKey, run } = useSingleFlight<'unlock'>();
@@ -37,7 +37,7 @@ function useBiometricUnlock(onSignIn: RestoreSession) {
     run('unlock', async () => {
       setFailed(false);
       try {
-        await restoreWithBiometrics(onSignIn);
+        await restoreWithBiometrics(onSignedIn);
       } catch (error) {
         await settleFailedUnlock(error, setCanUnlock, setFailed);
       }
@@ -45,12 +45,12 @@ function useBiometricUnlock(onSignIn: RestoreSession) {
   return { canUnlock, failed, isUnlocking: runningKey !== null, unlock };
 }
 
-async function restoreWithBiometrics(onSignIn: RestoreSession): Promise<void> {
+async function restoreWithBiometrics(onSignedIn: RestoreSession): Promise<void> {
   const token = await biometricSession.unlock();
   if (token === null) {
     throw new Error('No saved session');
   }
-  await onSignIn(token, true);
+  await onSignedIn(token, true);
 }
 
 // The keychain reports a dismissed Face ID prompt only through its message, so that is what is matched.

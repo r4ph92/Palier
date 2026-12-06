@@ -7,7 +7,7 @@ import type { SupportedLanguage } from '../src/i18n/i18n';
 import { visibleText } from './visibleText';
 
 async function relaunchAsJulie(parkingSession: FakeParkingSessionClient, language: SupportedLanguage = 'fr') {
-  await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, language, clients: () => ({ parkingSession }) });
+  await renderPalierApp({ ...signedInJulie(), testSignIn: null, language, clients: () => ({ parkingSession }) });
 }
 
 async function advance(milliseconds: number) {

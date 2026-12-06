@@ -18,7 +18,7 @@ describe('a vehicle request refused for a missing privacy notice', () => {
       setDefaultVehicle: () => Promise.reject(new Error('not used in this test')),
       deleteVehicle: () => Promise.reject(new Error('not used in this test')),
     });
-    await renderPalierApp({ authClient, tokenStore, testSignInEnabled: false, clients: (session) => ({ vehicles: vehicles(session) }) });
+    await renderPalierApp({ authClient, tokenStore, testSignIn: null, clients: (session) => ({ vehicles: vehicles(session) }) });
     const user = userEvent.setup();
 
     await user.press(await screen.findByRole('tab', { name: 'Compte' }));

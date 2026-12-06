@@ -50,7 +50,7 @@ function exactly(text: string): RegExp {
 }
 
 async function openReceipts(receipts: FakeReceiptClient, language: 'fr' | 'en' = 'fr') {
-  await renderPalierApp({ ...signedInJulie(), testSignInEnabled: false, language, clients: () => ({ receipts }) });
+  await renderPalierApp({ ...signedInJulie(), testSignIn: null, language, clients: () => ({ receipts }) });
   const user = userEvent.setup();
   await user.press(await screen.findByRole('tab', { name: language === 'fr' ? 'Compte' : 'Account' }));
   await user.press(screen.getByRole('button', { name: language === 'fr' ? 'Reçus' : 'Receipts' }));

@@ -6,7 +6,8 @@ import { PalierApp } from '../src/PalierApp';
 import type { ParkedSignalQueue } from '../src/parkingSessions/ParkedSignalQueue';
 import type { PositioningCore } from '../src/positioning/PositioningCore';
 import type { DeveloperEntry } from '../src/screens/DeveloperEntry';
-import { TestSignInSection } from '../src/testSignIn/TestSignInSection';
+import type { TestSignIn } from '../src/testSignIn/TestSignIn';
+import { fakeTestSignIn } from './fakeTestSignIn';
 import { FakeAuthClient, FakeProviderSignIn, FakeTestSignInClient, julie, MemoryTokenStore } from './fakeAuth';
 import { FakeBackgroundLocationClient } from './fakeBackgroundLocationClient';
 import { FakeDeviceLocationClient } from './fakeDeviceLocationClient';
@@ -33,8 +34,7 @@ export interface PalierAppOptions {
   readonly authClient?: FakeAuthClient;
   readonly tokenStore?: MemoryTokenStore;
   readonly providerSignIn?: FakeProviderSignIn;
-  readonly testSignInEnabled?: boolean;
-  readonly testSignInClient?: FakeTestSignInClient;
+  readonly testSignIn?: TestSignIn | null;
   readonly language?: SupportedLanguage;
   readonly metrics?: typeof IPHONE_15_METRICS;
   readonly developerEntry?: DeveloperEntry | undefined;
@@ -68,7 +68,7 @@ export function signedInJulie() {
 export async function renderPalierApp(options: PalierAppOptions = {}) {
   applyLanguage(options.language ?? 'fr');
   const authClient = options.authClient ?? new FakeAuthClient();
-  const testSignIn = (options.testSignInEnabled ?? true) ? { Section: TestSignInSection, client: options.testSignInClient ?? new FakeTestSignInClient(authClient) } : null;
+  const testSignIn = options.testSignIn === undefined ? fakeTestSignIn(new FakeTestSignInClient(authClient)) : options.testSignIn;
   const createSignedInClients = (session: SignedInSession): SignedInClients => ({ ...fakeSignedInClients(), ...options.clients?.(session) });
   return render(
     <SafeAreaProvider initialMetrics={options.metrics ?? IPHONE_15_METRICS}>
