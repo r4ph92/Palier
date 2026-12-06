@@ -1,3 +1,4 @@
+import { closeStartupScanner } from './closeStartupScanner';
 import { PRIVACY_NOTICE_VERSION } from '@palier/shared-types/privacy';
 import { screen, userEvent } from '@testing-library/react-native';
 import type { SupportedLanguage } from '../src/i18n/i18n';
@@ -39,6 +40,7 @@ describe('PalierApp privacy notice', () => {
 
     await user.press(await screen.findByRole('button', { name: "J’accepte" }));
 
+    await closeStartupScanner();
     expect(await screen.findByText('Bonjour Julie')).toBeOnTheScreen();
     expect(authClient.acceptedNotices).toEqual([PRIVACY_NOTICE_VERSION]);
   });
@@ -122,6 +124,7 @@ describe('PalierApp privacy notice', () => {
     authClient.acceptIsReachable = true;
     await user.press(screen.getByRole('button', { name: 'Réessayer' }));
 
+    await closeStartupScanner();
     expect(await screen.findByText('Bonjour Julie')).toBeOnTheScreen();
     expect(authClient.acceptedNotices).toEqual([PRIVACY_NOTICE_VERSION]);
   });

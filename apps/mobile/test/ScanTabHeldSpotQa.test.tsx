@@ -1,3 +1,4 @@
+import { closeStartupScanner } from './closeStartupScanner';
 import { act, screen, userEvent } from '@testing-library/react-native';
 import { ENTREE_DEMO_QR, FakeEntryClient } from './fakeEntryClient';
 import { FakeLotsClient, parkingDemoWith } from './fakeLotsClient';
@@ -20,6 +21,8 @@ async function julieHoldingOnTheScanner(language: 'fr' | 'en' = 'fr') {
     testSignInEnabled: false,
     clients: () => ({ entry, parkingSession: new FakeParkingSessionClient(null), spotHold, lots: new FakeLotsClient(parkingDemoWith(0)) }),
   });
+
+  await closeStartupScanner();
   expect(await screen.findByTestId('spot-hold-banner')).toBeOnTheScreen();
   const user = userEvent.setup();
   return { spotHold, entry, user };

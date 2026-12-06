@@ -1,12 +1,12 @@
 import type { DashboardLotDetails } from '@palier/shared-types';
 import type { LotDraft } from '@palier/shared-types/lotDraft';
-import type { LotPricingRequest } from '@palier/shared-types/lotPricing';
+import type { LotPricingChange, LotPricingRequest } from '@palier/shared-types/lotPricing';
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import { DashboardRefusedError } from '../../domain/dashboard/DashboardRefusedError.ts';
-import { createLotOfMember, findLotDetailsOfMember, setLotPricingOfMember, type LotSetupSources } from '../../domain/dashboard/lotSetup.ts';
+import { createLotOfMember, findLotDetailsOfMember, findPricingHistoryOfMember, setLotPricingOfMember, type LotSetupSources } from '../../domain/dashboard/lotSetup.ts';
 import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
 import { lotIdParametersSchema } from '../schemas/dashboardSchemas.ts';
-import { dashboardLotDetailsSchema, lotDraftBodySchema, lotPricingBodySchema } from '../schemas/lotSetupSchemas.ts';
+import { dashboardLotDetailsSchema, lotDraftBodySchema, lotPricingBodySchema, lotPricingHistorySchema } from '../schemas/lotSetupSchemas.ts';
 import { DashboardHttpRefusal } from './DashboardHttpRefusal.ts';
 import type { DashboardRouteDependencies } from './DashboardRouteDependencies.ts';
 import { refuseMalformedLotId } from './refuseMalformedLotId.ts';
@@ -16,6 +16,9 @@ const CREATED = 201;
 // Each lot takes a beacon major for good from one platform-wide sequence of 65 535, so one member may create ten lots an hour.
 const LOT_CREATION_LIMIT = 10;
 const LOT_CREATION_WINDOW_SECONDS = 60 * 60;
+// Each save takes a lot lock on a 5-connection pool, so one member's burst must not starve everyone else's reads.
+const PRICING_SAVE_LIMIT = 30;
+const PRICING_SAVE_WINDOW_SECONDS = 10 * 60;
 
 interface LotRoute {
   readonly Params: { readonly id: string };
@@ -41,7 +44,8 @@ export function registerDashboardLotRoutes(scope: FastifyInstance, { access, ope
   const context: LotRoutesContext = { scope, sources: { operators, lots }, onRequest: requireDashboardUser(access.sessions) };
   registerCreateLotRoute(context, createSetupLimiter(LOT_CREATION_LIMIT, LOT_CREATION_WINDOW_SECONDS * 1000));
   registerLotDetailsRoute(context);
-  registerLotPricingRoute(context);
+  registerLotPricingRoute(context, createSetupLimiter(PRICING_SAVE_LIMIT, PRICING_SAVE_WINDOW_SECONDS * 1000));
+  registerLotPricingHistoryRoute(context);
 }
 
 function registerCreateLotRoute({ scope, sources, onRequest }: LotRoutesContext, limiter: SetupLimiter): void {
@@ -78,14 +82,29 @@ function registerLotDetailsRoute({ scope, sources, onRequest }: LotRoutesContext
 }
 
 // A malformed id answers 404 like the read; a malformed body is the caller's mistake and answers 400.
-function registerLotPricingRoute({ scope, sources, onRequest }: LotRoutesContext): void {
+// Malformed requests never reach the database, so they are refused before the count and do not use the allowance.
+function registerLotPricingRoute({ scope, sources, onRequest }: LotRoutesContext, limiter: SetupLimiter): void {
   const schema = { params: lotIdParametersSchema, body: lotPricingBodySchema, response: { 200: dashboardLotDetailsSchema } };
-  scope.put<PricingRoute>('/v1/dashboard/lots/:id/pricing', { onRequest, attachValidation: true, schema }, (request): Promise<DashboardLotDetails> => {
+  scope.put<PricingRoute>('/v1/dashboard/lots/:id/pricing', { onRequest, attachValidation: true, schema }, (request, reply): Promise<DashboardLotDetails> => {
     refuseMalformedLotId(request);
     if (request.validationError !== undefined) {
       throw request.validationError;
     }
-    const change = { userId: signedInDashboardUser(request).id, lotId: request.params.id, pricing: request.body };
+    const member = signedInDashboardUser(request);
+    if (!limiter.allow(member.id)) {
+      reply.header('Retry-After', PRICING_SAVE_WINDOW_SECONDS);
+      throw new DashboardHttpRefusal('TOO_MANY_PRICING_CHANGES');
+    }
+    const change = { member, lotId: request.params.id, pricing: request.body };
     return setLotPricingOfMember(sources, change);
+  });
+}
+
+function registerLotPricingHistoryRoute({ scope, sources, onRequest }: LotRoutesContext): void {
+  const schema = { params: lotIdParametersSchema, response: { 200: lotPricingHistorySchema } };
+  const url = '/v1/dashboard/lots/:id/pricing-history';
+  scope.get<LotRoute>(url, { onRequest, attachValidation: true, schema }, (request): Promise<readonly LotPricingChange[]> => {
+    refuseMalformedLotId(request);
+    return findPricingHistoryOfMember(sources, signedInDashboardUser(request).id, request.params.id);
   });
 }

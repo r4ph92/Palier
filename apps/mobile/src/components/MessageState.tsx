@@ -14,7 +14,7 @@ interface MessageStateProps {
 export function MessageState({ message, hint, action, messageRole = 'text' }: MessageStateProps) {
   const colors = useColors();
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.surface }]}>
       <Text accessibilityRole={messageRole} style={[typography.bodyStrong, { color: colors.ink }]}>
         {message}
       </Text>
@@ -25,5 +25,5 @@ export function MessageState({ message, hint, action, messageRole = 'text' }: Me
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.small, paddingVertical: spacing.extraLarge },
+  container: { gap: spacing.small, padding: spacing.large, marginVertical: spacing.small, borderRadius: 20 },
 });

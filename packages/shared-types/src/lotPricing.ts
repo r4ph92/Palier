@@ -58,3 +58,24 @@ function dailyCapError({ dailyCapCents, incrementCents }: LotPricingRequest): Pr
   }
   return dailyCapCents < incrementCents ? 'PRICING_DAILY_CAP_BELOW_INCREMENT' : null;
 }
+
+// One saved change of a lot's pricing, kept so a disputed tariff can be traced to who set it and when (#152).
+export interface LotPricingChange {
+  readonly changedAt: string;
+  readonly changedBy: string;
+  // Null for a lot's first pricing.
+  readonly previous: LotPricingSettings | null;
+  readonly next: LotPricingSettings;
+}
+
+export function isSamePricing(current: LotPricingSettings | null, wanted: LotPricingSettings): boolean {
+  if (current === null) {
+    return false;
+  }
+  return (
+    current.incrementCents === wanted.incrementCents &&
+    current.incrementMinutes === wanted.incrementMinutes &&
+    current.dailyCapCents === wanted.dailyCapCents &&
+    current.holdQuota === wanted.holdQuota
+  );
+}

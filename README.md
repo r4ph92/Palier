@@ -108,6 +108,8 @@ Copier `apps/mobile/.env.example` en `apps/mobile/.env` : il garde l'API sur
 `http://localhost:3000` (`EXPO_PUBLIC_API_URL`) et active « Connexion de test »
 (`EXPO_PUBLIC_TEST_SIGN_IN=true`). Sans ce fichier, l'écran de connexion n'offre
 qu'Apple et Google.
+Après une première connexion, un iPhone avec Face ID ou Touch ID peut déverrouiller
+la session enregistrée dans le trousseau.
 
 Tableau de bord opérateur, dans un autre terminal :
 
@@ -136,8 +138,7 @@ réouverture, toucher « Try again ».
 - **Passages aux barrières** : voir [`docs/demo-console.md`](docs/demo-console.md)
   (entrée, sortie, « Complet », clé refusée, mauvaise barrière).
 - **Connexion de test** : sur l'écran de connexion, toucher « Connexion de test »
-  puis « Julie Tremblay » : l'accueil dit « Bonjour Julie ». Elle reste connectée
-  après avoir tué et relancé l'app ; « Compte » > « Se déconnecter » ramène à la
+  puis « Julie Tremblay ». Le scanner s’ouvre. Le X mène à la carte et aux transactions récentes. « Compte » > « Se déconnecter » ramène à la
   connexion et révoque son jeton. Avec `NODE_ENV=production` dans `apps/api/.env`,
   `curl -i http://127.0.0.1:3000/v1/test/drivers` répond 404.
 - **Place hors service** : `npm run seed:spot-state --workspace @palier/api -- --lot "Parking Démo" --spot A-1 --state OUT_OF_SERVICE`,

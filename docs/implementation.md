@@ -228,9 +228,9 @@ curl -X DELETE localhost:3000/v1/test/clock
 ## Place prise (#23)
 
 - Règles et choix : `docs/decisions/022`. Migration 0019 (table `parking_session_reported_spot`, unique `parking_session_id_lot_id_unique`).
-- `POST /v1/entries/:sessionId/spot-taken` `{ spotNumber }` (le numéro affiché) → 200 `{ outcome: 'reassigned', spot }` ou `{ outcome: 'none-free' }` ; 409 `ENTRY_NOT_CONFIRMED`, `ALREADY_PARKED`, `SESSION_CLOSED`, `SPOT_NOT_ASSIGNED` ; 404 `SESSION_NOT_FOUND` ; 503 `LOT_BUSY` ; 400 pour un numéro vide, trop long ou avec un caractère de contrôle. Domaine : `SpotTakenReport.ts` (`reportPlanOf`), `allocation/chooseReplacementSpot.ts` ; dépôt : `PostgresSpotTakenReportRepository` et `spotTakenStatements.ts`, la nouvelle place prise par `claimFirstFittingSpot` (cible `OCCUPIED_BY_REPORT`, paramètre `choose`).
+- `POST /v1/entries/:sessionId/spot-taken` `{ spotNumber }` (le numéro affiché) → 200 `{ outcome: 'reassigned', spot }` ou `{ outcome: 'none-free' }` ; 409 `ENTRY_NOT_CONFIRMED`, `ALREADY_PARKED`, `SESSION_CLOSED`, `SPOT_NOT_ASSIGNED`, `SPOT_REPORT_LIMIT` (3 signalements acceptés par session, décision 022) ; 404 `SESSION_NOT_FOUND` ; 503 `LOT_BUSY` ; 400 pour un numéro vide, trop long ou avec un caractère de contrôle. Domaine : `SpotTakenReport.ts` (`reportPlanOf`), `allocation/chooseReplacementSpot.ts` ; dépôt : `PostgresSpotTakenReportRepository` et `spotTakenStatements.ts`, la nouvelle place prise par `claimFirstFittingSpot` (cible `OCCUPIED_BY_REPORT`, paramètre `choose`).
 - `FreeSpot` porte `aisleId`. La question de #21 ne liste que les places libres qui conviennent au véhicule de la session (standard sans véhicule). Le passage à pied n'écrit que si la session a encore la place lue avec ses faits, sinon il les relit une fois.
-- App : `screens/ReportSpotTaken.tsx` (« Place prise », confirmation, `useNoneFreeNotice`), `useSpotTakenReport` (un envoi à la fois) et `spotTakenOutcome.ts` (refus → relecture, réseau ou parking occupé → « Impossible de joindre Palier »). `SessionSpot` affiche « Nouvelle place : A-2 » (`useNewSpot`) ; `WhereParkedFraming.notice` porte l'avis « Aucune autre place libre ». `ScanTab` passe `reportSpotTaken` comme `whereParked`.
+- App : `screens/ReportSpotTaken.tsx` (« Place prise », confirmation, `useNoneFreeNotice`), `useSpotTakenReport` (un envoi à la fois) et `spotTakenOutcome.ts` (`SPOT_REPORT_LIMIT` → message sur la confirmation, autre refus → relecture, réseau ou parking occupé → « Impossible de joindre Palier »). `SessionSpot` affiche « Nouvelle place : A-2 » (`useNewSpot`) ; `WhereParkedFraming.notice` porte l'avis « Aucune autre place libre ». `ScanTab` passe `reportSpotTaken` comme `whereParked`.
 - Pour essayer : session `ENTRY_CONFIRMED` sur A-1 (`OCCUPIED`) en SQL, puis « Place prise » ; pour l'avis, occuper toutes les autres places qui conviennent (`seed:spot-state` ou SQL).
 
 ## Présomption après 30 minutes de silence (#24)
@@ -270,3 +270,14 @@ curl -X DELETE localhost:3000/v1/test/clock
 - Configuration (`apps/api/.env.example`) : `APPLE_BUNDLE_ID`, `GOOGLE_IOS_CLIENT_ID`, lus par `readIdentityAudiences`. Un fournisseur absent répond 503.
 - App : `src/auth/ProviderSignIn.ts` (port), `nativeProviderSignIn.ts` (feuilles d'Apple et de Google, `null` quand la personne ferme la feuille), `continueWithProvider.ts`, `googleClient.ts`. Écrans : boutons dans `SignInScreen`, `NameScreen` après l'avis quand le prénom est vide. Tests : `ProviderSignIn.test.tsx` avec `FakeProviderSignIn`.
 - Pour essayer : build de développement installé (README), `APPLE_BUNDLE_ID` et `GOOGLE_IOS_CLIENT_ID` dans `apps/api/.env`, puis « Continuer avec Apple ».
+
+## Places tenues par une autre session dans la question (#130)
+
+- Une place qu'une autre session active tient (place attribuée ou place confirmée) n'est ni proposée dans `question.freeSpotNumbers` ni acceptée en réponse, même si un opérateur l'a remise à `AVAILABLE`. `sessionHoldsSpot(alias, exceptSessionId)` (`infrastructure/postgres/sessionHoldsSpot.ts`) écarte la session qui demande : la place qu'elle tient elle-même reste offerte et acceptée.
+- Lecture : `readParkedQuestion` reçoit l'identifiant de la session. Réponse : `lockAnsweredSpot` lit `held_by_other_session` ; `answeredSpotRefusal` refuse en `spot-taken` après l'état de la place et avant l'exemption de la place propre et l'adéquation (ordre de #125 conservé).
+- Le texte d'erreur `SPOT_TAKEN` ne change pas : même clé pour toute place prise.
+- Pour essayer : `npm run seed:spot-state --workspace @palier/api -- --lot "Parking Démo" --spot A-1 --state AVAILABLE --force-active-session` sur une place tenue par une session active, puis `GET /v1/me/session` et `POST /v1/entries/:sessionId/spot` pour un autre conducteur.
+
+## Limites de débit du tableau de bord (#154)
+
+- Enregistrement du tarif (`PUT /v1/dashboard/lots/:id/pricing`) : 30 par membre en 10 minutes, par processus serveur (429 `TOO_MANY_PRICING_CHANGES`, `Retry-After: 600`), compté avant tout accès à la base pour protéger le pool de 5 connexions. Même limiteur que la création de stationnement (`SetupLimiter`). Une requête rejetée par le schéma ne compte pas ; un refus du domaine compte, car il a déjà pris la base.

@@ -15,3 +15,5 @@
 **Conséquences.** La mise en ligne d'un parking n'existe pas encore dans le tableau de bord : un parking créé reste « Hors ligne ». Le SQL n'est prouvé que sur la base de la voie (002, 005) ; les instructions ont des tests sur un exécuteur scripté.
 
 **Mise à jour (#151).** La borne de 100 000,00 $ du prix d'un incrément et du plafond devient 10 000,00 $ : voir 047.
+
+**Mise à jour (#153).** Au-delà de 65 535, la création répond `BEACON_MAJORS_EXHAUSTED` 503 (la séquence refuse avec le code Postgres 2200H) ; le refus ne compte pas dans les dix créations par heure et le journal ne garde qu'une ligne, sans SQL ni paramètres. Le plafond reste à lever par une autre décision.

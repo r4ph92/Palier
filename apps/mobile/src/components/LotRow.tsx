@@ -29,7 +29,7 @@ export function LotRow({ nearbyLot, action = null }: LotRowProps) {
   const colors = useColors();
   const { lot } = nearbyLot;
   return (
-    <View style={[styles.row, { borderBottomColor: colors.line }]}>
+    <View style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.line }]}>
       <View accessible accessibilityLabel={lotAccessibilityLabel(nearbyLot)} testID={`lot-row-${lot.id}`} style={styles.details}>
         <LotSummaryLine nearbyLot={nearbyLot} />
         {lot.tariff === null ? null : <Text style={[typography.body, { color: colors.ink }]}>{tariffLine(lot.tariff)}</Text>}
@@ -58,7 +58,7 @@ function LotSummaryLine({ nearbyLot: { lot, distanceMetres } }: LotSummaryLinePr
 }
 
 const styles = StyleSheet.create({
-  row: { gap: spacing.extraSmall, paddingVertical: spacing.medium, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { gap: spacing.small, padding: spacing.medium, marginVertical: spacing.small, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth },
   details: { gap: spacing.small },
   summary: { gap: spacing.medium },
   identity: { gap: spacing.extraSmall },

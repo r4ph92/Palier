@@ -3,6 +3,7 @@ import { frEquipment } from './frEquipment.ts';
 import { frGateErrors } from './frGateErrors.ts';
 import { frGates } from './frGates.ts';
 import { frMap } from './frMap.ts';
+import { frPricingHistory } from './frPricingHistory.ts';
 import { frPublication, frPublicationErrors } from './frPublication.ts';
 import { frSessionErrors, frSessions } from './frSessions.ts';
 import { frStaleSessionErrors, frStaleSessions } from './frStaleSessions.ts';
@@ -18,6 +19,7 @@ export const frPageTexts = {
   equipment: frEquipment,
   gates: frGates,
   publication: frPublication,
+  pricingHistory: frPricingHistory,
 };
 
 export const frPageErrors = { ...frSessionErrors, ...frStaleSessionErrors, ...frGateErrors, ...frPublicationErrors };

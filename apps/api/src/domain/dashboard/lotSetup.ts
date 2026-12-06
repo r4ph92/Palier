@@ -1,10 +1,11 @@
 import type { DashboardLotDetails } from '@palier/shared-types';
 import { firstFieldError } from '@palier/shared-types/fieldErrors';
 import { lotDraftErrors, type LotDraft } from '@palier/shared-types/lotDraft';
-import { pricingErrors, type LotPricingSettings, type LotPricingRequest } from '@palier/shared-types/lotPricing';
+import { pricingErrors, type LotPricingChange, type LotPricingSettings, type LotPricingRequest } from '@palier/shared-types/lotPricing';
+import type { SessionUser } from '../sessions/SessionTokenRepository.ts';
 import { DashboardRefusedError } from './DashboardRefusedError.ts';
 import type { LotSetupRepository } from './LotSetupRepository.ts';
-import { operatorIdOfMember, type MemberOperators } from './memberOperator.ts';
+import { operatorIdOfMember, ownedLotOrNotFound, type MemberOperators } from './memberOperator.ts';
 
 export interface LotSetupSources {
   readonly operators: MemberOperators;
@@ -12,7 +13,7 @@ export interface LotSetupSources {
 }
 
 export interface PricingChange {
-  readonly userId: string;
+  readonly member: SessionUser;
   readonly lotId: string;
   readonly pricing: LotPricingRequest;
 }
@@ -31,13 +32,16 @@ export async function createLotOfMember({ operators, lots }: LotSetupSources, us
 }
 
 // The rule runs before any read, so a refused body says nothing about whether the lot exists.
-export async function setLotPricingOfMember({ operators, lots }: LotSetupSources, { userId, lotId, pricing }: PricingChange): Promise<DashboardLotDetails> {
+export async function setLotPricingOfMember({ operators, lots }: LotSetupSources, { member, lotId, pricing }: PricingChange): Promise<DashboardLotDetails> {
   const validPricing = validatedPricing(pricing);
-  const updated = await lots.updateLotPricing(await operatorIdOfMember(operators, { userId, lotId }), lotId, validPricing);
-  if (updated === null) {
-    throw new DashboardRefusedError('LOT_NOT_FOUND');
-  }
-  return updated;
+  const operatorId = await operatorIdOfMember(operators, { userId: member.id, lotId });
+  const changedBy = { userId: member.id, name: `${member.firstName} ${member.lastName}` };
+  return ownedLotOrNotFound(await lots.updateLotPricing(operatorId, { lotId, pricing: validPricing, changedBy }));
+}
+
+export async function findPricingHistoryOfMember({ operators, lots }: LotSetupSources, userId: string, lotId: string): Promise<readonly LotPricingChange[]> {
+  const operatorId = await operatorIdOfMember(operators, { userId, lotId });
+  return ownedLotOrNotFound(await lots.listPricingChangesOfOperator(operatorId, lotId));
 }
 
 // Another operator's lot and a lot that does not exist give the same answer, so ids reveal nothing.

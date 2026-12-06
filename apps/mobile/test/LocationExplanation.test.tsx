@@ -66,12 +66,12 @@ describe('the « Always » explanation before the first scan', () => {
     expect(await screen.findByText(TITLE_FR)).toBeOnTheScreen();
   });
 
-  it('shows on the first Scanner open even though Home already asked « While using the app »', async () => {
+  it('shows before a manual scan without first requesting the home location', async () => {
     const homeLocation = new FakeDeviceLocationClient('granted');
     const { location } = await signInAndOpenScanner({ homeLocation });
 
     expect(await screen.findByText(TITLE_FR)).toBeOnTheScreen();
-    expect(homeLocation.permissionRequests).toBeGreaterThanOrEqual(1);
+    expect(homeLocation.permissionRequests).toBe(0);
     expect(location.alwaysRequests).toBe(0);
   });
 

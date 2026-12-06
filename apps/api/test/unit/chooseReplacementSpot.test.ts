@@ -19,6 +19,13 @@ describe('chooseReplacementSpot (story #23)', () => {
     expect(chooseReplacementSpot(standardNeeds, freeSpots, AISLE_A)?.number).toBe('B-2');
   });
 
+  it('never hands back a spot the session reported earlier, even freed again (story #129)', () => {
+    const freeSpots = [freeSpotFixture('A-2'), freeSpotFixture('A-3')];
+    const reportedAgain = { ...AISLE_A, earlierReportIds: new Set([freeSpotFixture('A-2').id]) };
+
+    expect(chooseReplacementSpot(standardNeeds, freeSpots, reportedAgain)?.number).toBe('A-3');
+  });
+
   it('keeps an electric car in aisle A on a standard spot before an electric spot of aisle B', () => {
     const freeSpots = [freeSpotFixture('A-3'), freeSpotFixture('B-5', { isEv: true })];
 

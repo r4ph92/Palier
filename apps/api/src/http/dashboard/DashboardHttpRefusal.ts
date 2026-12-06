@@ -1,11 +1,12 @@
 import type { DashboardErrorCode } from '@palier/shared-types';
 
-export type DashboardHttpRefusalReason = Extract<DashboardErrorCode, 'UNAUTHORIZED' | 'CSRF_HEADER_MISSING' | 'TOO_MANY_LOTS'>;
+export type DashboardHttpRefusalReason = Extract<DashboardErrorCode, 'UNAUTHORIZED' | 'CSRF_HEADER_MISSING' | 'TOO_MANY_LOTS' | 'TOO_MANY_PRICING_CHANGES'>;
 
 const MESSAGES: Readonly<Record<DashboardHttpRefusalReason, string>> = {
   UNAUTHORIZED: 'Sign in to the dashboard first.',
   CSRF_HEADER_MISSING: 'This request must come from the dashboard.',
   TOO_MANY_LOTS: 'Too many lots created in a short time. Try again in an hour.',
+  TOO_MANY_PRICING_CHANGES: 'Too many pricing changes in a short time. Try again in a few minutes.',
 };
 
 // Refusals of the request itself (no session, missing header, too many creations), kept apart from the business refusals of the domain.

@@ -1,15 +1,18 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { ROY_OPERATOR_ID } from '../../src/seed/fixtures/operators.ts';
 import { julie } from './fakeDriverRepository.ts';
 import { pierre, sophie } from './fakes/dashboardFixtures.ts';
 import { dashboardCookieFor, startDashboardServer, writeHeader } from './fakes/dashboardServer.ts';
-import { garageRoyDetails, type FakeLotStore } from './fakes/fakeLotSetupRepository.ts';
+import { garageRoyDetails, parkingDemoDetails, type FakeLotStore } from './fakes/fakeLotSetupRepository.ts';
 
 const garageRoyNord = { name: 'Garage Roy Nord', address: '8000, boulevard Saint-Laurent, Montréal', latitude: 45.54, longitude: -73.62, capacity: 40 };
 const royPricing = { incrementCents: 100, incrementMinutes: 20, dailyCapCents: 1800, holdQuota: 4 };
 const LOT_CREATIONS_PER_HOUR = 10;
 const ONE_HOUR_IN_SECONDS = 3600;
+const PRICING_SAVES_PER_WINDOW = 30;
+const TEN_MINUTES_IN_SECONDS = 600;
+const parkingDemoId = parkingDemoDetails.id;
 const LOT_NOT_FOUND = { statusCode: 404, error: 'LOT_NOT_FOUND', message: 'No such lot.' };
 
 describe('dashboard lot setup routes', () => {
@@ -164,5 +167,68 @@ describe('dashboard lot setup routes', () => {
 
     expect([created.statusCode, priced.statusCode]).toEqual([403, 403]);
     expect(lots.owned).toHaveLength(3);
+  });
+});
+
+describe('dashboard pricing save limit', () => {
+  let server: FastifyInstance;
+  let lots: FakeLotStore;
+  let sophies: Record<string, string>;
+  let pierres: Record<string, string>;
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ now: new Date('2026-01-01T00:00:00Z'), toFake: ['Date'] });
+    ({ server, lots } = startDashboardServer());
+    sophies = await dashboardCookieFor(server, sophie);
+    pierres = await dashboardCookieFor(server, pierre);
+  });
+
+  afterEach(async () => {
+    vi.useRealTimers();
+    await server.close();
+  });
+
+  function save(cookies: Record<string, string>, lotId: string, payload: object = royPricing) {
+    return server.inject({ method: 'PUT', url: `/v1/dashboard/lots/${lotId}/pricing`, cookies, headers: writeHeader, payload });
+  }
+
+  async function saveTimes(count: number, cookies: Record<string, string>, lotId: string): Promise<void> {
+    for (let saved = 0; saved < count; saved += 1) {
+      await save(cookies, lotId);
+    }
+  }
+
+  it('refuses the 31st save in 10 minutes with 429 and Retry-After, and keeps the pricing', async () => {
+    await saveTimes(PRICING_SAVES_PER_WINDOW, sophies, parkingDemoId);
+    const pricingBefore = lots.byId(parkingDemoId)?.pricing;
+
+    const refused = await save(sophies, parkingDemoId, { ...royPricing, incrementCents: 250 });
+
+    expect(refused.statusCode).toBe(429);
+    expect(refused.headers['retry-after']).toBe(String(TEN_MINUTES_IN_SECONDS));
+    expect(refused.json()).toMatchObject({ error: 'TOO_MANY_PRICING_CHANGES' });
+    expect(lots.byId(parkingDemoId)?.pricing).toEqual(pricingBefore);
+  });
+
+  it('counts each member separately', async () => {
+    await saveTimes(PRICING_SAVES_PER_WINDOW + 1, sophies, parkingDemoId);
+
+    expect((await save(pierres, garageRoyDetails.id)).statusCode).toBe(200);
+  });
+
+  it('allows a save again once 10 minutes have passed', async () => {
+    await saveTimes(PRICING_SAVES_PER_WINDOW, sophies, parkingDemoId);
+    vi.setSystemTime(Date.now() + TEN_MINUTES_IN_SECONDS * 1000);
+
+    expect((await save(sophies, parkingDemoId)).statusCode).toBe(200);
+  });
+
+  it('does not count saves the schema rejects, which never reach the database', async () => {
+    await saveTimes(PRICING_SAVES_PER_WINDOW - 1, sophies, parkingDemoId);
+    for (let malformed = 0; malformed < PRICING_SAVES_PER_WINDOW; malformed += 1) {
+      expect((await save(sophies, parkingDemoId, { ...royPricing, incrementCents: 'abc' })).statusCode).toBe(400);
+    }
+
+    expect((await save(sophies, parkingDemoId)).statusCode).toBe(200);
   });
 });

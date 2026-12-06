@@ -8,9 +8,25 @@ export interface TokenStore {
   clear(): Promise<void>;
 }
 
-// The iOS keychain keeps the token encrypted on the device and across app restarts.
+const protectedKey = 'palier.protectedSession';
+const hasSession = 'palier.hasProtectedSession';
+const protectedOptions = { requireAuthentication: true, keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
+
+export const biometricSession = {
+  available: async () => SecureStore.canUseBiometricAuthentication() && (await SecureStore.getItemAsync(hasSession)) === 'yes',
+  unlock: () => SecureStore.getItemAsync(protectedKey, protectedOptions),
+};
+
 export const secureTokenStore: TokenStore = {
-  read: () => SecureStore.getItemAsync(SESSION_TOKEN_KEY),
-  save: (token) => SecureStore.setItemAsync(SESSION_TOKEN_KEY, token),
-  clear: () => SecureStore.deleteItemAsync(SESSION_TOKEN_KEY),
+  // Every cold launch starts on the login screen. Legacy tokens are discarded on upgrade.
+  read: async () => { await SecureStore.deleteItemAsync(SESSION_TOKEN_KEY); return null; },
+  save: async (token) => {
+    if (!SecureStore.canUseBiometricAuthentication()) return;
+    await SecureStore.setItemAsync(protectedKey, token, protectedOptions);
+    await SecureStore.setItemAsync(hasSession, 'yes');
+  },
+  clear: async () => {
+    await SecureStore.deleteItemAsync(hasSession);
+    await SecureStore.deleteItemAsync(protectedKey, protectedOptions);
+  },
 };

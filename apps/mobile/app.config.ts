@@ -8,10 +8,12 @@ const LOCATION_ALWAYS_REASON_FR =
 const LOCATION_ALWAYS_REASON_EN =
   'Palier stays active for 2 to 3 minutes after your scan to detect the spot where you park. Your position is never sent.';
 
-// Apple refuses the build without this reason because the Stripe SDK links camera code. iOS shows it only once the
-// scanner reads the entry QR with the camera; until then the QR is typed and the camera is never requested.
+// iOS asks for the camera when the scan tab opens; without it the QR is typed instead.
 const CAMERA_REASON_FR = 'Palier utilise la caméra pour lire le QR de la borne à l’entrée du stationnement.';
 const CAMERA_REASON_EN = 'Palier uses the camera to read the terminal’s QR at the parking entrance.';
+
+const FACE_ID_REASON_FR = 'Déverrouillez votre session Palier avec Face ID.';
+const FACE_ID_REASON_EN = 'Unlock your Palier session with Face ID.';
 
 // Google sends the person back through this scheme: the iOS client id in src/auth/googleClient.ts, reversed.
 const GOOGLE_IOS_URL_SCHEME = 'com.googleusercontent.apps.29475020077-emjaqt9c511qjl4obbdqu6lsqa3o0uj0';
@@ -32,14 +34,16 @@ const config: ExpoConfig = {
     infoPlist: { NSCameraUsageDescription: CAMERA_REASON_FR },
   },
   locales: {
-    fr: { NSLocationWhenInUseUsageDescription: LOCATION_REASON_FR, NSLocationAlwaysAndWhenInUseUsageDescription: LOCATION_ALWAYS_REASON_FR, NSCameraUsageDescription: CAMERA_REASON_FR },
-    en: { NSLocationWhenInUseUsageDescription: LOCATION_REASON_EN, NSLocationAlwaysAndWhenInUseUsageDescription: LOCATION_ALWAYS_REASON_EN, NSCameraUsageDescription: CAMERA_REASON_EN },
+    fr: { NSLocationWhenInUseUsageDescription: LOCATION_REASON_FR, NSLocationAlwaysAndWhenInUseUsageDescription: LOCATION_ALWAYS_REASON_FR, NSCameraUsageDescription: CAMERA_REASON_FR, NSFaceIDUsageDescription: FACE_ID_REASON_FR },
+    en: { NSLocationWhenInUseUsageDescription: LOCATION_REASON_EN, NSLocationAlwaysAndWhenInUseUsageDescription: LOCATION_ALWAYS_REASON_EN, NSCameraUsageDescription: CAMERA_REASON_EN, NSFaceIDUsageDescription: FACE_ID_REASON_EN },
   },
   plugins: [
     'expo-status-bar',
     'expo-localization',
     'expo-font',
     'expo-apple-authentication',
+    ['expo-camera', { cameraPermission: CAMERA_REASON_FR, recordAudioAndroid: false }],
+    ['expo-secure-store', { faceIDPermission: FACE_ID_REASON_FR }],
     ['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }],
     // Stripe's iOS SDK comes through Swift Package Manager, which needs dynamic frameworks.
     ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],

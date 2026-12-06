@@ -1,6 +1,6 @@
 import type { DashboardLotDetails } from '@palier/shared-types';
 import type { LotDraft } from '@palier/shared-types/lotDraft';
-import type { LotPricingRequest } from '@palier/shared-types/lotPricing';
+import type { LotPricingChange, LotPricingRequest } from '@palier/shared-types/lotPricing';
 import type { FromSchema } from 'json-schema-to-ts';
 import type { AssertTrue, MutuallyAssignable } from './schemaMatchesType.ts';
 
@@ -56,6 +56,22 @@ export const dashboardLotDetailsSchema = {
   },
 } as const;
 
+export const lotPricingHistorySchema = {
+  type: 'array',
+  items: {
+    type: 'object',
+    required: ['changedAt', 'changedBy', 'previous', 'next'],
+    additionalProperties: false,
+    properties: {
+      changedAt: { type: 'string' },
+      changedBy: { type: 'string' },
+      previous: { anyOf: [lotPricingSchema, { type: 'null' }] },
+      next: lotPricingSchema,
+    },
+  },
+} as const;
+
 export type LotDraftSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof lotDraftBodySchema>, LotDraft>>;
 export type LotPricingSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof lotPricingBodySchema>, LotPricingRequest>>;
 export type LotDetailsSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof dashboardLotDetailsSchema>, DashboardLotDetails>>;
+export type LotPricingHistorySchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof lotPricingHistorySchema>, LotPricingChange[]>>;

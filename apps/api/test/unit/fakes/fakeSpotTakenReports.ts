@@ -51,7 +51,7 @@ export class FakeSpotTakenReports implements SpotTakenReportRepository {
 
   #reportOwn(session: StoredReportingSession, reportedNumber: string): SpotTakenOutcome {
     const assigned = this.#existingSpot(session.assignedSpotNumber);
-    const plan = reportPlanOf({ sessionState: session.state, assignedSpot: { number: session.assignedSpotNumber, state: assigned.state }, reportedNumber });
+    const plan = reportPlanOf({ sessionState: session.state, assignedSpot: { number: session.assignedSpotNumber, state: assigned.state }, reportedNumber, acceptedReportCount: session.reportedSpotNumbers.length });
     if (plan.outcome === 'refused') {
       return { outcome: plan.refusal };
     }
@@ -65,7 +65,7 @@ export class FakeSpotTakenReports implements SpotTakenReportRepository {
 
   #moveDriver(session: StoredReportingSession): SpotTakenOutcome {
     const aisleCode = aisleOf(session.assignedSpotNumber);
-    const chosen = chooseReplacementSpot(standardNeeds, this.#freeSpots(), { id: session.assignedSpotNumber, aisleId: aisleCode });
+    const chosen = chooseReplacementSpot(standardNeeds, this.#freeSpots(), { id: session.assignedSpotNumber, aisleId: aisleCode, earlierReportIds: new Set(session.reportedSpotNumbers) });
     if (chosen === null) {
       Object.assign(session, { state: 'PARKED_UNCONFIRMED', parkedAisleCode: aisleCode });
       return { outcome: 'none-free' };
