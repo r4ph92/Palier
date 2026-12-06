@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { configureServer } from './configureServer.ts';
 import { acceptNoticeAs, authorizationFor, julie, marc } from './fakeDriverRepository.ts';
 import { JULIE_SESSION_ID } from './fakes/fakeCurrentParkingSessions.ts';
-import { julieSessionIn, julieWithAnsweringSession, SPOT_NOT_SUITABLE_BODY } from './parkedAnswerRig.ts';
+import { julieSessionIn, withAnsweringSession, SPOT_NOT_SUITABLE_BODY } from './parkedAnswerRig.ts';
 import { PARKED_ANSWER_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS, PARKED_SIGNAL_LIMIT } from '../../src/domain/parkingSessions/parkedAttemptLimits.ts';
 import { SESSION_NOT_FOUND_BODY } from '../../src/http/sessionNotFound.ts';
 
@@ -21,7 +21,7 @@ describe('Limits on parked answers and walking signals (story #126)', () => {
   });
 
   async function julieAskedWhereParked() {
-    const rig = await julieWithAnsweringSession(julieSessionIn('PARKED_UNCONFIRMED'), { 'A-1': { state: 'OCCUPIED_UNKNOWN', needsCheck: true } });
+    const rig = await withAnsweringSession(JULIE_SESSION_ID, julieSessionIn('PARKED_UNCONFIRMED'), { 'A-1': { state: 'OCCUPIED_UNKNOWN', needsCheck: true } });
     server = rig.server;
     return rig;
   }

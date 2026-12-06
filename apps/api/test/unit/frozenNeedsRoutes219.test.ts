@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { configureServer } from './configureServer.ts';
 import { acceptNoticeAs, authorizationFor, julie } from './fakeDriverRepository.ts';
 import { JULIE_SESSION_ID } from './fakes/fakeCurrentParkingSessions.ts';
-import { julieSessionIn, julieWithAnsweringSession, SPOT_NOT_SUITABLE_BODY } from './parkedAnswerRig.ts';
+import { julieSessionIn, withAnsweringSession, SPOT_NOT_SUITABLE_BODY } from './parkedAnswerRig.ts';
 
 const EVERY_NEED_CLAIMED = { isElectric: true, hasAccessiblePermit: true, isOversize: true };
 
@@ -14,7 +14,7 @@ describe('#219: needs sent in a request body have no effect', () => {
   afterEach(() => server.close());
 
   it.each(['A-5', 'B-5'])('refuses Julie, standard at entry, the reserved %s even when the answer claims every need', async (spotNumber) => {
-    const rig = await julieWithAnsweringSession(julieSessionIn('PARKED_UNCONFIRMED'), { 'A-1': { state: 'OCCUPIED_UNKNOWN', needsCheck: true } });
+    const rig = await withAnsweringSession(JULIE_SESSION_ID, julieSessionIn('PARKED_UNCONFIRMED'), { 'A-1': { state: 'OCCUPIED_UNKNOWN', needsCheck: true } });
     server = rig.server;
     const headers = await authorizationFor(rig.driverRepository, julie);
 

@@ -7,7 +7,7 @@ import { acceptNoticeAs, authorizationFor, julie, marc } from './fakeDriverRepos
 import { ACCEPTED_DEMO_TARIFF, ENTREE_DEMO_SECRET, entreeDemoGate } from './fakes/entryFakes.ts';
 import { JULIE_SESSION_ID } from './fakes/fakeCurrentParkingSessions.ts';
 import { readyDriver } from './fakes/readyDriver.ts';
-import { julieSessionIn, julieWithAnsweringSession } from './parkedAnswerRig.ts';
+import { julieSessionIn, withAnsweringSession } from './parkedAnswerRig.ts';
 
 const TOO_MANY_ANSWERS_BODY = { statusCode: 429, error: 'TOO_MANY_PARKED_ANSWERS', message: 'Too many attempts. Try again in a few minutes.' };
 const TOO_MANY_SIGNALS_BODY = { statusCode: 429, error: 'TOO_MANY_PARKED_SIGNALS', message: 'Too many attempts. Try again in a few minutes.' };
@@ -28,7 +28,7 @@ describe('Limits on parked answers and walking signals, attacked (story #126 QA)
   });
 
   async function julieAskedWhereParked() {
-    const rig = await julieWithAnsweringSession(julieSessionIn('PARKED_UNCONFIRMED'), LOT_SPOTS);
+    const rig = await withAnsweringSession(JULIE_SESSION_ID, julieSessionIn('PARKED_UNCONFIRMED'), LOT_SPOTS);
     server = rig.server;
     return rig;
   }

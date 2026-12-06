@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { JULIE_SESSION_ID } from './fakes/fakeCurrentParkingSessions.ts';
-import { amelieSessionIn, julieSessionIn, julieWithAnsweringSession, SPOT_NOT_SUITABLE_BODY } from './parkedAnswerRig.ts';
+import { AMELIE_SESSION_ID, amelieSessionIn, julieSessionIn, SPOT_NOT_SUITABLE_BODY, withAnsweringSession } from './parkedAnswerRig.ts';
 
 const ASSIGNED_A1_WALKED_AWAY = { 'A-1': { state: 'OCCUPIED_UNKNOWN', needsCheck: true } } as const;
 const ASSIGNED_A1_PRESUMED = { 'A-1': { state: 'OCCUPIED', needsCheck: false } } as const;
@@ -16,8 +16,8 @@ describe('attacks on the reserved-spot refusal (QA story #125)', () => {
     server = undefined;
   });
 
-  async function julieIn(state: 'PARKED_UNCONFIRMED' | 'PARKED_PRESUMED', spots: Parameters<typeof julieWithAnsweringSession>[1]) {
-    const rig = await julieWithAnsweringSession(julieSessionIn(state), spots);
+  async function julieIn(state: 'PARKED_UNCONFIRMED' | 'PARKED_PRESUMED', spots: Parameters<typeof withAnsweringSession>[2]) {
+    const rig = await withAnsweringSession(JULIE_SESSION_ID, julieSessionIn(state), spots);
     server = rig.server;
     return rig;
   }
@@ -64,10 +64,10 @@ describe('attacks on the reserved-spot refusal (QA story #125)', () => {
   });
 
   it('lets Amélie correct her presumed B-1 to the electric A-5, and flags B-1 to check', async () => {
-    const rig = await julieWithAnsweringSession(amelieSessionIn('PARKED_PRESUMED', 'B-1'), { 'B-1': { state: 'OCCUPIED', needsCheck: false } });
+    const rig = await withAnsweringSession(AMELIE_SESSION_ID, amelieSessionIn('PARKED_PRESUMED', 'B-1'), { 'B-1': { state: 'OCCUPIED', needsCheck: false } });
     server = rig.server;
 
-    const response = await rig.answer('A-5', rig.amelieHeaders);
+    const response = await rig.answer('A-5');
 
     expect(response.statusCode).toBe(200);
     expect(rig.parkedAnswers.spotOf('A-5')).toEqual({ state: 'OCCUPIED', needsCheck: false });
