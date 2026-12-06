@@ -48,4 +48,18 @@ describe('taking a spot out of service and back', () => {
     expect(within(screen.getByRole('button', { name: 'Put back in service A-1' })).getAllByText('Put back in service')[0]?.getAttribute('aria-hidden')).toBeNull();
     expect(frenchLeftOnEnglishPage()).toEqual([]);
   });
+
+  it('shows the too-many-changes refusal in French, then in English, and leaves the spot as it was', async () => {
+    const api = await parkingDemoAisleA();
+    const spotA1 = api.spots.get(parkingDemo.id)?.find(({ number }) => number === 'A-1');
+    api.answers.set(`PUT /lots/${parkingDemo.id}/spots/${spotA1?.id}/service`, { status: 429, body: { statusCode: 429, error: 'TOO_MANY_SPOT_SERVICE_CHANGES', message: '' } });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mettre hors service A-1' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Trop de changements de service en peu de temps. Réessayez dans quelques minutes.');
+    expect(within(rowOf('A-1')).queryByText('Hors service')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'English' }));
+    expect(screen.getByRole('alert').textContent).toBe('Too many service changes in a short time. Try again in a few minutes.');
+    expect(frenchLeftOnEnglishPage()).toEqual([]);
+  });
 });
