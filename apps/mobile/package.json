@@ -7,7 +7,9 @@
     "start": "expo start",
     "ios": "expo start --ios",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "jest"
+    "test": "jest",
+    "check:production-export": "node scripts/checkProductionExport.ts",
+    "eas-build-post-install": "node scripts/checkProductionExport.ts production"
   },
   "dependencies": {
     "@expo-google-fonts/archivo": "^0.4.2",

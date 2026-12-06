@@ -239,6 +239,12 @@ Vérifier l'export :
 grep -r -e "Connexion de test" -e "Test sign-in" -e "/v1/test/" <dossier-hors-du-dépôt>   # aucun résultat
 ```
 
+Dans le build EAS de production, l'étape « Vérifier l'export de production » (le hook
+`eas-build-post-install` de `apps/mobile/package.json`) fait cet export et cette recherche
+toute seule, et fait échouer le build si l'une des chaînes s'y trouve; les autres profils
+l'ignorent. Pour la lancer à la main : `npm run check:production-export --workspace @palier/mobile`.
+Elle ne tourne pas dans `npm run gate` ni dans la CI des PR (export d'environ 15 s, hors porte).
+
 `npx expo export:embed` produit un bundle de développement par défaut : lui passer
 `--dev false`. Dans la barrière, `testSignInReleaseGraph.test.ts` vérifie que le graphe
 du bundle de production ne contient pas la connexion de test.
