@@ -4,7 +4,7 @@ export const frLevelRemoval = {
   question: 'Retirer le niveau %{code} ?',
   noAisles: 'Il n’a aucune allée.',
   aislesGoing: { one: 'Allée retirée avec lui : %{aisles} %{spots}.', other: 'Allées retirées avec lui : %{aisles} %{spots}.' },
-  spots: { one: '(%{count} place)', other: '(%{count} places)' },
+  spots: { one: '(%{count} place)', other: '(%{count} places)' },
   exitLaneMoves: 'La voie de sortie passera au niveau %{code}.',
   exitLaneGoes: 'La voie de sortie sera retirée avec lui.',
   confirm: { shown: 'Confirmer le retrait', name: 'Confirmer le retrait du niveau %{code}' },
