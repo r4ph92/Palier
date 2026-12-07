@@ -5,6 +5,7 @@ import type { WebSessionFinder, WebSessionRecord } from '../../domain/webEntries
 import type { Database } from './database.ts';
 
 interface WebSessionRow extends Record<string, unknown> {
+  readonly id: string;
   readonly lot_id: string;
   readonly lot_name: string;
   readonly state: EntrySessionState;
@@ -32,7 +33,7 @@ export class PostgresWebSessionFinder implements WebSessionFinder {
 
   async findByTokenHash(tokenHash: string, enteredSince: Date): Promise<WebSessionRecord | null> {
     const rows = await this.#database.execute<WebSessionRow>(sql`
-      select ps.lot_id, lot.name as lot_name, ps.state, spot.number, aisle.code as aisle_code, level.code as level_code, ps.entry_scan_at,
+      select ps.id, ps.lot_id, lot.name as lot_name, ps.state, spot.number, aisle.code as aisle_code, level.code as level_code, ps.entry_scan_at,
         ps.pricing_increment_cents, ps.pricing_increment_minutes, ps.pricing_daily_cap_cents,
         ps.exit_at, ps.captured_cents, ps.surplus_paid_cents, ps.unpaid_cents, ps.card_last4
       from parking_session ps
@@ -48,6 +49,7 @@ export class PostgresWebSessionFinder implements WebSessionFinder {
 
 function webSessionOf(row: WebSessionRow): WebSessionRecord {
   return {
+    sessionId: row.id,
     lotId: row.lot_id,
     lotName: row.lot_name,
     state: row.state,

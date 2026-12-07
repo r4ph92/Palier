@@ -99,9 +99,9 @@ const webEndedSessionSchema = {
 
 export const webSessionResponseSchema = {
   type: 'object',
-  required: ['session'],
+  required: ['session', 'textLink'],
   additionalProperties: false,
-  properties: { session: { oneOf: [webOpenSessionSchema, webSessionReceiptSchema, webEndedSessionSchema] } },
+  properties: { session: { oneOf: [webOpenSessionSchema, webSessionReceiptSchema, webEndedSessionSchema] }, textLink: { type: 'boolean' } },
 } as const;
 
 export type RequestSchemaMatchesWebEntryQrRequest = AssertTrue<MutuallyAssignable<FromSchema<typeof webEntryQrRequestSchema>, WebEntryQrRequest>>;

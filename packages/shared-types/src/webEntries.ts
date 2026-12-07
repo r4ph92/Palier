@@ -85,4 +85,18 @@ export type WebSessionView = WebOpenSession | WebSessionReceipt | WebEndedSessio
 
 export interface WebSessionResponse {
   readonly session: WebSessionView;
+  // #59: whether the page offers « Recevoir le lien par texto » (an entered session still open, with texts delivered).
+  readonly textLink: boolean;
 }
+
+// #59: the token read from the fragment of a texted link, sent once so the server sets this browser's cookie.
+export interface WebSessionClaimRequest {
+  readonly token: string;
+}
+
+export interface WebTextLinkRequest {
+  readonly phone: string;
+  readonly language: 'fr' | 'en';
+}
+
+export type WebTextLinkRefusalCode = 'INVALID_PHONE' | 'TOO_MANY_TEXTS' | 'SESSION_NOT_TEXTABLE' | 'TEXTS_UNAVAILABLE';

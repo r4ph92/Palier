@@ -4,6 +4,8 @@ import type { PricingPolicy } from '../pricing/PricingPolicy.ts';
 
 // A WEB session as its visitor's cookie finds it. spot is the one the visitor parked in once known, the assigned one before.
 export interface WebSessionRecord {
+  // For the server log only (decision 060): never sent to the page.
+  readonly sessionId: string;
   readonly lotId: string;
   readonly lotName: string;
   readonly state: EntrySessionState;

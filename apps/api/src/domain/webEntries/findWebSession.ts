@@ -29,6 +29,11 @@ export function isOpenWebSession(record: WebSessionRecord): boolean {
   return ACTIVE_STATES.includes(record.state);
 }
 
+// #59: a link is worth a text only once the barrier opened and while the visitor is still inside.
+export function isTextableWebSession(record: WebSessionRecord): boolean {
+  return record.state !== 'CREATED' && isOpenWebSession(record);
+}
+
 // Priced by the API's clock, like the app's current session; a paid session shows the receipt the exit computed.
 export function webSessionViewOf(record: WebSessionRecord, now: Date): WebSessionView {
   if (isOpenWebSession(record)) {

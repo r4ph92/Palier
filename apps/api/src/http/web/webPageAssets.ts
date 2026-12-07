@@ -23,6 +23,8 @@ export const WEB_PAGE_ASSETS: Readonly<Record<string, StaticAsset>> = {
   'entryRender.js': { contentType: JAVASCRIPT, location: inPageFolder('entryRender.js') },
   'entryText.js': { contentType: JAVASCRIPT, location: inPageFolder('entryText.js') },
   'sessionPage.js': { contentType: JAVASCRIPT, location: inPageFolder('sessionPage.js') },
+  'sessionClaim.js': { contentType: JAVASCRIPT, location: inPageFolder('sessionClaim.js') },
+  'sessionTextLink.js': { contentType: JAVASCRIPT, location: inPageFolder('sessionTextLink.js') },
   'sessionRender.js': { contentType: JAVASCRIPT, location: inPageFolder('sessionRender.js') },
   'sessionText.js': { contentType: JAVASCRIPT, location: inPageFolder('sessionText.js') },
   'stripeCheckout.js': { contentType: JAVASCRIPT, location: inPageFolder('stripeCheckout.js') },

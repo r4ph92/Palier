@@ -4,6 +4,7 @@ import type { PaymentAuthorizer } from './domain/entries/PaymentAuthorizer.ts';
 import { entryPolicyFor } from './domain/payments/EntryPolicy.ts';
 import type { Clock } from './domain/time/Clock.ts';
 import type { WalletPayments } from './domain/webEntries/WalletPayments.ts';
+import type { WebSessionMessaging } from './domain/webEntries/WebSessionMessaging.ts';
 import { WebEntryAdmission } from './domain/webEntries/WebEntryAdmission.ts';
 import type { WebEntryRouteDependencies, WebPayments } from './http/web/webEntryRoutes.ts';
 import type { Database } from './infrastructure/postgres/database.ts';
@@ -28,16 +29,18 @@ export interface WebEntryComposition {
   readonly holds: PaymentAuthorizer | null;
   readonly clock: Clock;
   readonly secureCookies: boolean;
+  readonly messaging: WebSessionMessaging | null;
 }
 
 export function composeWebEntries(composition: WebEntryComposition): WebEntryRouteDependencies {
-  const { database, demoMode, clock, secureCookies } = composition;
+  const { database, demoMode, clock, secureCookies, messaging } = composition;
   return {
     gates: { gates: new PostgresEntryGateRepository(database), policy: entryPolicyFor(demoMode) },
     payments: webPaymentsOf(composition),
     sessions: new PostgresWebSessionFinder(database),
     clock,
     secureCookies,
+    messaging,
   };
 }
 

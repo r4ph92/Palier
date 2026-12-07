@@ -8,6 +8,7 @@ import { checkWebEntry, requireFreeSpot, type WebEligibleEntry } from '../../dom
 import type { WalletPayments } from '../../domain/webEntries/WalletPayments.ts';
 import type { WebEntryAdmission } from '../../domain/webEntries/WebEntryAdmission.ts';
 import type { WebSessionFinder } from '../../domain/webEntries/WebSessionFinder.ts';
+import type { WebSessionMessaging } from '../../domain/webEntries/WebSessionMessaging.ts';
 import { WebEntryRefusedError } from '../../domain/webEntries/WebEntryRefusedError.ts';
 import { WEB_ENTRY_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS, WEB_PAYMENT_LIMIT, WEB_QUOTE_LIMIT } from '../../domain/webEntries/webEntryLimits.ts';
 import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
@@ -29,6 +30,8 @@ export interface WebEntryRouteDependencies {
   readonly sessions: WebSessionFinder;
   readonly clock: Clock;
   readonly secureCookies: boolean;
+  // #59: null with MESSAGE_DELIVERY=none, and the session page then offers no text.
+  readonly messaging: WebSessionMessaging | null;
 }
 
 interface QrRoute {
