@@ -106,9 +106,12 @@ const webPendingReceiptSchema = {
 
 export const webSessionResponseSchema = {
   type: 'object',
-  required: ['session'],
+  required: ['session', 'textLink'],
   additionalProperties: false,
-  properties: { session: { oneOf: [webOpenSessionSchema, webSessionReceiptSchema, webEndedSessionSchema, webPendingReceiptSchema] } },
+  properties: {
+    session: { oneOf: [webOpenSessionSchema, webSessionReceiptSchema, webEndedSessionSchema, webPendingReceiptSchema] },
+    textLink: { type: 'boolean' },
+  },
 } as const;
 
 export type RequestSchemaMatchesWebEntryQrRequest = AssertTrue<MutuallyAssignable<FromSchema<typeof webEntryQrRequestSchema>, WebEntryQrRequest>>;

@@ -10,6 +10,7 @@ import { FakeEntryGateRepository, STRICT_POLICY } from './entryGateFakes.ts';
 import type { AuthorizedWalletHold, PreparedWalletHold, WalletHoldRequest, WalletPayments } from '../../../src/domain/webEntries/WalletPayments.ts';
 import { WebEntryRefusedError } from '../../../src/domain/webEntries/WebEntryRefusedError.ts';
 import type { WebSessionFinder, WebSessionRecord } from '../../../src/domain/webEntries/WebSessionFinder.ts';
+import type { WebSessionMessaging } from '../../../src/domain/webEntries/WebSessionMessaging.ts';
 import type { WebSessionDraft, WebSessionOpening, WebSessionRepository } from '../../../src/domain/webEntries/WebSessionRepository.ts';
 import { fakeSessionId, type Journal } from './fakeParkingSessions.ts';
 import { FakeWebExitClosings } from './fakeWebExits.ts';
@@ -110,6 +111,11 @@ export class FakeWebSessionRepository implements WebSessionRepository, WebSessio
     return Promise.resolve();
   }
 
+  // The entry loop saw the car pass the barrier.
+  confirmEntry(sessionId: string): void {
+    this.#session(sessionId).state = 'ENTRY_CONFIRMED';
+  }
+
   // The visitor left through the exit and Stripe captured the amount.
   closePaid(sessionId: string, paidExit: PaidExit): void {
     const session = this.#session(sessionId);
@@ -146,10 +152,11 @@ interface FakeWebEntriesOptions {
   readonly policy?: EntryPolicy;
   readonly clock?: Clock;
   readonly hasPayments?: boolean;
+  readonly messaging?: WebSessionMessaging | null;
 }
 
 // The web entry's real admission over fakes, as configureServer hands it to the server.
-export function fakeWebEntries({ gates = new FakeEntryGateRepository(), policy = STRICT_POLICY, clock = systemClock, hasPayments = true }: FakeWebEntriesOptions = {}) {
+export function fakeWebEntries({ gates = new FakeEntryGateRepository(), policy = STRICT_POLICY, clock = systemClock, hasPayments = true, messaging = null }: FakeWebEntriesOptions = {}) {
   const journal: Journal = [];
   const wallet = new FakeWalletPayments(journal);
   const holds = new FakePaymentAuthorizer(journal);
@@ -158,6 +165,6 @@ export function fakeWebEntries({ gates = new FakeEntryGateRepository(), policy =
   const admission = new WebEntryAdmission({ wallet, holds, sessions, gateCommander });
   const exitClosings = new FakeWebExitClosings(sessions);
   const exits = { exits: exitClosings, payments: holds };
-  const dependencies: WebEntryRouteDependencies = { gates: { gates, policy }, payments: hasPayments ? { wallet, admission } : null, exits, sessions, clock, secureCookies: true };
+  const dependencies: WebEntryRouteDependencies = { gates: { gates, policy }, payments: hasPayments ? { wallet, admission } : null, exits, sessions, clock, secureCookies: true, messaging };
   return { journal, wallet, holds, sessions, gateCommander, exitClosings, dependencies };
 }

@@ -1,13 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { gateQrLink } from '../../src/domain/entries/gateToken.ts';
 import { MILLISECONDS_PER_DAY, MILLISECONDS_PER_MINUTE } from '../../src/domain/time/durations.ts';
-import { configureServer } from './configureServer.ts';
-import { ENTREE_DEMO_SECRET, entreeDemoGate, fakeSessionId } from './fakes/entryFakes.ts';
-import { VISITOR_INTENT } from './fakes/webEntryFakes.ts';
+import { fakeSessionId } from './fakes/entryFakes.ts';
+import { SESSION_NOT_FOUND as NOT_FOUND_BODY, webVisitServer } from './fakes/webSessionVisit.ts';
 
-const entreeDemoQr = gateQrLink(entreeDemoGate.id, ENTREE_DEMO_SECRET);
-const NOT_FOUND_BODY = { statusCode: 404, error: 'SESSION_NOT_FOUND', message: 'No such entry.' };
 const SPOT_A1 = { number: 'A-1', levelCode: 'P1', aisleCode: 'A' };
 
 // #56: the visitor's browser finds its session again through the cookie set at entry, and only through it.
@@ -17,23 +13,16 @@ describe('web session route', () => {
   afterEach(() => server.close());
 
   async function enterParkingDemo() {
-    let now = new Date();
-    const enteredAt = now;
-    const configured = configureServer({ entryClock: () => now });
-    server = configured.server;
-    await server.inject({ method: 'POST', url: '/v1/web/entries/payment', payload: { qrContent: entreeDemoQr } });
-    const entered = await server.inject({ method: 'POST', url: '/v1/web/entries', payload: { qrContent: entreeDemoQr, paymentIntentId: VISITOR_INTENT } });
-    const cookie = String(entered.headers['set-cookie']).split(';')[0] ?? '';
+    const visit = webVisitServer();
+    server = visit.server;
+    const enteredAt = visit.now();
+    const cookie = await visit.enter();
     return {
-      ...configured,
+      ...visit,
       cookie,
       enteredAt,
-      advanceMinutes: (minutes: number) => {
-        now = new Date(now.getTime() + minutes * MILLISECONDS_PER_MINUTE);
-      },
-      show: (headerCookie: string | null = cookie, url = '/v1/web/session') => server.inject({ method: 'GET', url, headers: headerCookie === null ? {} : { cookie: headerCookie } }),
-      quote: (headerCookie: string | null = cookie) =>
-        server.inject({ method: 'POST', url: '/v1/web/entries/quote', payload: { qrContent: entreeDemoQr }, headers: headerCookie === null ? {} : { cookie: headerCookie } }),
+      show: (headerCookie: string | null = cookie, url?: string) => visit.show(headerCookie, url),
+      quote: (headerCookie: string | null = cookie) => visit.quote(headerCookie),
     };
   }
 
@@ -47,6 +36,7 @@ describe('web session route', () => {
     expect(response.headers['cache-control']).toBe('no-store');
     expect(response.json()).toEqual({
       session: { kind: 'open', lotName: 'Parking Démo', spot: SPOT_A1, enteredAt: enteredAt.toISOString(), elapsedMinutes: 50, amountCents: 300, dailyCapCents: 2500 },
+      textLink: false,
     });
   });
 
@@ -117,6 +107,7 @@ describe('web session route', () => {
         lines: [],
         unpaidCents: 0,
       },
+      textLink: false,
     });
   });
 
@@ -126,7 +117,7 @@ describe('web session route', () => {
 
     const response = await show();
 
-    expect(response.json()).toEqual({ session: { kind: 'ended', lotName: 'Parking Démo' } });
+    expect(response.json()).toEqual({ session: { kind: 'ended', lotName: 'Parking Démo' }, textLink: false });
   });
 
   it('says the receipt follows while the exit capture waits for Stripe', async () => {
@@ -135,7 +126,7 @@ describe('web session route', () => {
 
     const response = await show();
 
-    expect(response.json()).toEqual({ session: { kind: 'receipt-pending', lotName: 'Parking Démo' } });
+    expect(response.json()).toEqual({ session: { kind: 'receipt-pending', lotName: 'Parking Démo' }, textLink: false });
   });
 
   describe('when the visitor scans Entrée Démo again', () => {

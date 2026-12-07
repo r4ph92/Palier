@@ -1,7 +1,11 @@
 import type { EntryGateRepository } from '../../src/domain/entries/EntryGateRepository.ts';
-import type { Clock } from '../../src/domain/time/Clock.ts';
+import { systemClock, type Clock } from '../../src/domain/time/Clock.ts';
+import type { WebSessionMessaging } from '../../src/domain/webEntries/WebSessionMessaging.ts';
+import type { TextMessageSender } from '../../src/domain/messages/TextMessageSender.ts';
 import type { FastifyInstance } from 'fastify';
+import { composeMessaging, type ComposedMessaging } from '../../src/composeMessaging.ts';
 import { spotHoldServicesOf } from '../../src/composeSpotHolds.ts';
+import type { MessageDelivery } from '../../src/config/messageDelivery.ts';
 import { createTestClock } from '../../src/domain/time/TestClock.ts';
 import { buildServer } from '../../src/http/buildServer.ts';
 import type { LogStream } from '../../src/http/serverLogger.ts';
@@ -38,10 +42,16 @@ interface ServerOptions {
   readonly webPayments?: boolean;
   // Turns the server log on and collects its lines.
   readonly logStream?: LogStream;
+  // Captured by default, so /demo/messages exists and the session page offers a text.
+  readonly messageDelivery?: MessageDelivery;
+  // Stands in for the provider instead of the capture, e.g. one that fails.
+  readonly textSender?: TextMessageSender;
 }
 
+export const TEST_WEB_ORIGIN = 'https://palier.app';
+
 // The one place route tests build the real server over fake repositories.
-export function configureServer({ testSignInEnabled = false, demoMode = false, minimumAppVersion, entryClock, deviceKeys, entryGates, drivers, webPayments = true, logStream }: ServerOptions = {}) {
+export function configureServer({ testSignInEnabled = false, demoMode = false, minimumAppVersion, entryClock, deviceKeys, entryGates, drivers, webPayments = true, logStream, messageDelivery = 'captured', textSender }: ServerOptions = {}) {
   const driverRepository = new FakeDriverRepository(drivers);
   const vehicleRepository = new FakeVehicleRepository();
   const entries = fakeEntries({
@@ -59,7 +69,8 @@ export function configureServer({ testSignInEnabled = false, demoMode = false, m
   const testClock = createTestClock();
   const operatorRepository = new FakeOperatorRepository();
   const spotHolds = new FakeSpotHoldRepository();
-  const webEntries = webEntriesOf({ webPayments, entryGates, entryClock });
+  const messaging = messagingOf({ messageDelivery, textSender, entryClock });
+  const webEntries = webEntriesOf({ webPayments, entryGates, entryClock, messaging: messaging.webSessions });
   const server: FastifyInstance = buildServer({
     gates: { ...fakeGateDependencies(), ...(deviceKeys === undefined ? {} : { deviceKeys }) },
     repositories: { ...fakeRepositories({ lotAvailabilityRepository: noLots, driverRepository, vehicleRepository, operatorRepository, parkingSessions, parkedPresumptions, parkedAnswers, spotTakenReports }), receipts },
@@ -67,23 +78,37 @@ export function configureServer({ testSignInEnabled = false, demoMode = false, m
     cardGateway: new FakeCardGateway(),
     entries: entries.dependencies,
     webEntries: webEntries.dependencies,
+    capturedMessages: messaging.capture,
     exits: { exits, payments: entries.payments },
     spotHolds: spotHoldServicesOf({ repository: spotHolds, prerequisites: { vehicles: vehicleRepository, drivers: driverRepository }, sessions: entries.sessions, policy: STRICT_POLICY }),
     testClock,
     settings: { testSignInEnabled, demoMode, minimumAppVersion, ...(logStream === undefined ? {} : { logsRequests: true, logStream }) },
   });
-  return { server, driverRepository, vehicleRepository, entries, webEntries, spotHolds, parkingSessions, parkedPresumptions, parkedAnswers, spotTakenReports, exits, receipts, testClock };
+  return { server, driverRepository, vehicleRepository, entries, webEntries, messages: messaging.capture, spotHolds, parkingSessions, parkedPresumptions, parkedAnswers, spotTakenReports, exits, receipts, testClock };
+}
+
+interface MessagingOptions {
+  readonly messageDelivery: MessageDelivery;
+  readonly textSender: TextMessageSender | undefined;
+  readonly entryClock: Clock | undefined;
+}
+
+function messagingOf({ messageDelivery, textSender, entryClock }: MessagingOptions): ComposedMessaging {
+  const messaging = composeMessaging({ delivery: messageDelivery, webOrigin: TEST_WEB_ORIGIN, clock: entryClock ?? systemClock });
+  return textSender === undefined ? messaging : { ...messaging, webSessions: { texts: textSender, webOrigin: TEST_WEB_ORIGIN } };
 }
 
 interface WebEntryOptions {
   readonly webPayments: boolean;
   readonly entryGates: EntryGateRepository | undefined;
   readonly entryClock: Clock | undefined;
+  readonly messaging: WebSessionMessaging | null;
 }
 
-function webEntriesOf({ webPayments, entryGates, entryClock }: WebEntryOptions) {
+function webEntriesOf({ webPayments, entryGates, entryClock, messaging }: WebEntryOptions) {
   return fakeWebEntries({
     hasPayments: webPayments,
+    messaging,
     ...(entryGates === undefined ? {} : { gates: entryGates }),
     ...(entryClock === undefined ? {} : { clock: entryClock }),
   });

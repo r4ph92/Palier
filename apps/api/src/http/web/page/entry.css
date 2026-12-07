@@ -310,3 +310,37 @@ h1::after {
     transition: none !important;
   }
 }
+
+/* #59: the session page's one field, below the figures, with the rule of a section title above it. */
+.text-link {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 2px solid var(--ink);
+}
+
+.text-link label {
+  display: block;
+  font-weight: 600;
+}
+
+.text-link input {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 500 1.125rem var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-link input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.text-link input[aria-invalid='true'] {
+  border-color: var(--danger);
+}

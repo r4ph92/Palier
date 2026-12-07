@@ -135,6 +135,19 @@ export function readDashboardUrl(variables: NodeJS.ProcessEnv): string | null {
   return url.origin;
 }
 
+// The address in a session link sent by text or email (decision 060); never taken from the request's Host header. Unset means no link can be sent.
+export function readWebOrigin(variables: NodeJS.ProcessEnv): string | null {
+  const rawUrl = variables['WEB_ORIGIN'];
+  if (rawUrl === undefined || rawUrl === '') {
+    return null;
+  }
+  const url = URL.canParse(rawUrl) ? new URL(rawUrl) : null;
+  if (url === null || (url.protocol !== 'https:' && url.protocol !== 'http:')) {
+    throw new Error(`WEB_ORIGIN must be an http(s) address, got "${rawUrl}".`);
+  }
+  return url.origin;
+}
+
 export interface IdentityAudiences {
   readonly apple: string | undefined;
   readonly google: string | undefined;

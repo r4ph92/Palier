@@ -1,5 +1,8 @@
 import Stripe from 'stripe';
-import { readDashboardUrl, readIdentityAudiences, readServerEnvironment, readStripeWebhookSecret } from './config/environment.ts';
+import { readDashboardUrl, readIdentityAudiences, readServerEnvironment, readStripeWebhookSecret, readWebOrigin } from './config/environment.ts';
+import { readMessageDelivery } from './config/messageDelivery.ts';
+import { composeMessaging } from './composeMessaging.ts';
+import { warnTestSwitches } from './warnTestSwitches.ts';
 import { JoseIdentityTokenVerifier, providerTrustsFor } from './infrastructure/identity/JoseIdentityTokenVerifier.ts';
 import { PostgresIdentityRepository } from './infrastructure/postgres/PostgresIdentityRepository.ts';
 import { readPaymentsSimulation } from './config/paymentsSimulation.ts';
@@ -58,6 +61,8 @@ const vehicleRepository = new PostgresVehicleRepository(connection.database);
 const sessionTokenRepository = new PostgresSessionTokenRepository(connection.database);
 const openingWindow = openingWindowOf(environment.entryCancellation.confirmationWindowSeconds);
 const { testClock, clock } = composeClock(environment.testSignInEnabled);
+const messageDelivery = readMessageDelivery(process.env);
+const messaging = composeMessaging({ delivery: messageDelivery, webOrigin: readWebOrigin(process.env), clock });
 const entries = composeEntries({
   database: connection.database,
   stripeKey,
@@ -114,7 +119,9 @@ const server = buildServer({
     holds: entries.payments,
     clock,
     secureCookies: environment.secureCookies,
+    messaging: messaging.webSessions,
   }),
+  capturedMessages: messaging.capture,
   identitySignIn: {
     verifier: new JoseIdentityTokenVerifier(providerTrustsFor(readIdentityAudiences(process.env))),
     identities: new PostgresIdentityRepository(connection.database),
@@ -139,22 +146,7 @@ const server = buildServer({
   },
 });
 
-if (environment.demoMode) {
-  server.log.warn('DEMO_MODE is on: the demo console is served at /demo/console. Never enable it in production.');
-}
-if (paymentsSimulation === 'unreachable') {
-  server.log.warn('PAYMENTS_SIMULATION=unreachable: every entry hold fails as if Stripe were down.');
-}
-if (paymentsSimulation === 'success') {
-  server.log.warn('PAYMENTS_SIMULATION=success: every entry hold succeeds without calling Stripe (pi_sim_ intents).');
-}
-
-if (paymentsSimulation === 'capture-unreachable') {
-  server.log.warn('PAYMENTS_SIMULATION=capture-unreachable: entry holds succeed, every capture at the exit fails and stays pending.');
-}
-if (paymentsSimulation === 'surplus-declined') {
-  server.log.warn('PAYMENTS_SIMULATION=surplus-declined: holds and captures succeed, the charge beyond the hold at the exit is refused.');
-}
+warnTestSwitches(server.log, { demoMode: environment.demoMode, paymentsSimulation, messageDelivery });
 
 const stopSessionTokenPurge = startSessionTokenPurge(() => purgeEndedSessionTokens(sessionTokenRepository, systemClock()), server.log);
 // Every API instance may run it: the CREATED guard under the lot lock and Stripe's idempotent cancel make a second run harmless.

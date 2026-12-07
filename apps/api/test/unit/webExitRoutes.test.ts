@@ -42,7 +42,7 @@ describe('POST /v1/web/exits', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.headers['cache-control']).toBe('no-store');
-    expect(response.json()).toEqual({ session: RECEIPT_975 });
+    expect(response.json()).toEqual({ session: RECEIPT_975, textLink: false });
     expect(webEntries.holds.captured).toEqual([{ sessionId: VISITOR_SESSION_ID, paymentIntentId: VISITOR_INTENT, amountCents: 975 }]);
     expect(webEntries.exitClosings.closings).toMatchObject([{ sessionId: VISITOR_SESSION_ID, exitGateId: sortieDemoGate.id, identification: 'APP' }]);
   });
@@ -54,7 +54,7 @@ describe('POST /v1/web/exits', () => {
 
     const response = await scanExit();
 
-    expect(response.json()).toEqual({ session: RECEIPT_975 });
+    expect(response.json()).toEqual({ session: RECEIPT_975, textLink: false });
     expect(webEntries.holds.captured).toHaveLength(1);
     expect(webEntries.exitClosings.openedGateIds).toEqual([sortieDemoGate.id]);
   });
@@ -66,7 +66,7 @@ describe('POST /v1/web/exits', () => {
     const response = await scanExit();
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ session: { kind: 'receipt-pending', lotName: 'Parking Démo' } });
+    expect(response.json()).toEqual({ session: { kind: 'receipt-pending', lotName: 'Parking Démo' }, textLink: false });
     expect(webEntries.exitClosings.pendingClosings).toMatchObject([{ sessionId: VISITOR_SESSION_ID, exitGateId: sortieDemoGate.id, pendingCaptureCents: 975 }]);
   });
 
@@ -78,7 +78,7 @@ describe('POST /v1/web/exits', () => {
 
     const response = await scanExit();
 
-    expect(response.json()).toEqual({ session: { kind: 'receipt-pending', lotName: 'Parking Démo' } });
+    expect(response.json()).toEqual({ session: { kind: 'receipt-pending', lotName: 'Parking Démo' }, textLink: false });
     expect(webEntries.holds.captured).toEqual([]);
     expect(webEntries.exitClosings.openedGateIds).toHaveLength(1);
   });

@@ -8,3 +8,8 @@ export const WEB_EXIT_LIMIT = 30;
 export const WEB_ENTRY_WINDOW_MILLISECONDS = 10 * 60 * 1000;
 // Q45: the visitor's cookie, and the server's lookup behind it, last 30 days from the entry.
 export const WEB_SESSION_LIFETIME_DAYS = 30;
+// #59: each text costs money and reaches a stranger's phone, so a session gets 3 a day and an address 5 per 10 minutes.
+export const WEB_TEXTS_PER_SESSION = 3;
+export const WEB_TEXT_SESSION_WINDOW_MILLISECONDS = 24 * 60 * 60 * 1000;
+export const WEB_TEXTS_PER_ADDRESS = 5;
+export const WEB_TEXT_ADDRESS_WINDOW_MILLISECONDS = 10 * 60 * 1000;

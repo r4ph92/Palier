@@ -80,6 +80,15 @@ We use this to find your spot, bill your parking and keep the lot secure.
 
 Identifying information is kept 90 days after your visit, then anonymized.
 
+### Page de session : lien par texto (#59)
+
+Sous le champ « Recevoir le lien par texto » de la page `/session`, affiché seulement pour une session entrée et encore ouverte :
+
+- FR : Votre numéro sert à envoyer ce texto une seule fois. Palier ne le conserve pas.
+- EN : Your number is used to send this text once. Palier does not keep it.
+
+La clé est `textLinkNote` dans `apps/api/src/http/web/page/sessionText.js` (`docs/decisions/060`).
+
 Les clés de texte sont `notice*` dans `apps/api/src/http/web/page/entryText.js`. Chaque story qui ajoute une donnée conservée à la visite web (#58, #59, #60) ajoute sa ligne ici et dans cette liste.
 
 ## Hors du texte affiché
@@ -89,6 +98,8 @@ Les clés de texte sont `notice*` dans `apps/api/src/http/web/page/entryText.js`
 - **Journal de sortie (#157).** Le journal de la visite inscrit aussi le mode de sortie (app, plaque, transpondeur ou balise, jamais la plaque lue ni l’identifiant du transpondeur) et les montants capturés, purgés 90 jours après chaque événement. Couvert par la finalité de facturation et la durée déjà déclarées : le texte affiché et `PRIVACY_NOTICE_VERSION` ne changent pas (`docs/decisions/052`) ; à confirmer par le responsable avant la mise en production.
 - **Limite atteinte au journal du serveur (#228).** Quand un conducteur atteint une limite de requêtes, le journal du serveur inscrit une ligne avec son identifiant interne (un UUID, comme le `sessionId` déjà au journal) et le nom de la limite ; jamais de courriel, de plaque, de contenu de QR, de numéro de place ni de donnée de carte. Durée de conservation des journaux à fixer, 90 jours au plus. Le texte affiché et `PRIVACY_NOTICE_VERSION` ne changent pas (`docs/decisions/052`) : à confirmer par le responsable avant la mise en production.
 - **Adresse IP au journal du serveur (#297).** Les routes publiques `/v1/web` limitent les requêtes par adresse IP, en mémoire du processus ; le journal du serveur inscrit l'adresse IP de la requête comme pour toute requête HTTP, sans plaque, sans contenu de QR et sans donnée de carte. Durée de conservation des journaux à fixer, 90 jours au plus. Le texte affiché ne la nomme pas : à confirmer par le responsable avant la mise en production.
+
+- **Numéro de téléphone du lien par texto (#59).** Palier garde le numéro zéro jour : ni base, ni journal des événements, ni journal du serveur, qui n'inscrit que l'identifiant de session et le canal. Le fournisseur de textos (Twilio par défaut) reçoit le numéro et le texte, qui contient le lien de la session ; ses journaux sont plafonnés à 90 jours. À confirmer par le responsable avant la mise en production (`docs/decisions/060`).
 
 ## Hors de cet avis
 
