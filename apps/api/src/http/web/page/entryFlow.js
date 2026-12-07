@@ -11,7 +11,7 @@
  */
 /** @typedef {'admitted' | 'retry' | 'closed'} PaymentOutcome */
 import { UNREACHABLE } from './entryApi.js';
-import { renderAdmitted, renderClosed, renderProgress } from './entryRender.js';
+import { renderAdmitted, renderClosed, renderNoEntry, renderProgress } from './entryRender.js';
 import { refusalText, translate } from './entryText.js';
 
 // The page this browser's cookie finds its session on (#56).
@@ -45,6 +45,36 @@ export function openSessionInstead(quote, navigate) {
     return false;
   }
   navigate(SESSION_PAGE_PATH);
+  return true;
+}
+
+/**
+ * @typedef {object} ExitRun
+ * @property {EntryApi} api
+ * @property {string} qrContent
+ * @property {EntryPage} page
+ * @property {Language} language
+ * @property {(path: string) => void} navigate
+ */
+
+/**
+ * #57: every terminal's QR opens this page; an exit's makes the quote answer NOT_AN_ENTRY_GATE, and this browser's session leaves.
+ * The session page then shows the receipt, or that it will follow.
+ * @param {ApiResponse} quoted
+ * @param {ExitRun} run
+ * @returns {Promise<boolean>} true when the QR was an exit's, whatever the exit answered
+ */
+export async function leaveInstead(quoted, run) {
+  if (quoted.body['error'] !== 'NOT_AN_ENTRY_GATE') {
+    return false;
+  }
+  renderNoEntry(run.page, translate(run.language, 'leaving'));
+  const left = await run.api.leave(run.qrContent);
+  if (left.status === OK) {
+    run.navigate(SESSION_PAGE_PATH);
+    return true;
+  }
+  renderNoEntry(run.page, left.status === UNREACHABLE ? translate(run.language, 'unreachable') : refusalText(run.language, left.body));
   return true;
 }
 

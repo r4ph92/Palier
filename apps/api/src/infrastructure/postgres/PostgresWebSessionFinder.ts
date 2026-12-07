@@ -16,6 +16,8 @@ interface WebSessionRow extends Record<string, unknown> {
   readonly pricing_increment_cents: number;
   readonly pricing_increment_minutes: number;
   readonly pricing_daily_cap_cents: number;
+  readonly payment_intent_id: string | null;
+  readonly authorized_cents: number;
   readonly exit_at: Date | string | null;
   readonly captured_cents: number | null;
   readonly surplus_paid_cents: number;
@@ -34,7 +36,7 @@ export class PostgresWebSessionFinder implements WebSessionFinder {
   async findByTokenHash(tokenHash: string, enteredSince: Date): Promise<WebSessionRecord | null> {
     const rows = await this.#database.execute<WebSessionRow>(sql`
       select ps.id, ps.lot_id, lot.name as lot_name, ps.state, spot.number, aisle.code as aisle_code, level.code as level_code, ps.entry_scan_at,
-        ps.pricing_increment_cents, ps.pricing_increment_minutes, ps.pricing_daily_cap_cents,
+        ps.pricing_increment_cents, ps.pricing_increment_minutes, ps.pricing_daily_cap_cents, ps.payment_intent_id, ps.authorized_cents,
         ps.exit_at, ps.captured_cents, ps.surplus_paid_cents, ps.unpaid_cents, ps.card_last4
       from parking_session ps
       join parking_lot lot on lot.id = ps.lot_id
@@ -49,13 +51,15 @@ export class PostgresWebSessionFinder implements WebSessionFinder {
 
 function webSessionOf(row: WebSessionRow): WebSessionRecord {
   return {
-    sessionId: row.id,
+    id: row.id,
     lotId: row.lot_id,
     lotName: row.lot_name,
     state: row.state,
     spot: { number: row.number, levelCode: row.level_code, aisleCode: row.aisle_code },
     enteredAt: new Date(row.entry_scan_at),
     pricing: { incrementCents: row.pricing_increment_cents, incrementMinutes: row.pricing_increment_minutes, dailyCapCents: row.pricing_daily_cap_cents },
+    paymentIntentId: row.payment_intent_id,
+    authorizedCents: row.authorized_cents,
     paidExit: paidExitOf(row),
     cardLast4: row.card_last4,
   };

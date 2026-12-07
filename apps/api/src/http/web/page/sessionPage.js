@@ -9,7 +9,7 @@ const SESSION_URL = '/v1/web/session';
 const CLAIM_URL = '/v1/web/session/claim';
 const TEXT_LINK_URL = '/v1/web/session/link-text';
 const CLAIMED = 204;
-// The amount so far goes up by increments: a minute keeps it current without the visitor reloading.
+// The amount so far goes up by increments, and a pending receipt appears once Stripe takes the capture: a minute keeps either current.
 const REFRESH_MILLISECONDS = 60 * 1000;
 
 const language = pickLanguage(navigator.languages);
@@ -37,7 +37,7 @@ async function claimLinkToken() {
 
 async function refresh() {
   const shown = renderSession(page, language, await getJson(fetchFunction, SESSION_URL));
-  if (shown === 'open') {
+  if (shown === 'open' || shown === 'receipt-pending') {
     setTimeout(() => void refresh(), REFRESH_MILLISECONDS);
   }
 }

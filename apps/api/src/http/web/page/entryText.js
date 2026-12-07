@@ -1,6 +1,6 @@
 /** @typedef {import('@palier/shared-types').AssignedSpot} AssignedSpot */
 /** @typedef {import('@palier/shared-types').WebEntryQuoteResponse} WebEntryQuoteResponse */
-/** @typedef {import('@palier/shared-types').WebEntryRefusalCode} WebEntryRefusalCode */
+/** @typedef {import('@palier/shared-types').WebEntryRefusalCode | import('@palier/shared-types').WebExitRefusalCode} WebEntryRefusalCode */
 /** @typedef {'fr' | 'en'} Language */
 
 /**
@@ -47,6 +47,14 @@ export const translations = {
     PAYMENT_NOT_AUTHORIZED: 'Paiement non autorisé : aucune entrée n’a été ouverte',
     PAYMENTS_UNAVAILABLE: 'Le paiement est indisponible pour le moment. Réessayez dans un instant.',
     TOO_MANY_ENTRIES: 'Trop de tentatives. Réessayez dans quelques minutes.',
+    leaving: 'Ouverture de la barrière…',
+    NOT_AN_EXIT_GATE: 'Ce QR n’est pas celui d’une sortie',
+    SESSION_NOT_FOUND: 'Nous ne retrouvons pas votre session. Utilisez le lien reçu par courriel ou texto, ou appelez le personnel (interphone).',
+    QR_NOT_THIS_LOT: 'Ce QR n’appartient pas au parking de votre session',
+    ENTRY_NOT_CONFIRMED: 'Votre entrée n’est pas encore confirmée. Appelez le personnel (interphone).',
+    SESSION_CLOSED: 'Cette session est déjà fermée. Appelez le personnel (interphone).',
+    LOT_BUSY: 'Le parking est occupé. Rescannez le QR dans un instant.',
+    TOO_MANY_EXITS: 'Trop de tentatives. Réessayez dans quelques minutes.',
   },
   en: {
     pageTitle: 'Enter without the app — Palier',
@@ -87,6 +95,14 @@ export const translations = {
     PAYMENT_NOT_AUTHORIZED: 'Payment not authorized: no entry was opened',
     PAYMENTS_UNAVAILABLE: 'Payment is unavailable right now. Try again in a moment.',
     TOO_MANY_ENTRIES: 'Too many attempts. Try again in a few minutes.',
+    leaving: 'Opening the gate…',
+    NOT_AN_EXIT_GATE: 'This QR code is not an exit terminal',
+    SESSION_NOT_FOUND: 'We cannot find your session. Use the link you received by email or text, or call staff (intercom).',
+    QR_NOT_THIS_LOT: 'This QR code does not belong to the parking of your session',
+    ENTRY_NOT_CONFIRMED: 'Your entry is not confirmed yet. Call staff (intercom).',
+    SESSION_CLOSED: 'This session is already closed. Call staff (intercom).',
+    LOT_BUSY: 'The parking is busy. Scan the QR code again in a moment.',
+    TOO_MANY_EXITS: 'Too many attempts. Try again in a few minutes.',
   },
 };
 

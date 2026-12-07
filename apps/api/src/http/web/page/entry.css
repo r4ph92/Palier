@@ -290,6 +290,17 @@ h1::after {
   outline-offset: 3px;
 }
 
+/* #57: after the exit, what the app adds, set apart from the receipt by a rule. */
+.app-offer {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.app-offer p:first-child {
+  margin: 0;
+  color: var(--muted);
+}
+
 [hidden] {
   display: none !important;
 }

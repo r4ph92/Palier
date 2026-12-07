@@ -75,7 +75,7 @@ async function textLink({ request, reply, pendingTexts }: TextLinkExchange, depe
   const to = requirePhoneNumber(request.body.phone);
   requireAllowed(limiters, { sessionKey: hashSessionToken(found.token), address: request.ip });
   const text: TextMessage = { to, body: sessionLinkText(found.record, { webOrigin: messaging.webOrigin, token: found.token }, request.body.language) };
-  pendingTexts.set(request, () => deliver(text, { sender: messaging.texts, sessionId: found.record.sessionId, log: request.log }));
+  pendingTexts.set(request, () => deliver(text, { sender: messaging.texts, sessionId: found.record.id, log: request.log }));
   return reply.status(ACCEPTED).send();
 }
 

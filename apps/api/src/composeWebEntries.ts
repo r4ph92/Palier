@@ -9,6 +9,7 @@ import { WebEntryAdmission } from './domain/webEntries/WebEntryAdmission.ts';
 import type { WebEntryRouteDependencies, WebPayments } from './http/web/webEntryRoutes.ts';
 import type { Database } from './infrastructure/postgres/database.ts';
 import { PostgresEntryGateRepository } from './infrastructure/postgres/PostgresEntryGateRepository.ts';
+import { PostgresExitRepository } from './infrastructure/postgres/PostgresExitRepository.ts';
 import { PostgresWebSessionFinder } from './infrastructure/postgres/PostgresWebSessionFinder.ts';
 import { PostgresWebSessionRepository } from './infrastructure/postgres/PostgresWebSessionRepository.ts';
 import { SimulatedGateCommander } from './infrastructure/postgres/SimulatedGateCommander.ts';
@@ -37,6 +38,8 @@ export function composeWebEntries(composition: WebEntryComposition): WebEntryRou
   return {
     gates: { gates: new PostgresEntryGateRepository(database), policy: entryPolicyFor(demoMode) },
     payments: webPaymentsOf(composition),
+    // Captured even when the wallet is off: a visitor already inside still leaves, and an unreachable Stripe leaves the capture pending.
+    exits: { exits: new PostgresExitRepository(database), payments: composition.holds },
     sessions: new PostgresWebSessionFinder(database),
     clock,
     secureCookies,

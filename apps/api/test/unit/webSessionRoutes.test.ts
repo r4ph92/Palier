@@ -120,6 +120,15 @@ describe('web session route', () => {
     expect(response.json()).toEqual({ session: { kind: 'ended', lotName: 'Parking Démo' }, textLink: false });
   });
 
+  it('says the receipt follows while the exit capture waits for Stripe', async () => {
+    const { show, webEntries } = await enterParkingDemo();
+    webEntries.sessions.moveTo(fakeSessionId(1), 'CLOSED_CAPTURE_PENDING');
+
+    const response = await show();
+
+    expect(response.json()).toEqual({ session: { kind: 'receipt-pending', lotName: 'Parking Démo' }, textLink: false });
+  });
+
   describe('when the visitor scans Entrée Démo again', () => {
     it('tells the page this browser has a session open in Parking Démo', async () => {
       const { quote } = await enterParkingDemo();

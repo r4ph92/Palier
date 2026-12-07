@@ -363,3 +363,10 @@ Sans limite : les routes de barrière (`/v1/gates`, décision 031 ; la clé d'ap
 - Règles et choix : `docs/decisions/059`. Migration 0058 : `anonymized_at`, troisième branche du `CHECK parking_session_identity_complete`, index `parking_session_awaiting_anonymization_index`.
 - API : `domain/retention/purgeExpiredData.ts` (port `RetentionRepository`), `PostgresRetentionRepository` et `retentionStatements.ts`, tâche `scheduler/startRetentionPurge.ts` (quotidienne et au démarrage).
 - Tests : `purgeExpiredData.test.ts`, `postgresRetention.test.ts`.
+
+## Sortie sans l'app par le QR de sortie (#57)
+
+- Règles et choix : `docs/decisions/058`. Aucune migration.
+- API : `domain/webExits/leaveByExitQr.ts` (QR de sortie, témoin, même stationnement) sur `leaveSession` de `domain/exits/exitParking.ts`, partagé avec la sortie de l'app ; route `http/web/webExitRoutes.ts` (`POST /v1/web/exits`). La vue `receipt-pending` s'ajoute à celles de 057.
+- Page : `entryFlow.js` (`leaveInstead`) envoie vers `/session` ; `session.html` montre l'offre de l'app sous le reçu. Tests : `webExitRoutes.test.ts`, `webExitPage.test.ts` sous jsdom.
+- Pour essayer : entrer par `/q/<jeton d'Entrée Démo>` avec `PAYMENTS_SIMULATION=success`, confirmer l'entrée à la console, puis ouvrir `/q/<jeton de Sortie Démo>` dans le même navigateur. Avec `PAYMENTS_SIMULATION=capture-unreachable`, la page dit « Barrière ouverte — votre reçu suivra ».

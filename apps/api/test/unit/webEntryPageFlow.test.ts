@@ -1,32 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { ApiResponse, EntryApi } from '../../src/http/web/page/entryApi.js';
 import { payAndEnter, type Checkout } from '../../src/http/web/page/entryFlow.js';
 import { renderNoEntry, renderQuote } from '../../src/http/web/page/entryRender.js';
 import { translations } from '../../src/http/web/page/entryText.js';
-import { QR, parkingDemoQuote, showPage, visible } from './fakes/webEntryPage.ts';
-
-const prepared: ApiResponse = { status: 200, body: { paymentIntentId: 'pi_visitor', clientSecret: 'pi_visitor_secret' } };
-const admitted: ApiResponse = { status: 201, body: { spot: { number: 'A-1', levelCode: 'P1', aisleCode: 'A' }, barrierOpened: true } };
-
-class ScriptedApi implements EntryApi {
-  readonly entries: string[] = [];
-  prepared: ApiResponse = prepared;
-  entered: ApiResponse[] = [admitted];
-
-  quote(): Promise<ApiResponse> {
-    return Promise.resolve({ status: 200, body: { ...parkingDemoQuote } });
-  }
-
-  prepare(): Promise<ApiResponse> {
-    return Promise.resolve(this.prepared);
-  }
-
-  enter(_qrContent: string, paymentIntentId: string): Promise<ApiResponse> {
-    this.entries.push(paymentIntentId);
-    return Promise.resolve(this.entered.shift() ?? { status: 0, body: {} });
-  }
-}
+import { ADMITTED, QR, parkingDemoQuote, ScriptedApi, showPage, visible } from './fakes/webEntryPage.ts';
 
 function checkout(confirmError: string | null = null): Checkout & { abandoned: number; confirmed: (string | null)[] } {
   const scripted = {
@@ -158,7 +135,7 @@ describe('web entry page', () => {
 
   it('sends the same payment again when the entry answer was lost, never a second payment', async () => {
     const page = showPage();
-    api.entered = [{ status: 0, body: {} }, admitted];
+    api.entered = [{ status: 0, body: {} }, ADMITTED];
 
     const outcome = await payAndEnter({ api, qrContent: QR, checkout: checkout(), page, language: 'fr', wait: noWait });
 

@@ -4,6 +4,7 @@
  * @property {(qrContent: string) => Promise<ApiResponse>} quote
  * @property {(qrContent: string) => Promise<ApiResponse>} prepare
  * @property {(qrContent: string, paymentIntentId: string) => Promise<ApiResponse>} enter
+ * @property {(qrContent: string) => Promise<ApiResponse>} leave
  */
 
 // Status 0: the request never got an answer (no network, server down).
@@ -18,6 +19,7 @@ export function createEntryApi(fetchFunction) {
     quote: (qrContent) => postJson(fetchFunction, '/v1/web/entries/quote', { qrContent }),
     prepare: (qrContent) => postJson(fetchFunction, '/v1/web/entries/payment', { qrContent }),
     enter: (qrContent, paymentIntentId) => postJson(fetchFunction, '/v1/web/entries', { qrContent, paymentIntentId }),
+    leave: (qrContent) => postJson(fetchFunction, '/v1/web/exits', { qrContent }),
   };
 }
 

@@ -59,5 +59,5 @@ async function claimSession(request: FastifyRequest<ClaimRoute>, reply: FastifyR
 // A hostile link must never erase the proof of a visitor who is parked: their cookie stays, and the page shows their own session.
 async function holdsAnotherOpenSession(request: FastifyRequest, claimed: WebSessionRecord, { sessions, clock }: WebSessionRouteDependencies): Promise<boolean> {
   const current = await findWebSession(sessions, { token: readWebSessionToken(request), now: clock() });
-  return current !== null && current.sessionId !== claimed.sessionId && isOpenWebSession(current);
+  return current !== null && current.id !== claimed.id && isOpenWebSession(current);
 }

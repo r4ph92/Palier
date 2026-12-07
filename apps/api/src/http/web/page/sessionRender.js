@@ -11,7 +11,7 @@ import { dateTimeText, durationText, translateSession } from './sessionText.js';
 
 const OK = 200;
 
-/** @typedef {Record<'heading' | 'hint' | 'open' | 'textLink' | 'spotLine' | 'enteredAt' | 'elapsed' | 'amount' | 'dailyCap' | 'receipt' | 'receiptEnteredAt' | 'receiptExitedAt' | 'receiptDuration' | 'receiptTotal' | 'receiptCardRow' | 'receiptCard' | 'receiptUnpaid', HTMLElement>} SessionPage */
+/** @typedef {Record<'heading' | 'hint' | 'open' | 'textLink' | 'spotLine' | 'enteredAt' | 'elapsed' | 'amount' | 'dailyCap' | 'receipt' | 'receiptEnteredAt' | 'receiptExitedAt' | 'receiptDuration' | 'receiptTotal' | 'receiptCardRow' | 'receiptCard' | 'receiptUnpaid' | 'appOffer', HTMLElement>} SessionPage */
 
 const ELEMENT_IDS = {
   heading: 'heading',
@@ -31,6 +31,7 @@ const ELEMENT_IDS = {
   receiptCardRow: 'receipt-card-row',
   receiptCard: 'receipt-card',
   receiptUnpaid: 'receipt-unpaid',
+  appOffer: 'app-offer',
 };
 
 /**
@@ -70,6 +71,8 @@ export function renderSession(page, language, response) {
   page.open.hidden = shown !== 'open';
   page.receipt.hidden = shown !== 'receipt';
   page.textLink.hidden = shown !== 'open' || response.body['textLink'] !== true;
+  // #57: a visitor who just left without the app learns what the app would have spared them.
+  page.appOffer.hidden = shown !== 'receipt' && shown !== 'receipt-pending';
   if (shown === 'unreachable' || shown === 'not-found') {
     showProblem(page, language, shown);
     return shown;
@@ -117,6 +120,10 @@ function renderView(page, language, session) {
   }
   if (session.kind === 'receipt') {
     renderReceipt(page, language, session);
+    return;
+  }
+  if (session.kind === 'receipt-pending') {
+    showMessage(page, translateSession(language, 'receiptPending'), session.lotName);
     return;
   }
   showMessage(page, translateSession(language, 'ended'), translateSession(language, 'endedHint', { lot: session.lotName }));
