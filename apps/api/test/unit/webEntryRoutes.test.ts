@@ -148,9 +148,10 @@ describe('web entry routes', () => {
     it('refuses a payment intent id that is not one before reaching Stripe', async () => {
       const { enter, webEntries } = start();
 
-      const response = await enter("pi_1'; drop table parking_session; --");
+      const response = await enter("pi_1' or '1'='1");
 
-      expect(response.statusCode).toBe(400);
+      expect(response.statusCode).toBe(402);
+      expect(response.json()).toMatchObject({ error: 'PAYMENT_NOT_AUTHORIZED' });
       expect(webEntries.journal).toEqual([]);
     });
 

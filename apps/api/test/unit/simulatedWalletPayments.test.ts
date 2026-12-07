@@ -11,6 +11,7 @@ describe('simulated wallet payments', () => {
     const { paymentIntentId, clientSecret } = await wallet.prepare(hold);
 
     expect(clientSecret).toBeNull();
+    expect(paymentIntentId).toMatch(/^pi_sim_web_[A-Za-z0-9]+$/);
     expect(await wallet.findAuthorized(paymentIntentId, hold)).toMatchObject({ cardLast4: '4242' });
   });
 

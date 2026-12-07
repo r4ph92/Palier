@@ -13,7 +13,8 @@ export class SimulatedWalletPayments implements WalletPayments {
   readonly #prepared = new Map<string, WalletHoldRequest>();
 
   prepare(request: WalletHoldRequest): Promise<PreparedWalletHold> {
-    const paymentIntentId = `${SIMULATED_INTENT_PREFIX}${randomUUID()}`;
+    // Without hyphens, so the id passes the same pattern as a Stripe one.
+    const paymentIntentId = `${SIMULATED_INTENT_PREFIX}${randomUUID().replaceAll('-', '')}`;
     this.#prepared.set(paymentIntentId, request);
     return Promise.resolve({ paymentIntentId, clientSecret: null });
   }

@@ -29,7 +29,7 @@ export function handleWebEntryError(error: FastifyError, request: FastifyRequest
   return reply.status(statusCode).send(refusal.holdReleased === undefined ? body : { ...body, holdReleased: refusal.holdReleased });
 }
 
-// The gate checks the app shares refuse with its codes; the page answers the same ones. A body the schema refuses carries no readable QR.
+// The gate checks the app shares refuse with its codes; the page answers the same ones.
 function refusalOf(error: FastifyError): WebEntryRefusedError | undefined {
   if (error instanceof WebEntryRefusedError) {
     return error;
@@ -37,5 +37,10 @@ function refusalOf(error: FastifyError): WebEntryRefusedError | undefined {
   if (error instanceof EntryRefusedError && isWebEntryRefusalCode(error.reason)) {
     return new WebEntryRefusedError(error.reason, { cause: error.cause });
   }
-  return error.validation === undefined ? undefined : new WebEntryRefusedError('QR_NOT_RECOGNIZED');
+  return error.validation === undefined ? undefined : new WebEntryRefusedError(validationRefusalOf(error.validation));
+}
+
+// A malformed payment id was never authorized by Stripe; any other refused body carries no readable QR.
+function validationRefusalOf(failures: NonNullable<FastifyError['validation']>): WebEntryRefusalCode {
+  return failures.some((failure) => failure.instancePath === '/paymentIntentId') ? 'PAYMENT_NOT_AUTHORIZED' : 'QR_NOT_RECOGNIZED';
 }
