@@ -1,0 +1,54 @@
+import type { Clock } from '../../domain/time/Clock.ts';
+import type { TextMessage, TextMessageSender } from '../../domain/messages/TextMessageSender.ts';
+
+// #59 sends texts; #58 adds emails to the same capture.
+export type MessageChannel = 'text' | 'email';
+
+export interface CapturedMessage {
+  readonly channel: MessageChannel;
+  readonly to: string;
+  readonly body: string;
+  readonly sentAt: string;
+}
+
+export interface MessageToCapture {
+  readonly channel: MessageChannel;
+  readonly to: string;
+  readonly body: string;
+}
+
+// Enough to follow a demo; older messages fall off, so the process never grows with them.
+export const CAPTURED_MESSAGE_LIMIT = 50;
+
+// MESSAGE_DELIVERY=captured: stands in for the providers, in this process's memory only, never in the database or the log.
+export class MessageCapture {
+  readonly #messages: CapturedMessage[] = [];
+  readonly #clock: Clock;
+
+  constructor(clock: Clock) {
+    this.#clock = clock;
+  }
+
+  capture({ channel, to, body }: MessageToCapture): void {
+    this.#messages.unshift({ channel, to, body, sentAt: this.#clock().toISOString() });
+    this.#messages.length = Math.min(this.#messages.length, CAPTURED_MESSAGE_LIMIT);
+  }
+
+  // Newest first.
+  recent(): readonly CapturedMessage[] {
+    return [...this.#messages];
+  }
+}
+
+export class CapturedTextMessageSender implements TextMessageSender {
+  readonly #capture: MessageCapture;
+
+  constructor(capture: MessageCapture) {
+    this.#capture = capture;
+  }
+
+  send({ to, body }: TextMessage): Promise<void> {
+    this.#capture.capture({ channel: 'text', to, body });
+    return Promise.resolve();
+  }
+}
