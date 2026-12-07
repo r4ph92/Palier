@@ -1,5 +1,6 @@
 import { AISLE_REMOVAL_ERROR_CODES } from './aisleRemoval.ts';
 import { GATE_ERROR_CODES } from './dashboardGates.ts';
+import { LEVEL_REMOVAL_ERROR_CODES } from './levelRemoval.ts';
 import { PRICING_ERROR_CODES } from './lotPricing.ts';
 import { PUBLICATION_ERROR_CODES } from './publication.ts';
 import { SESSION_ERROR_CODES } from './sessionTimeline.ts';
@@ -32,6 +33,7 @@ export const DASHBOARD_ERROR_CODES = [
   'LEVEL_LIMIT_REACHED',
   'LEVEL_ORDER_INVALID',
   'LEVEL_NOT_FOUND',
+  ...LEVEL_REMOVAL_ERROR_CODES,
   'AISLE_CODE_INVALID',
   'AISLE_CODE_TAKEN',
   'AISLE_CODE_RESERVED',

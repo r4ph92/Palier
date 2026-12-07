@@ -1,6 +1,7 @@
 import type { BackgroundLocationClient } from '../deviceLocation/BackgroundLocationClient';
 import type { DeviceLocationClient } from '../deviceLocation/DeviceLocationClient';
 import type { LocationExplanationStore } from '../deviceLocation/LocationExplanationStore';
+import type { SpotNotifications } from '../notifications/SpotNotifications';
 import type { EntryClient } from './EntryClient';
 import type { LotsClient } from './LotsClient';
 import type { ParkingSessionClient } from './ParkingSessionClient';
@@ -28,6 +29,7 @@ export interface SignedInClients {
   readonly location: DeviceLocationClient;
   readonly backgroundLocation: BackgroundLocationClient;
   readonly locationExplanation: LocationExplanationStore;
+  readonly notifications: SpotNotifications;
 }
 
 export type CreateSignedInClients = (session: SignedInSession) => SignedInClients;

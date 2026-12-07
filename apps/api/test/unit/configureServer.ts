@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { spotHoldServicesOf } from '../../src/composeSpotHolds.ts';
 import { createTestClock } from '../../src/domain/time/TestClock.ts';
 import { buildServer } from '../../src/http/buildServer.ts';
+import type { LogStream } from '../../src/http/serverLogger.ts';
 import { FakeCardGateway } from './fakeCardGateway.ts';
 import type { Driver } from '../../src/domain/drivers/Driver.ts';
 import { FakeDriverRepository } from './fakeDriverRepository.ts';
@@ -35,10 +36,12 @@ interface ServerOptions {
   readonly drivers?: readonly Driver[];
   // False stands in for a server without Stripe keys or a payments simulation.
   readonly webPayments?: boolean;
+  // Turns the server log on and collects its lines.
+  readonly logStream?: LogStream;
 }
 
 // The one place route tests build the real server over fake repositories.
-export function configureServer({ testSignInEnabled = false, demoMode = false, minimumAppVersion, entryClock, deviceKeys, entryGates, drivers, webPayments = true }: ServerOptions = {}) {
+export function configureServer({ testSignInEnabled = false, demoMode = false, minimumAppVersion, entryClock, deviceKeys, entryGates, drivers, webPayments = true, logStream }: ServerOptions = {}) {
   const driverRepository = new FakeDriverRepository(drivers);
   const vehicleRepository = new FakeVehicleRepository();
   const entries = fakeEntries({
@@ -67,7 +70,7 @@ export function configureServer({ testSignInEnabled = false, demoMode = false, m
     exits: { exits, payments: entries.payments },
     spotHolds: spotHoldServicesOf({ repository: spotHolds, prerequisites: { vehicles: vehicleRepository, drivers: driverRepository }, sessions: entries.sessions, policy: STRICT_POLICY }),
     testClock,
-    settings: { testSignInEnabled, demoMode, minimumAppVersion },
+    settings: { testSignInEnabled, demoMode, minimumAppVersion, ...(logStream === undefined ? {} : { logsRequests: true, logStream }) },
   });
   return { server, driverRepository, vehicleRepository, entries, webEntries, spotHolds, parkingSessions, parkedPresumptions, parkedAnswers, spotTakenReports, exits, receipts, testClock };
 }

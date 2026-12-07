@@ -62,6 +62,7 @@ const MAP_CHANGES: Readonly<Record<string, MapChange>> = {
   'PUT aisles/:id': (map, id, body) => withAisleEdit(map, id, body as unknown as AisleEdit),
   'PUT aisles/:id/beacon-battery': (map, id, body) => withBattery(map, id, Number(body['percent'])),
   'DELETE aisles/:id': (map, id) => withoutAisle(map, id),
+  'DELETE levels/:id': (map, id) => withoutLevel(map, id),
 };
 
 function changedMap(map: DashboardLotMap, { key, id }: MapRoute, body: Record<string, unknown>): DashboardLotMap | string {
@@ -131,6 +132,19 @@ function withoutAisle(map: DashboardLotMap, aisleId: string): DashboardLotMap | 
     return 'AISLE_NOT_FOUND';
   }
   return { ...map, levels: map.levels.map((level) => ({ ...level, aisles: level.aisles.filter(({ id }) => id !== aisleId) })) };
+}
+
+// The exit lane moves to the first remaining level, as the API does; a test sets an answer for a level in use or an online lot's last level.
+function withoutLevel(map: DashboardLotMap, levelId: string): DashboardLotMap | string {
+  const removed = map.levels.find(({ id }) => id === levelId);
+  if (removed === undefined) {
+    return 'LEVEL_NOT_FOUND';
+  }
+  const exitLanes = removed.aisles.filter(({ isExitLane }) => isExitLane);
+  const levels = map.levels
+    .filter(({ id }) => id !== levelId)
+    .map((level, index) => ({ ...level, displayOrder: index + 1, aisles: index === 0 ? [...level.aisles, ...exitLanes] : level.aisles }));
+  return { ...map, levels };
 }
 
 function withBattery(map: DashboardLotMap, aisleId: string, percent: number): DashboardLotMap | string {

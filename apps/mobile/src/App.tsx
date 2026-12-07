@@ -18,6 +18,7 @@ import { fileLocationExplanationStore } from './deviceLocation/LocationExplanati
 import { ExpoDeviceLocationClient } from './deviceLocation/ExpoDeviceLocationClient';
 import { applyLanguage, deviceLanguage } from './i18n/i18n';
 import { developerTools } from './dev/loadDeveloperTools';
+import { ExpoSpotNotifications } from './notifications/ExpoSpotNotifications';
 import { PalierApp } from './PalierApp';
 import { NullPositioningModule } from './positioning/NullPositioningModule';
 import { ParkedSignalQueue, secureQueueStorage } from './parkingSessions/ParkedSignalQueue';
@@ -35,6 +36,7 @@ const testSignIn = offeredTestSignIn(loadedTestSignIn, process.env.EXPO_PUBLIC_T
 const stripePublishableKey = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '';
 applyLanguage(deviceLanguage());
 const deviceLocationClient = new ExpoDeviceLocationClient();
+const spotNotifications = new ExpoSpotNotifications();
 
 function createSignedInClients({ token, onUnauthorized, onConsentRequired }: SignedInSession): SignedInClients {
   return {
@@ -48,6 +50,7 @@ function createSignedInClients({ token, onUnauthorized, onConsentRequired }: Sig
     location: deviceLocationClient,
     backgroundLocation: deviceLocationClient,
     locationExplanation: fileLocationExplanationStore(),
+    notifications: spotNotifications,
   };
 }
 

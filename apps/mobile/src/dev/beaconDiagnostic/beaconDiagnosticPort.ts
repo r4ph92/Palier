@@ -21,6 +21,10 @@ export interface Subscription {
 export interface BeaconDiagnosticPort {
   start(uuid: string, major: number): Promise<void>;
   stop(): Promise<void>;
+  // Stops ranging and background location updates; region monitoring goes on, as after the presumption.
+  stopKeepAlive(): Promise<void>;
+  // Status lines the module also wrote to a file, cleared by start: they survive iOS terminating the app.
+  readJournal(): Promise<readonly StatusEvent[]>;
   addListener(event: 'onRanging', listener: (event: RangingEvent) => void): Subscription;
   addListener(event: 'onStatus', listener: (event: StatusEvent) => void): Subscription;
 }

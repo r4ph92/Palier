@@ -14,6 +14,10 @@ export interface SpotParams extends LotParams {
 
 export const SPOT_ROUTE = '/v1/dashboard/lots/:id/spots/:spotId';
 
+export interface LevelParams extends LotParams {
+  readonly levelId: string;
+}
+
 export interface AisleParams extends LotParams {
   readonly aisleId: string;
 }

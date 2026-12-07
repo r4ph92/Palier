@@ -12,7 +12,7 @@ import { unbrokenSpotNumber } from '../spots/spotNumber';
 import { useColors } from '../theme/useColors';
 import { spacing } from '../theme/tokens';
 import { typography } from '../theme/typography';
-import { canCorrect, CorrectSpotButton, useSpotCorrection, type SpotCorrection } from './CorrectSpot';
+import { canCorrect, CorrectSpotButton, useSpotCorrection, type CorrectionRequest, type SpotCorrection } from './CorrectSpot';
 import { OfflineNotice } from './OfflineNotice';
 import { canReportSpotTaken, useNoneFreeNotice, type NoneFreeNotice } from './ReportSpotTaken';
 import { SessionSpot, useParkedArrival, type ParkedArrival } from './SessionSpot';
@@ -33,6 +33,8 @@ interface CurrentParkingSessionScreenProps {
   readonly exit?: ReactNode;
   // The scan result holding VoiceOver's focus gave way to this screen: the focus moves to the spot.
   readonly shouldFocusSpotOnArrival?: boolean;
+  // The tapped notification opens « Ce n’est pas ma place » once the spot is presumed.
+  readonly correctionRequest?: CorrectionRequest | null;
 }
 
 // Everything shown comes from the API, priced by its clock; the screen never counts time on its own.
@@ -40,7 +42,7 @@ export function CurrentParkingSessionScreen(props: CurrentParkingSessionScreenPr
   const colors = useColors();
   const { reading, progress, onRetry } = props;
   const arrival = useParkedArrival(reading.session);
-  const correction = useSpotCorrection(reading.session);
+  const correction = useSpotCorrection(reading.session, props.correctionRequest);
   const noneFree = useNoneFreeNotice(reading.session);
   const offline = reading.isStale ? <OfflineNotice message={offlineMessageOf(reading.session)} progress={progress} onRetry={onRetry} /> : null;
   return (

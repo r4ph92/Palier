@@ -1,5 +1,5 @@
 import type { ExitReceipt } from '@palier/shared-types';
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import { assertNever } from '../assertNever';
 import type { EntryClient } from '../api/EntryClient';
 import type { ParkingSessionClient } from '../api/ParkingSessionClient';
@@ -16,12 +16,14 @@ import { CurrentParkingSessionScreen } from './CurrentParkingSessionScreen';
 import { ScanFrame, ScanScreen } from './ScanScreen';
 import { SessionNotice } from './SessionNotice';
 import { ExitButton, ExitReceiptScreen, PendingReceiptScreen } from './ExitSession';
+import type { CorrectionRequest } from './CorrectSpot';
 import { ReportSpotTaken } from './ReportSpotTaken';
 import { WhereParkedScreen } from './WhereParkedScreen';
 
 export interface SessionAside {
   readonly detectionNotice: ReactNode;
   readonly guidance: ReactNode;
+  readonly correctionRequest: CorrectionRequest | null;
 }
 
 interface ScanTabProps {
@@ -134,14 +136,21 @@ function currentSessionScreen(
       progress={{ isReading, missedReads }} onRetry={refresh}
       notice={isWalkedAwayState(reading.session.state) ? null : aside.detectionNotice}
       guidance={aside.guidance}
-      whereParked={(framing) => <WhereParkedScreen client={parkingSessionClient} session={reading.session} framing={framing} onAnswered={refresh} />}
-      reportSpotTaken={(onNoneFree) => (
-        <ReportSpotTaken key={reading.session.sessionId} client={parkingSessionClient} session={reading.session} onNoneFree={onNoneFree} onSettled={refresh} />
-      )}
+      {...spotQuestions(reading, parkingSessionClient, refresh)}
       exit={exitButtonFor({ client: parkingSessionClient, sessionId: reading.session.sessionId, beaconFallback: reading.session.exitBeaconFallback, onLeft, refresh })}
       shouldFocusSpotOnArrival={reading.session.sessionId === arrivedParkedSessionId}
+      correctionRequest={aside.correctionRequest}
     />
   );
+}
+
+type SpotQuestions = Pick<ComponentProps<typeof CurrentParkingSessionScreen>, 'whereParked' | 'reportSpotTaken'>;
+
+function spotQuestions({ session }: CurrentParkingSessionReading, client: ParkingSessionClient, refresh: () => void): SpotQuestions {
+  return {
+    whereParked: (framing) => <WhereParkedScreen client={client} session={session} framing={framing} onAnswered={refresh} />,
+    reportSpotTaken: (onNoneFree) => <ReportSpotTaken key={session.sessionId} client={client} session={session} onNoneFree={onNoneFree} onSettled={refresh} />,
+  };
 }
 
 interface ExitButtonChoice {

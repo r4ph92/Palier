@@ -94,6 +94,7 @@ export const DASHBOARD_PROTECTED = [
   'PUT /v1/dashboard/lots/:id/aisles/:aisleId/beacon-battery',
   'PUT /v1/dashboard/lots/:id/aisles/:aisleId/beacon-minor',
   'DELETE /v1/dashboard/lots/:id/aisles/:aisleId',
+  'DELETE /v1/dashboard/lots/:id/levels/:levelId',
   'GET /v1/dashboard/lots/:id/aisles/:aisleId/spots',
   'POST /v1/dashboard/lots/:id/aisles/:aisleId/spots',
   'PUT /v1/dashboard/lots/:id/spots/:spotId',
