@@ -4,6 +4,7 @@ import { chooseSpotFor } from '../../domain/allocation/chooseSpotFor.ts';
 import type { VehicleNeeds } from '../../domain/vehicles/VehicleRepository.ts';
 import type { Database, Transaction } from './database.ts';
 import { liveAisle } from './liveAisle.ts';
+import { liveLevel } from './liveLevel.ts';
 import { liveSpot } from './liveSpot.ts';
 import type { SpotState } from './lotSchema.ts';
 import { sessionHoldsOrReportedSpot, sessionReportedSpot } from './sessionHoldsSpot.ts';
@@ -89,7 +90,7 @@ async function readFreeSpotsWhere(executor: Pick<Database, 'execute'>, lotId: st
       s.is_ev, s.is_accessible, s.is_oversize
     from spot s
     join aisle a on a.id = s.aisle_id and ${liveAisle('a')}
-    join level l on l.id = a.level_id
+    join level l on l.id = a.level_id and ${liveLevel('l')}
     where s.lot_id = ${lotId} and s.state = 'AVAILABLE' and ${liveSpot('s')}${condition}`);
   return rows.map((row) => ({
     id: row.id,

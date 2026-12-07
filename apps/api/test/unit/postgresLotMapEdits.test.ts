@@ -23,7 +23,7 @@ describe('renaming a level in Postgres', () => {
 
     expect(scripted.labels()).toEqual(['limit-lock-wait', 'lock-owned-lot', 'rename-level']);
     const update = scripted.statement('rename-level');
-    expect(update?.text).toMatch(/where level\.id = \$2 and level\.lot_id = \$3 and parking_lot\.id = level\.lot_id and parking_lot\.operator_id = \$4/);
+    expect(update?.text).toMatch(/where level\.id = \$2 and level\.lot_id = \$3 and level\.retired_at is null and parking_lot\.id = level\.lot_id and parking_lot\.operator_id = \$4/);
     expect(update?.params).toEqual(['N1', LEVEL_P1, GARAGE_ROY_NORD, ROY_OPERATOR]);
   });
 
