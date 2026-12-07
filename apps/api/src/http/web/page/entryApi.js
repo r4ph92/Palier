@@ -31,6 +31,21 @@ export function createEntryApi(fetchFunction) {
 }
 
 /**
+ * Same-origin, so the browser sends the cookies of the URL's path.
+ * @param {typeof fetch} fetchFunction
+ * @param {string} url
+ * @returns {Promise<ApiResponse>}
+ */
+export async function getJson(fetchFunction, url) {
+  try {
+    const response = await fetchFunction(url, { headers: { accept: 'application/json' } });
+    return { status: response.status, body: await bodyOf(response) };
+  } catch {
+    return { status: UNREACHABLE, body: {} };
+  }
+}
+
+/**
  * @param {Response} response
  * @returns {Promise<Record<string, unknown>>}
  */

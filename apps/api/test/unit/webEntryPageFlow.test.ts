@@ -131,6 +131,16 @@ describe('web entry page', () => {
     expect(visible(page.quote)).toBe(false);
   });
 
+  it('links to the session page once admitted, so the visitor can find the spot and the amount again', async () => {
+    const page = showPage();
+
+    await payAndEnter({ api, qrContent: QR, checkout: checkout(), page, language: 'fr', wait: noWait });
+
+    const link = page.result.querySelector('a');
+    expect(link?.getAttribute('href')).toBe('/session');
+    expect(link?.textContent).toBe('Voir ma session');
+  });
+
   it('reads « Complet — aucun montant retenu » and offers nothing more when the last spot went after the payment', async () => {
     const page = showPage();
     api.entered = [{ status: 409, body: { error: 'LOT_FULL', holdReleased: true } }];

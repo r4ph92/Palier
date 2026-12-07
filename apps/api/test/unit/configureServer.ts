@@ -75,9 +75,15 @@ export function configureServer({ testSignInEnabled = false, demoMode = false, m
   return { server, driverRepository, vehicleRepository, entries, webEntries, spotHolds, parkingSessions, parkedPresumptions, parkedAnswers, spotTakenReports, exits, receipts, testClock };
 }
 
-function webEntriesOf({ webPayments, entryGates, entryClock }: Pick<ServerOptions, 'webPayments' | 'entryGates' | 'entryClock'>) {
+interface WebEntryOptions {
+  readonly webPayments: boolean;
+  readonly entryGates: EntryGateRepository | undefined;
+  readonly entryClock: Clock | undefined;
+}
+
+function webEntriesOf({ webPayments, entryGates, entryClock }: WebEntryOptions) {
   return fakeWebEntries({
-    hasPayments: webPayments ?? true,
+    hasPayments: webPayments,
     ...(entryGates === undefined ? {} : { gates: entryGates }),
     ...(entryClock === undefined ? {} : { clock: entryClock }),
   });

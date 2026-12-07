@@ -14,6 +14,8 @@ import { UNREACHABLE } from './entryApi.js';
 import { renderAdmitted, renderClosed, renderProgress } from './entryRender.js';
 import { refusalText, translate } from './entryText.js';
 
+// The page this browser's cookie finds its session on (#56).
+export const SESSION_PAGE_PATH = '/session';
 const OK = 200;
 const CREATED = 201;
 // The admission replays a payment it already took, so an entry whose answer was lost is sent again.
@@ -31,6 +33,20 @@ const RETRYABLE = new Set(['PAYMENTS_UNAVAILABLE', 'TOO_MANY_ENTRIES']);
  * @property {Language} language
  * @property {(milliseconds: number) => Promise<void>} [wait]
  */
+
+/**
+ * Scanned again while parked here: the session shows instead of a second payment.
+ * @param {Pick<import('@palier/shared-types').WebEntryQuoteResponse, 'openSessionHere'>} quote
+ * @param {(path: string) => void} navigate
+ * @returns {boolean} true when the page left for the session
+ */
+export function openSessionInstead(quote, navigate) {
+  if (!quote.openSessionHere) {
+    return false;
+  }
+  navigate(SESSION_PAGE_PATH);
+  return true;
+}
 
 /**
  * Authorize in the browser, then ask for the spot: the API assigns nothing before the card is held (Q44).

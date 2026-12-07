@@ -208,6 +208,59 @@ h1::after {
   font-weight: 600;
 }
 
+/* The session page (#56): a label above each figure, the amount in the mono numerals of the spot sign. */
+.hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.figures {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+}
+
+.figures div {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.figures dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.figures dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.figures .amount {
+  font-size: 1.5rem;
+}
+
+.session-link {
+  margin: 16px 0 0;
+}
+
+.session-link a {
+  display: inline-block;
+  min-height: 48px;
+  padding: 12px 0;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.session-link a:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
 [hidden] {
   display: none !important;
 }
