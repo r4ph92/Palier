@@ -10,10 +10,11 @@ import { FakeEntryGateRepository, STRICT_POLICY } from './entryGateFakes.ts';
 import type { AuthorizedWalletHold, PreparedWalletHold, WalletHoldRequest, WalletPayments } from '../../../src/domain/webEntries/WalletPayments.ts';
 import type { SessionLinkLanguage } from '../../../src/domain/webEntries/sessionLinkText.ts';
 import type { VisitorContact } from '../../../src/domain/webEntries/VisitorContacts.ts';
-import { VisitorEmails } from '../../../src/domain/webEntries/VisitorEmails.ts';
+import { visitorEmailsOf } from '../../../src/composeWebEntries.ts';
 import { WebEntryRefusedError } from '../../../src/domain/webEntries/WebEntryRefusedError.ts';
 import type { WebSessionFinder, WebSessionRecord } from '../../../src/domain/webEntries/WebSessionFinder.ts';
 import type { WebSessionMessaging } from '../../../src/domain/webEntries/WebSessionMessaging.ts';
+import type { WebWalletPasses } from '../../../src/domain/walletPasses/WebWalletPasses.ts';
 import type { WebSessionDraft, WebSessionOpening, WebSessionRepository } from '../../../src/domain/webEntries/WebSessionRepository.ts';
 import { fakeSessionId, type Journal } from './fakeParkingSessions.ts';
 import { FakeWebExitClosings } from './fakeWebExits.ts';
@@ -177,10 +178,11 @@ interface FakeWebEntriesOptions {
   readonly clock?: Clock;
   readonly hasPayments?: boolean;
   readonly messaging?: WebSessionMessaging | null;
+  readonly walletPasses?: WebWalletPasses | null;
 }
 
 // The web entry's real admission over fakes, as configureServer hands it to the server.
-export function fakeWebEntries({ gates = new FakeEntryGateRepository(), policy = STRICT_POLICY, clock = systemClock, hasPayments = true, messaging = null }: FakeWebEntriesOptions = {}) {
+export function fakeWebEntries({ gates = new FakeEntryGateRepository(), policy = STRICT_POLICY, clock = systemClock, hasPayments = true, messaging = null, walletPasses = null }: FakeWebEntriesOptions = {}) {
   const journal: Journal = [];
   const wallet = new FakeWalletPayments(journal);
   const holds = new FakePaymentAuthorizer(journal);
@@ -189,8 +191,8 @@ export function fakeWebEntries({ gates = new FakeEntryGateRepository(), policy =
   const admission = new WebEntryAdmission({ wallet, holds, sessions, gateCommander });
   const exitClosings = new FakeWebExitClosings(sessions);
   const exits = { exits: exitClosings, payments: holds };
-  const visitorEmails = hasPayments && messaging !== null ? new VisitorEmails({ contacts: wallet, emails: messaging.emails, webOrigin: messaging.webOrigin }) : null;
   const payments = hasPayments ? { wallet, admission } : null;
-  const dependencies: WebEntryRouteDependencies = { gates: { gates, policy }, payments, exits, sessions, clock, secureCookies: true, messaging, visitorEmails };
+  const visitorEmails = visitorEmailsOf(payments, messaging);
+  const dependencies: WebEntryRouteDependencies = { gates: { gates, policy }, payments, exits, sessions, clock, secureCookies: true, messaging, walletPasses, visitorEmails };
   return { journal, wallet, holds, sessions, gateCommander, exitClosings, dependencies };
 }

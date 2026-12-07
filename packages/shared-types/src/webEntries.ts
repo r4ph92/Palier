@@ -98,7 +98,19 @@ export interface WebSessionResponse {
   readonly session: WebSessionView;
   // #59: whether the page offers « Recevoir le lien par texto » (an entered session still open, with texts delivered).
   readonly textLink: boolean;
+  // #60: which « Ajouter à Apple Wallet » button the page shows; none off an iPhone, without a signer, or for a session not entered and open.
+  readonly walletPass: WebWalletPassOffer;
 }
+
+// test: a pass signed by the development signer, which Wallet refuses; signed: Palier's real Pass Type ID certificate (decision 061).
+export type WebWalletPassOffer = 'none' | 'test' | 'signed';
+
+// #60: GET /v1/web/session/pass?language=fr|en; the cookie says whose session, the language which labels.
+export interface WebWalletPassQuery {
+  readonly language: 'fr' | 'en';
+}
+
+export type WebWalletPassRefusalCode = 'WALLET_PASSES_UNAVAILABLE' | 'SESSION_NOT_PASSABLE' | 'DEVICE_NOT_SUPPORTED' | 'TOO_MANY_PASSES';
 
 // #59: the token read from the fragment of a texted link, sent once so the server sets this browser's cookie.
 export interface WebSessionClaimRequest {

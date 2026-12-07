@@ -137,5 +137,8 @@ export type {
   WebSessionView,
   WebTextLinkRefusalCode,
   WebTextLinkRequest,
+  WebWalletPassOffer,
+  WebWalletPassQuery,
+  WebWalletPassRefusalCode,
   WebPaymentResponse,
 } from './webEntries.ts';

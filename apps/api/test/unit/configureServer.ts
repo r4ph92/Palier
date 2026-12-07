@@ -23,6 +23,7 @@ import { FakeReceipts } from './fakes/fakeReceipts.ts';
 import { FakeSpotTakenReports } from './fakes/fakeSpotTakenReports.ts';
 import { fakeEntries } from './fakes/entryFakes.ts';
 import { fakeWebEntries } from './fakes/webEntryFakes.ts';
+import { developmentWalletPasses } from './fakes/walletPassFakes.ts';
 import { STRICT_POLICY } from './fakes/entryGateFakes.ts';
 import { FakeSpotHoldRepository } from './fakes/fakeSpotHolds.ts';
 import { FakeGateDeviceKeyRepository } from './fakes/gateFixtures.ts';
@@ -46,12 +47,14 @@ interface ServerOptions {
   readonly messageDelivery?: MessageDelivery;
   // Stands in for the provider instead of the capture, e.g. one that fails.
   readonly textSender?: TextMessageSender;
+  // #60: no signer by default; development signs with the in-memory certificate, made once per test file.
+  readonly walletPassSigning?: 'none' | 'development' | undefined;
 }
 
 export const TEST_WEB_ORIGIN = 'https://palier.app';
 
 // The one place route tests build the real server over fake repositories.
-export function configureServer({ testSignInEnabled = false, demoMode = false, minimumAppVersion, entryClock, deviceKeys, entryGates, drivers, webPayments = true, logStream, messageDelivery = 'captured', textSender }: ServerOptions = {}) {
+export function configureServer({ testSignInEnabled = false, demoMode = false, minimumAppVersion, entryClock, deviceKeys, entryGates, drivers, webPayments = true, logStream, messageDelivery = 'captured', textSender, walletPassSigning }: ServerOptions = {}) {
   const driverRepository = new FakeDriverRepository(drivers);
   const vehicleRepository = new FakeVehicleRepository();
   const entries = fakeEntries({
@@ -70,7 +73,7 @@ export function configureServer({ testSignInEnabled = false, demoMode = false, m
   const operatorRepository = new FakeOperatorRepository();
   const spotHolds = new FakeSpotHoldRepository();
   const messaging = messagingOf({ messageDelivery, textSender, entryClock });
-  const webEntries = webEntriesOf({ webPayments, entryGates, entryClock, messaging: messaging.webSessions });
+  const webEntries = webEntriesOf({ webPayments, entryGates, entryClock, messaging: messaging.webSessions, walletPassSigning });
   const server: FastifyInstance = buildServer({
     gates: { ...fakeGateDependencies(), ...(deviceKeys === undefined ? {} : { deviceKeys }) },
     repositories: { ...fakeRepositories({ lotAvailabilityRepository: noLots, driverRepository, vehicleRepository, operatorRepository, parkingSessions, parkedPresumptions, parkedAnswers, spotTakenReports }), receipts },
@@ -106,12 +109,14 @@ interface WebEntryOptions {
   readonly entryGates: EntryGateRepository | undefined;
   readonly entryClock: Clock | undefined;
   readonly messaging: WebSessionMessaging | null;
+  readonly walletPassSigning: ServerOptions['walletPassSigning'];
 }
 
-function webEntriesOf({ webPayments, entryGates, entryClock, messaging }: WebEntryOptions) {
+function webEntriesOf({ webPayments, entryGates, entryClock, messaging, walletPassSigning }: WebEntryOptions) {
   return fakeWebEntries({
     hasPayments: webPayments,
     messaging,
+    walletPasses: walletPassSigning === 'development' ? developmentWalletPasses(TEST_WEB_ORIGIN) : null,
     ...(entryGates === undefined ? {} : { gates: entryGates }),
     ...(entryClock === undefined ? {} : { clock: entryClock }),
   });

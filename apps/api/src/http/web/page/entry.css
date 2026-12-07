@@ -367,3 +367,24 @@ h1::after {
 .text-link input[aria-invalid='true'] {
   border-color: var(--danger);
 }
+
+/* #60: a plain link styled as a secondary button; the « Envoyer » of the text form stays the page's primary action. */
+.wallet-pass {
+  margin: 16px 0 0;
+}
+
+.wallet-pass a {
+  display: block;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.wallet-pass a:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}

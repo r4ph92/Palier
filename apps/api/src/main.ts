@@ -2,6 +2,8 @@ import Stripe from 'stripe';
 import { readDashboardUrl, readIdentityAudiences, readServerEnvironment, readStripeWebhookSecret, readWebOrigin } from './config/environment.ts';
 import { readMessageDelivery } from './config/messageDelivery.ts';
 import { composeMessaging } from './composeMessaging.ts';
+import { composeWalletPasses } from './composeWalletPasses.ts';
+import { readWalletPassSigning } from './config/walletPassSigning.ts';
 import { warnTestSwitches } from './warnTestSwitches.ts';
 import { JoseIdentityTokenVerifier, providerTrustsFor } from './infrastructure/identity/JoseIdentityTokenVerifier.ts';
 import { PostgresIdentityRepository } from './infrastructure/postgres/PostgresIdentityRepository.ts';
@@ -62,7 +64,10 @@ const sessionTokenRepository = new PostgresSessionTokenRepository(connection.dat
 const openingWindow = openingWindowOf(environment.entryCancellation.confirmationWindowSeconds);
 const { testClock, clock } = composeClock(environment.testSignInEnabled);
 const messageDelivery = readMessageDelivery(process.env);
-const messaging = composeMessaging({ delivery: messageDelivery, webOrigin: readWebOrigin(process.env), clock });
+const webOrigin = readWebOrigin(process.env);
+const messaging = composeMessaging({ delivery: messageDelivery, webOrigin, clock });
+const walletPassSigning = readWalletPassSigning(process.env);
+const walletPasses = composeWalletPasses({ signing: walletPassSigning, webOrigin });
 const entries = composeEntries({
   database: connection.database,
   stripeKey,
@@ -96,6 +101,7 @@ const webEntries = composeWebEntries({
   clock,
   secureCookies: environment.secureCookies,
   messaging: messaging.webSessions,
+  walletPasses,
 });
 const server = buildServer({
   repositories: {
@@ -147,7 +153,7 @@ const server = buildServer({
   },
 });
 
-warnTestSwitches(server.log, { demoMode: environment.demoMode, paymentsSimulation, messageDelivery });
+warnTestSwitches(server.log, { demoMode: environment.demoMode, paymentsSimulation, messageDelivery, walletPassSigning: walletPassSigning.kind });
 
 const stopSessionTokenPurge = startSessionTokenPurge(() => purgeEndedSessionTokens(sessionTokenRepository, systemClock()), server.log);
 // Every API instance may run it: the CREATED guard under the lot lock and Stripe's idempotent cancel make a second run harmless.

@@ -113,11 +113,12 @@ const webPendingReceiptSchema = {
 
 export const webSessionResponseSchema = {
   type: 'object',
-  required: ['session', 'textLink'],
+  required: ['session', 'textLink', 'walletPass'],
   additionalProperties: false,
   properties: {
     session: { oneOf: [webOpenSessionSchema, webSessionReceiptSchema, webEndedSessionSchema, webPendingReceiptSchema] },
     textLink: { type: 'boolean' },
+    walletPass: { type: 'string', enum: ['none', 'test', 'signed'] },
   },
 } as const;
 

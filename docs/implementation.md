@@ -371,10 +371,16 @@ Sans limite : les routes de barrière (`/v1/gates`, décision 031 ; la clé d'ap
 - Page : `entryFlow.js` (`leaveInstead`) envoie vers `/session` ; `session.html` montre l'offre de l'app sous le reçu. Tests : `webExitRoutes.test.ts`, `webExitPage.test.ts` sous jsdom.
 - Pour essayer : entrer par `/q/<jeton d'Entrée Démo>` avec `PAYMENTS_SIMULATION=success`, confirmer l'entrée à la console, puis ouvrir `/q/<jeton de Sortie Démo>` dans le même navigateur. Avec `PAYMENTS_SIMULATION=capture-unreachable`, la page dit « Barrière ouverte — votre reçu suivra ».
 
+## Passe Apple Wallet de la session web (#60)
+
+- Règles et choix : `docs/decisions/061`. Aucune migration.
+- API : `domain/walletPasses/` (`WalletPass`, `walletPassOf`, port `PassSigner`), `config/walletPassSigning.ts` (`WALLET_PASS_SIGNING` et les cinq valeurs réelles), `infrastructure/wallet/` (`PasskitPassSigner`, `developmentPassCredentials`, vérification du sujet du certificat, icône), `composeWalletPasses.ts` ; route `http/web/webSessionPassRoutes.ts` (`GET /v1/web/session/pass`), `walletPassOffer.ts` pour le champ `walletPass` de `GET /v1/web/session`.
+- Page : bouton `#wallet-pass` de `session.html`, rendu par `sessionRender.js`. Tests : `webWalletPass.test.ts` (contenu, manifeste, signature), `webWalletPassRefusals.test.ts`, `webWalletPassLink.test.ts`, `walletPassSigning.test.ts`, `webSessionWalletPassPage.test.ts`.
+- Pour essayer : `WALLET_PASS_SIGNING=development` et `WEB_ORIGIN` dans `apps/api/.env`, entrer par `/q/<jeton>` depuis un iPhone (ou un navigateur qui s'annonce comme tel), confirmer l'entrée à la console, puis toucher « Passe Wallet (test) » sur `/session`. Wallet refuse ce passe : seul le vrai certificat le fait ajouter (critère 7, responsable).
+
 ## Lien de session et reçu par courriel (#58)
 
 - Règles et choix : `docs/decisions/062`. Aucune migration.
 - API : port `domain/messages/EmailSender.ts` et `CapturedEmailSender` ; `domain/webEntries/VisitorContacts.ts` (lu chez Stripe par `StripeWalletPayments.contactOf`), `VisitorEmails.ts`, `visitorEmailText.ts`, `WebReceiptOnPaidCapture.ts` (crochet `paidCaptures` de `retryCaptures`) ; `http/web/afterResponse.ts` ; `WebSessionFinder.findById`.
 - Page : `stripeCheckout.js` (`WALLET_DETAILS`, `confirmParamsOf`), champ `#card-email` d'`entry.html`. Tests : `webSessionLinkEmail.test.ts`, `webReceiptEmail.test.ts`, `visitorEmailText.test.ts`, `webEntryEmailPage.test.ts`.
 - Pour essayer : `MESSAGE_DELIVERY=captured`, `WEB_ORIGIN=http://127.0.0.1:3000` et `PAYMENTS_SIMULATION=success`, entrer par `/q/<jeton>` : `/demo/messages` montre le courriel à `visiteur@palier.test` ; sortir par le QR de Sortie Démo : le reçu suit.
-

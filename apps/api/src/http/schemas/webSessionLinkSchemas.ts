@@ -1,4 +1,4 @@
-import type { WebSessionClaimRequest, WebTextLinkRequest } from '@palier/shared-types';
+import type { WebSessionClaimRequest, WebTextLinkRequest, WebWalletPassQuery } from '@palier/shared-types';
 import type { FromSchema } from 'json-schema-to-ts';
 import type { AssertTrue, MutuallyAssignable } from './schemaMatchesType.ts';
 
@@ -21,5 +21,13 @@ export const webTextLinkRequestSchema = {
   properties: { phone: { type: 'string', maxLength: PHONE_MAX_LENGTH }, language: { type: 'string', enum: ['fr', 'en'] } },
 } as const;
 
+export const webWalletPassQuerySchema = {
+  type: 'object',
+  required: ['language'],
+  additionalProperties: false,
+  properties: { language: { type: 'string', enum: ['fr', 'en'] } },
+} as const;
+
 export type RequestSchemaMatchesWebSessionClaim = AssertTrue<MutuallyAssignable<FromSchema<typeof webSessionClaimRequestSchema>, WebSessionClaimRequest>>;
 export type RequestSchemaMatchesWebTextLink = AssertTrue<MutuallyAssignable<FromSchema<typeof webTextLinkRequestSchema>, WebTextLinkRequest>>;
+export type RequestSchemaMatchesWebWalletPass = AssertTrue<MutuallyAssignable<FromSchema<typeof webWalletPassQuerySchema>, WebWalletPassQuery>>;

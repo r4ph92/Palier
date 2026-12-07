@@ -72,7 +72,8 @@ const STRIPE_WEBHOOK_ROUTES = ['POST /v1/stripe/webhook'];
 const WEB_ENTRY_ROUTES = ['POST /v1/web/entries/quote', 'POST /v1/web/entries/payment', 'POST /v1/web/entries'];
 // #56: the visitor's cookie is the only credential; it finds that browser's own session and nothing else.
 // #59: the claim takes a texted link's token, the text takes the cookie; neither has a driver.
-const WEB_SESSION_ROUTES = ['GET /v1/web/session', 'POST /v1/web/session/claim', 'POST /v1/web/session/link-text'];
+// #60: the Wallet pass takes the cookie only, like the page.
+const WEB_SESSION_ROUTES = ['GET /v1/web/session', 'POST /v1/web/session/claim', 'POST /v1/web/session/link-text', 'GET /v1/web/session/pass'];
 // #57: the exit QR captures for the session its cookie names, never another; the QR and the cookie are its only credentials.
 const WEB_EXIT_ROUTES = ['POST /v1/web/exits'];
 const WEB_PAGE_ROUTES = Object.keys(WEB_PAGE_ASSETS).flatMap((fileName) => webPageAssetUrls(fileName).map((url) => `GET ${url}`));

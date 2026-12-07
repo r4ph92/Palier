@@ -4,7 +4,7 @@ import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest }
 import { northAmericanPhoneNumber } from '../../domain/messages/northAmericanPhoneNumber.ts';
 import type { TextMessage, TextMessageSender } from '../../domain/messages/TextMessageSender.ts';
 import { hashSessionToken } from '../../domain/sessions/sessionTokens.ts';
-import { findWebSession, isTextableWebSession } from '../../domain/webEntries/findWebSession.ts';
+import { isEnteredOpenWebSession } from '../../domain/webEntries/findWebSession.ts';
 import { sessionLinkText } from '../../domain/webEntries/sessionLinkText.ts';
 import type { WebSessionMessaging } from '../../domain/webEntries/WebSessionMessaging.ts';
 import type { WebSessionRecord } from '../../domain/webEntries/WebSessionFinder.ts';
@@ -20,7 +20,7 @@ import { SESSION_NOT_FOUND_BODY } from '../sessionNotFound.ts';
 import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { AfterResponse } from './afterResponse.ts';
 import { handleWebTextLinkError } from './handleWebTextLinkError.ts';
-import { readWebSessionToken } from './webSessionCookie.ts';
+import { findOwnWebSession } from './findOwnWebSession.ts';
 import type { WebSessionRouteDependencies } from './webSessionRoutes.ts';
 
 const ACCEPTED = 202;
@@ -34,10 +34,6 @@ interface TextLimiters {
   readonly perAddress: SlidingWindowLimiter;
 }
 
-interface FoundSession {
-  readonly record: WebSessionRecord;
-  readonly token: string;
-}
 
 // #59: the visitor's cookie proves the session; the number is used for this one text and kept nowhere (decision 060).
 export function registerWebSessionTextRoutes(server: FastifyInstance, dependencies: WebSessionRouteDependencies): void {
@@ -65,7 +61,7 @@ interface TextLinkExchange {
 
 async function textLink({ request, reply, pendingTexts }: TextLinkExchange, dependencies: WebSessionRouteDependencies, limiters: TextLimiters): Promise<FastifyReply> {
   const messaging = requireMessaging(dependencies);
-  const found = await findOwnSession(request, dependencies);
+  const found = await findOwnWebSession(request, dependencies);
   if (found === null) {
     return reply.status(SESSION_NOT_FOUND_BODY.statusCode).send(SESSION_NOT_FOUND_BODY);
   }
@@ -84,14 +80,8 @@ function requireMessaging({ messaging }: WebSessionRouteDependencies): WebSessio
   return messaging;
 }
 
-async function findOwnSession(request: FastifyRequest, { sessions, clock }: WebSessionRouteDependencies): Promise<FoundSession | null> {
-  const token = readWebSessionToken(request);
-  const record = await findWebSession(sessions, { token, now: clock() });
-  return record === null || token === undefined ? null : { record, token };
-}
-
 function requireTextable(record: WebSessionRecord): void {
-  if (!isTextableWebSession(record)) {
+  if (!isEnteredOpenWebSession(record)) {
     throw new WebTextLinkRefusedError('SESSION_NOT_TEXTABLE');
   }
 }

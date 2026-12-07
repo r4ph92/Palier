@@ -13,3 +13,6 @@ export const WEB_TEXTS_PER_SESSION = 3;
 export const WEB_TEXT_SESSION_WINDOW_MILLISECONDS = 24 * 60 * 60 * 1000;
 export const WEB_TEXTS_PER_ADDRESS = 5;
 export const WEB_TEXT_ADDRESS_WINDOW_MILLISECONDS = 10 * 60 * 1000;
+// #60: each pass costs a signature, so a session gets 10 an hour, counted by the token's hash.
+export const WEB_WALLET_PASSES_PER_SESSION = 10;
+export const WEB_WALLET_PASS_WINDOW_MILLISECONDS = 60 * 60 * 1000;

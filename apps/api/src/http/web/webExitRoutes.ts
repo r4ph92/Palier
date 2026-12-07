@@ -59,7 +59,7 @@ async function leave(request: FastifyRequest<ExitRoute>, reply: FastifyReply, { 
   scheduleReceiptEmail(request, left, { visitorEmails: dependencies.visitorEmails, receiptEmails });
   void reply.header('cache-control', 'no-store');
   // A session that just left has no link worth texting (#59).
-  return { session: left.view, textLink: false };
+  return { session: left.view, textLink: false, walletPass: 'none' };
 }
 
 interface ReceiptEmailing {

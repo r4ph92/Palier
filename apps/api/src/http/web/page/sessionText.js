@@ -18,7 +18,7 @@ export const sessionTranslations = {
     totalPaid: 'Total payé',
     card: 'Carte',
     notFound: 'Session introuvable',
-    notFoundHint: 'Seuls le navigateur qui a servi à entrer et le lien reçu par texto retrouvent la session, pendant 30 jours.',
+    notFoundHint: 'Seuls le navigateur qui a servi à entrer, le lien reçu par texto et votre passe Wallet retrouvent la session, pendant 30 jours.',
     ended: 'Session terminée',
     endedHint: '{lot} · aucun reçu à afficher pour l’instant.',
     dailyCap: 'Jamais plus de {cap} par jour.',
@@ -38,6 +38,8 @@ export const sessionTranslations = {
     INVALID_PHONE: 'Numéro invalide. Entrez un numéro à 10 chiffres.',
     TOO_MANY_TEXTS: 'Trop de textos envoyés. Réessayez plus tard.',
     textLinkFailed: 'Le texto n’a pas pu partir. Réessayez plus tard.',
+    walletPassAdd: 'Ajouter à Apple Wallet',
+    walletPassTest: 'Passe Wallet (test)',
   },
   en: {
     pageTitle: 'My session — Palier',
@@ -51,7 +53,7 @@ export const sessionTranslations = {
     totalPaid: 'Total paid',
     card: 'Card',
     notFound: 'Session not found',
-    notFoundHint: 'Only the browser you entered with and the link sent by text find the session, for 30 days.',
+    notFoundHint: 'Only the browser you entered with, the link sent by text and your Wallet pass find the session, for 30 days.',
     ended: 'Session ended',
     endedHint: '{lot} · no receipt to show yet.',
     dailyCap: 'Never more than {cap} per day.',
@@ -71,6 +73,8 @@ export const sessionTranslations = {
     INVALID_PHONE: 'Invalid number. Enter a 10-digit number.',
     TOO_MANY_TEXTS: 'Too many texts sent. Try again later.',
     textLinkFailed: 'The text could not be sent. Try again later.',
+    walletPassAdd: 'Add to Apple Wallet',
+    walletPassTest: 'Wallet pass (test)',
   },
 };
 

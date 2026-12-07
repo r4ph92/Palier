@@ -11,6 +11,7 @@ import type { WebAdmittedEntry, WebEntryAdmission } from '../../domain/webEntrie
 import type { WebSessionFinder } from '../../domain/webEntries/WebSessionFinder.ts';
 import type { WebSessionMessaging } from '../../domain/webEntries/WebSessionMessaging.ts';
 import { deliverQuietly, type VisitorEmails } from '../../domain/webEntries/VisitorEmails.ts';
+import type { WebWalletPasses } from '../../domain/walletPasses/WebWalletPasses.ts';
 import { WebEntryRefusedError } from '../../domain/webEntries/WebEntryRefusedError.ts';
 import { WEB_ENTRY_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS, WEB_PAYMENT_LIMIT, WEB_QUOTE_LIMIT } from '../../domain/webEntries/webEntryLimits.ts';
 import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
@@ -44,6 +45,8 @@ export interface WebEntryRouteDependencies {
   readonly secureCookies: boolean;
   // #59: null with MESSAGE_DELIVERY=none, and the session page then offers no text.
   readonly messaging: WebSessionMessaging | null;
+  // #60: null without WALLET_PASS_SIGNING or a certificate, and the session page then offers no pass.
+  readonly walletPasses: WebWalletPasses | null;
   // #58: null with MESSAGE_DELIVERY=none or without payments; otherwise the link at entry and the receipt at exit, by email.
   readonly visitorEmails: VisitorEmails | null;
 }
