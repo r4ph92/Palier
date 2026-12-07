@@ -20,6 +20,7 @@ export const whereParkedFr = {
   notMySpot: 'Ce n’est pas ma place',
   correctedNumberLabel: 'Numéro de la place où vous êtes garé',
   cancel: 'Annuler',
+  presumedNotification: 'Garé en %{number}\u00A0— Ailleurs\u00A0? Touchez pour corriger.',
   signalsWaiting: { one: 'Hors ligne — %{count} signal en attente', other: 'Hors ligne — %{count} signaux en attente' },
   signalsSent: { one: '%{count} signal envoyé', other: '%{count} signaux envoyés' },
 };

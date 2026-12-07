@@ -5,6 +5,8 @@ import type { DetectedWalk, ParkingSessionClient } from '../api/ParkingSessionCl
 import { PalierConsentRequiredError, PalierRejectedError } from '../api/VehicleClient';
 import { isWalkedAwayState } from '@palier/shared-types/entries';
 import type { ConnectivityMonitor } from '../positioning/ConnectivityMonitor';
+import { notifyPresumedSpot } from '../notifications/notifyPresumedSpot';
+import type { SpotNotifications } from '../notifications/SpotNotifications';
 import type { AisleFollower } from '../positioning/AisleFollower';
 import type { PositioningCore } from '../positioning/PositioningCore';
 import type { ParkedConfidence, PositioningListener } from '../positioning/PositioningModule';
@@ -23,6 +25,7 @@ export interface WalkAwayContext {
   readonly aisles: AisleFollower;
   readonly queue: ParkedSignalQueue;
   readonly connectivity: ConnectivityMonitor;
+  readonly notifications: SpotNotifications;
 }
 
 interface Walk {
@@ -93,7 +96,7 @@ export class WalkAwayWatch {
     if (outcome === 'unreachable') {
       await queue.add(pending);
     } else if (outcome === 'accepted') {
-      this.#settle(walk);
+      this.#settle(pending);
     }
   }
 
@@ -102,7 +105,7 @@ export class WalkAwayWatch {
     return { sessionId, detectedAt, aisleMinor: aisles.currentFor(sessionId)?.beaconMinor ?? null };
   }
 
-  #settle(walk: Pick<Walk, 'detectedAt'>): void {
+  #settle(walk: PendingWalk): void {
     try {
       this.#settleAccepted(walk);
     } catch (error) {
@@ -148,12 +151,22 @@ export class WalkAwayWatch {
     return 'refused';
   }
 
-  #settleAccepted(walk: Pick<Walk, 'detectedAt'>): void {
+  #settleAccepted(walk: PendingWalk): void {
     if (!this.#isActive) {
       return;
     }
     this.#context.positioning.stopKeepAliveAt(walk.detectedAt);
+    this.#notifyWithoutAisle(walk);
     this.#context.latest().refresh();
+  }
+
+  // Without an aisle, Palier presumed the assigned spot on the walk alone: the driver may be somewhere else (decision 056).
+  #notifyWithoutAisle({ aisleMinor }: PendingWalk): void {
+    const { session } = this.#context.latest();
+    if (aisleMinor !== null || session === null) {
+      return;
+    }
+    notifyPresumedSpot(this.#context.notifications, session);
   }
 }
 

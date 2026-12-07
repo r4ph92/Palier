@@ -16,11 +16,13 @@ import { useAisleFollower } from '../positioning/useAisleFollower';
 import { useSpotHold, type SpotHoldController } from '../spotHolds/useSpotHold';
 import { AccountTab } from './AccountTab';
 import { AutomaticDetectionNotice } from './AutomaticDetectionNotice';
+import type { CorrectionRequest } from './CorrectSpot';
 import type { DeviceTools } from './DeviceTools';
 import { HomeScreen } from './HomeScreen';
 import { ParkedSignalNotice } from './ParkedSignalNotice';
 import { ScannerGate } from './ScannerGate';
 import { ScanTab, scanTabLabels } from './ScanTab';
+import { useNotificationCorrection } from './useNotificationCorrection';
 import { useParkingGuidance } from './useParkingGuidance';
 
 interface SignedInTabsProps {
@@ -104,7 +106,7 @@ function useTabScreens({ firstName, clients, device, onSignOut }: SignedInTabsPr
   const spotHold = useSpotHold(clients.spotHold);
   const pendingEntry = usePendingEntryAndHold(clients, currentSession, spotHold);
   const gateScanner = useScannerGate(clients);
-  const { guidance, beaconExit } = useSessionGuidance({ device, clients }, currentSession);
+  const { beaconExit, ...sessionAside } = useSessionGuidance({ device, clients }, currentSession, () => tabs.selectTab('scan'));
   const screens: TabScreens = {
     home: { firstName, receipts: clients.receipts, lotsClient: clients.lots, locationClient: clients.location, spotHold },
     scan: {
@@ -113,7 +115,7 @@ function useTabScreens({ firstName, clients, device, onSignOut }: SignedInTabsPr
       currentSession,
       pendingEntry,
       beaconExit,
-      aside: { detectionNotice: <AutomaticDetectionNotice location={clients.backgroundLocation} />, guidance },
+      aside: { detectionNotice: <AutomaticDetectionNotice location={clients.backgroundLocation} />, ...sessionAside },
     },
     account: { firstName, page: tabs.accountPage, clients, developerEntry: device.developerEntry, onPageChange: tabs.setAccountPage, onSignOut: () => signOutForgettingWalks(device, onSignOut) },
   };
@@ -132,26 +134,33 @@ function usePendingEntryAndHold(clients: SignedInClients, currentSession: Curren
 interface SessionGuidance {
   readonly guidance: ReactNode;
   readonly beaconExit: ExitByBeacon;
+  readonly correctionRequest: CorrectionRequest | null;
 }
 
-// The aisle and the walk away are followed above the tabs too, so a driver on another tab never misses them.
-function useSessionGuidance({ device, clients }: Pick<SignedInTabsProps, 'device' | 'clients'>, currentSession: CurrentParkingSessionController): SessionGuidance {
+// The aisle, the walk away and a tapped notification are followed above the tabs too, so a driver on another tab never misses them.
+function useSessionGuidance(
+  { device, clients }: Pick<SignedInTabsProps, 'device' | 'clients'>,
+  currentSession: CurrentParkingSessionController,
+  openSession: () => void,
+): SessionGuidance {
   const { state, refresh } = currentSession;
   const session = state.status === 'current' ? state.session : null;
   const aisles = useAisleFollower(device.positioning, session);
-  useParkedPresumption({ positioning: device.positioning, client: clients.parkingSession, aisles, queue: device.parkedSignals }, session, refresh);
+  useParkedPresumption({ positioning: device.positioning, client: clients.parkingSession, aisles, queue: device.parkedSignals, notifications: clients.notifications }, session, refresh);
   const banner = useParkedSignalBanner(device.parkedSignals, device.positioning.connectivity);
   const guidance = useParkingGuidance(device.positioning, aisles, session);
   const beaconExit = useExitByBeacon({ positioning: device.positioning, sessions: clients.parkingSession, receipts: clients.receipts }, currentSession);
-  return {
-    guidance: (
-      <>
-        <ParkedSignalNotice banner={banner} />
-        {guidance}
-      </>
-    ),
-    beaconExit,
-  };
+  const correctionRequest = useNotificationCorrection(clients.notifications, openSession);
+  return { guidance: <GuidanceWithNotice banner={banner} guidance={guidance} />, beaconExit, correctionRequest };
+}
+
+function GuidanceWithNotice({ banner, guidance }: { readonly banner: ComponentProps<typeof ParkedSignalNotice>['banner']; readonly guidance: ReactNode }) {
+  return (
+    <>
+      <ParkedSignalNotice banner={banner} />
+      {guidance}
+    </>
+  );
 }
 
 function scanTabActions(clients: SignedInClients, tabs: TabsController): ScanTabActions {
@@ -165,15 +174,15 @@ function scanTabActions(clients: SignedInClients, tabs: TabsController): ScanTab
 }
 
 // The answer is remembered here, above the tabs, so a flag that could not be saved is not asked again on a tab switch.
-function useScannerGate({ locationExplanation, backgroundLocation }: SignedInClients): (scanner: ReactElement) => ReactElement {
+function useScannerGate({ locationExplanation, backgroundLocation, notifications }: SignedInClients): (scanner: ReactElement) => ReactElement {
   const store = useMemo(() => rememberingAnswer(locationExplanation), [locationExplanation]);
   return useCallback(
     (scanner) => (
-      <ScannerGate store={store} location={backgroundLocation}>
+      <ScannerGate store={store} location={backgroundLocation} notifications={notifications}>
         {scanner}
       </ScannerGate>
     ),
-    [store, backgroundLocation],
+    [store, backgroundLocation, notifications],
   );
 }
 
