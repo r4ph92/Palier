@@ -370,3 +370,10 @@ Sans limite : les routes de barrière (`/v1/gates`, décision 031 ; la clé d'ap
 - API : `domain/webExits/leaveByExitQr.ts` (QR de sortie, témoin, même stationnement) sur `leaveSession` de `domain/exits/exitParking.ts`, partagé avec la sortie de l'app ; route `http/web/webExitRoutes.ts` (`POST /v1/web/exits`). La vue `receipt-pending` s'ajoute à celles de 057.
 - Page : `entryFlow.js` (`leaveInstead`) envoie vers `/session` ; `session.html` montre l'offre de l'app sous le reçu. Tests : `webExitRoutes.test.ts`, `webExitPage.test.ts` sous jsdom.
 - Pour essayer : entrer par `/q/<jeton d'Entrée Démo>` avec `PAYMENTS_SIMULATION=success`, confirmer l'entrée à la console, puis ouvrir `/q/<jeton de Sortie Démo>` dans le même navigateur. Avec `PAYMENTS_SIMULATION=capture-unreachable`, la page dit « Barrière ouverte — votre reçu suivra ».
+
+## Passe Apple Wallet de la session web (#60)
+
+- Règles et choix : `docs/decisions/061`. Aucune migration.
+- API : `domain/walletPasses/` (`WalletPass`, `walletPassOf`, port `PassSigner`), `config/walletPassSigning.ts` (`WALLET_PASS_SIGNING` et les cinq valeurs réelles), `infrastructure/wallet/` (`PasskitPassSigner`, `developmentPassCredentials`, vérification du sujet du certificat, icône), `composeWalletPasses.ts` ; route `http/web/webSessionPassRoutes.ts` (`GET /v1/web/session/pass`), `walletPassOffer.ts` pour le champ `walletPass` de `GET /v1/web/session`.
+- Page : bouton `#wallet-pass` de `session.html`, rendu par `sessionRender.js`. Tests : `webWalletPass.test.ts` (contenu, manifeste, signature), `webWalletPassRefusals.test.ts`, `webWalletPassLink.test.ts`, `walletPassSigning.test.ts`, `webSessionWalletPassPage.test.ts`.
+- Pour essayer : `WALLET_PASS_SIGNING=development` et `WEB_ORIGIN` dans `apps/api/.env`, entrer par `/q/<jeton>` depuis un iPhone (ou un navigateur qui s'annonce comme tel), confirmer l'entrée à la console, puis toucher « Passe Wallet (test) » sur `/session`. Wallet refuse ce passe : seul le vrai certificat le fait ajouter (critère 7, responsable).

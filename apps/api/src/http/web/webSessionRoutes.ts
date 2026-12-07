@@ -2,12 +2,14 @@ import fastifyCookie from '@fastify/cookie';
 import type { WebSessionClaimRequest } from '@palier/shared-types';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Clock } from '../../domain/time/Clock.ts';
-import { findWebSession, isOpenWebSession, isTextableWebSession, webSessionViewOf } from '../../domain/webEntries/findWebSession.ts';
+import { findWebSession, isOpenWebSession, isEnteredOpenWebSession, webSessionViewOf } from '../../domain/webEntries/findWebSession.ts';
 import type { WebSessionFinder, WebSessionRecord } from '../../domain/webEntries/WebSessionFinder.ts';
 import type { WebSessionMessaging } from '../../domain/webEntries/WebSessionMessaging.ts';
+import type { WebWalletPasses } from '../../domain/walletPasses/WebWalletPasses.ts';
 import { webSessionResponseSchema } from '../schemas/webEntrySchemas.ts';
 import { webSessionClaimRequestSchema } from '../schemas/webSessionLinkSchemas.ts';
 import { SESSION_NOT_FOUND_BODY } from '../sessionNotFound.ts';
+import { walletPassOffer } from './walletPassOffer.ts';
 import { readWebSessionToken, setWebSessionCookie } from './webSessionCookie.ts';
 
 const NO_CONTENT = 204;
@@ -17,6 +19,7 @@ export interface WebSessionRouteDependencies {
   readonly clock: Clock;
   readonly secureCookies: boolean;
   readonly messaging: WebSessionMessaging | null;
+  readonly walletPasses: WebWalletPasses | null;
 }
 
 interface ClaimRoute {
@@ -33,14 +36,18 @@ export function registerWebSessionRoutes(server: FastifyInstance, dependencies: 
   });
 }
 
-async function showSession(request: FastifyRequest, reply: FastifyReply, { sessions, clock, messaging }: WebSessionRouteDependencies): Promise<FastifyReply> {
+async function showSession(request: FastifyRequest, reply: FastifyReply, { sessions, clock, messaging, walletPasses }: WebSessionRouteDependencies): Promise<FastifyReply> {
   const now = clock();
   const record = await findWebSession(sessions, { token: readWebSessionToken(request), now });
   void reply.header('cache-control', 'no-store');
   if (record === null) {
     return reply.status(SESSION_NOT_FOUND_BODY.statusCode).send(SESSION_NOT_FOUND_BODY);
   }
-  return reply.send({ session: webSessionViewOf(record, now), textLink: messaging !== null && isTextableWebSession(record) });
+  return reply.send({
+    session: webSessionViewOf(record, now),
+    textLink: messaging !== null && isEnteredOpenWebSession(record),
+    walletPass: walletPassOffer(request, record, walletPasses),
+  });
 }
 
 // #59: the page sends the token from a texted link's fragment; the cookie then finds the session on every later visit (057 addendum).

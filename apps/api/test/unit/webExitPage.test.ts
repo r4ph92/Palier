@@ -69,7 +69,7 @@ describe('web exit page', () => {
   });
 
   it.each([
-    ['SESSION_NOT_FOUND', 404, 'Nous ne retrouvons pas votre session. Utilisez le lien reçu par courriel ou texto, ou appelez le personnel (interphone).'],
+    ['SESSION_NOT_FOUND', 404, 'Nous ne retrouvons pas votre session. Utilisez le lien reçu par courriel ou texto ou votre passe Wallet, ou appelez le personnel (interphone).'],
     ['QR_NOT_THIS_LOT', 409, 'Ce QR n’appartient pas au parking de votre session'],
   ])('says why on %s, offers no payment and stays on the page', async (error, status, message) => {
     const { page, navigate } = await scanExit({ status, body: { error } });
@@ -89,7 +89,7 @@ describe('web exit page', () => {
   it('reads the refusal in English on an English browser', async () => {
     const { page } = await scanExit({ status: 404, body: { error: 'SESSION_NOT_FOUND' } }, 'en');
 
-    expect(page.lotName.textContent).toBe('We cannot find your session. Use the link you received by email or text, or call staff (intercom).');
+    expect(page.lotName.textContent).toBe('We cannot find your session. Use the link you received by email or text or your Wallet pass, or call staff (intercom).');
   });
 });
 

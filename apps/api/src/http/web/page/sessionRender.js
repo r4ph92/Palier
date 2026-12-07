@@ -10,14 +10,19 @@ import { formatMoney, spotText } from './entryText.js';
 import { dateTimeText, durationText, translateSession } from './sessionText.js';
 
 const OK = 200;
+const WALLET_PASS_URL = '/v1/web/session/pass';
+/** @type {Readonly<Record<string, SessionTextKey>>} */
+const WALLET_PASS_LABELS = { test: 'walletPassTest', signed: 'walletPassAdd' };
 
-/** @typedef {Record<'heading' | 'hint' | 'open' | 'textLink' | 'spotLine' | 'enteredAt' | 'elapsed' | 'amount' | 'dailyCap' | 'receipt' | 'receiptEnteredAt' | 'receiptExitedAt' | 'receiptDuration' | 'receiptTotal' | 'receiptCardRow' | 'receiptCard' | 'receiptUnpaid' | 'appOffer', HTMLElement>} SessionPage */
+/** @typedef {Record<'heading' | 'hint' | 'open' | 'textLink' | 'walletPassRow' | 'walletPass' | 'spotLine' | 'enteredAt' | 'elapsed' | 'amount' | 'dailyCap' | 'receipt' | 'receiptEnteredAt' | 'receiptExitedAt' | 'receiptDuration' | 'receiptTotal' | 'receiptCardRow' | 'receiptCard' | 'receiptUnpaid' | 'appOffer', HTMLElement>} SessionPage */
 
 const ELEMENT_IDS = {
   heading: 'heading',
   hint: 'hint',
   open: 'open',
   textLink: 'text-link',
+  walletPassRow: 'wallet-pass-row',
+  walletPass: 'wallet-pass',
   spotLine: 'spot-line',
   enteredAt: 'entered-at',
   elapsed: 'elapsed',
@@ -71,6 +76,7 @@ export function renderSession(page, language, response) {
   page.open.hidden = shown !== 'open';
   page.receipt.hidden = shown !== 'receipt';
   page.textLink.hidden = shown !== 'open' || response.body['textLink'] !== true;
+  renderWalletPass(page, language, shown === 'open' ? response.body['walletPass'] : 'none');
   // #57: a visitor who just left without the app learns what the app would have spared them.
   page.appOffer.hidden = shown !== 'receipt' && shown !== 'receipt-pending';
   if (shown === 'unreachable' || shown === 'not-found') {
@@ -79,6 +85,22 @@ export function renderSession(page, language, response) {
   }
   renderView(page, language, /** @type {WebSessionView} */ (response.body['session']));
   return shown;
+}
+
+/**
+ * #60: the API offers the pass only on an iPhone, for an entered session still open, with a signer; the development one says « (test) ».
+ * @param {SessionPage} page
+ * @param {Language} language
+ * @param {unknown} offer
+ */
+function renderWalletPass(page, language, offer) {
+  const label = WALLET_PASS_LABELS[String(offer)];
+  page.walletPassRow.hidden = label === undefined;
+  if (label === undefined) {
+    return;
+  }
+  page.walletPass.textContent = translateSession(language, label);
+  page.walletPass.setAttribute('href', `${WALLET_PASS_URL}?language=${language}`);
 }
 
 /**

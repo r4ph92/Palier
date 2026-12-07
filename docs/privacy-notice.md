@@ -89,6 +89,10 @@ Sous le champ « Recevoir le lien par texto » de la page `/session`, affiché s
 
 La clé est `textLinkNote` dans `apps/api/src/http/web/page/sessionText.js` (`docs/decisions/060`).
 
+### Page de session : passe Wallet (#60)
+
+Le bouton « Ajouter à Apple Wallet » (« Passe Wallet (test) » en développement) n'ajoute aucune donnée conservée par Palier. Le passe reste sur le téléphone du visiteur, et dans son iCloud, jusqu'à ce qu'il le supprime ; il porte le stationnement, la place, l'heure d'entrée et le lien de la session, jamais de plaque, de carte ni de montant. Palier ne garde rien de plus : ni le passe, ni son numéro de série. Le lien du passe meurt avec la session : 30 jours après l'entrée, puis la purge de #80. Le texte affiché ne change pas (`docs/decisions/061`).
+
 Les clés de texte sont `notice*` dans `apps/api/src/http/web/page/entryText.js`. Chaque story qui ajoute une donnée conservée à la visite web (#58, #59, #60) ajoute sa ligne ici et dans cette liste.
 
 ## Hors du texte affiché

@@ -37,6 +37,7 @@ describe('web session route', () => {
     expect(response.json()).toEqual({
       session: { kind: 'open', lotName: 'Parking Démo', spot: SPOT_A1, enteredAt: enteredAt.toISOString(), elapsedMinutes: 50, amountCents: 300, dailyCapCents: 2500 },
       textLink: false,
+      walletPass: 'none',
     });
   });
 
@@ -108,6 +109,7 @@ describe('web session route', () => {
         unpaidCents: 0,
       },
       textLink: false,
+      walletPass: 'none',
     });
   });
 
@@ -117,7 +119,7 @@ describe('web session route', () => {
 
     const response = await show();
 
-    expect(response.json()).toEqual({ session: { kind: 'ended', lotName: 'Parking Démo' }, textLink: false });
+    expect(response.json()).toEqual({ session: { kind: 'ended', lotName: 'Parking Démo' }, textLink: false, walletPass: 'none' });
   });
 
   it('says the receipt follows while the exit capture waits for Stripe', async () => {
@@ -126,7 +128,7 @@ describe('web session route', () => {
 
     const response = await show();
 
-    expect(response.json()).toEqual({ session: { kind: 'receipt-pending', lotName: 'Parking Démo' }, textLink: false });
+    expect(response.json()).toEqual({ session: { kind: 'receipt-pending', lotName: 'Parking Démo' }, textLink: false, walletPass: 'none' });
   });
 
   describe('when the visitor scans Entrée Démo again', () => {
