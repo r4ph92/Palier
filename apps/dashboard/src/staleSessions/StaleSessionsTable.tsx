@@ -9,6 +9,7 @@ import { useLanguage, useText } from '../i18n/LanguageContext.tsx';
 import { closesOnEscape } from '../lotMap/closesOnEscape.ts';
 import { useFocusWhen } from '../lotMap/useFocusWhen.ts';
 import { sessionPath } from '../navigation/routes.ts';
+import { usePlateLabel } from '../sessions/usePlateLabel.ts';
 import { presenceButtonId, presenceErrorId } from './staleSessionIds.ts';
 import type { PresenceConfirmation, RowRefusal } from './usePresenceConfirmation.ts';
 
@@ -55,11 +56,12 @@ function StaleSessionsHead() {
 }
 
 function StaleSessionRow({ lotId, session, confirmation }: RowProps) {
+  const plateLabel = usePlateLabel();
   return (
     <tr role="row" className="check-row" aria-busy={confirmation.confirmingId === session.id}>
       <th scope="row" role="rowheader" className="check-number number-cell">
         <AppLink href={sessionPath(lotId, session.id)} className="text-link">
-          {session.plate}
+          {plateLabel(session.plate)}
         </AppLink>
       </th>
       <SpotCell spot={session.spot} />
@@ -122,6 +124,7 @@ function RowButtons({ session, confirmation }: Pick<RowProps, 'session' | 'confi
 
 function PresenceButton({ session, confirmation }: Pick<RowProps, 'session' | 'confirmation'>) {
   const { staleSessions: text } = useText();
+  const plateLabel = usePlateLabel();
   const refused = rowRefusalOf(session, confirmation);
   const busyOnPresence = confirmation.confirmingId === session.id && confirmation.action === 'PRESENCE';
   return (
@@ -129,7 +132,7 @@ function PresenceButton({ session, confirmation }: Pick<RowProps, 'session' | 'c
       type="button"
       id={presenceButtonId(session.id)}
       className="text-button"
-      aria-label={interpolate(text.present.name, { plate: session.plate })}
+      aria-label={interpolate(text.present.name, { plate: plateLabel(session.plate) })}
       aria-describedby={refused === null || confirmation.action !== 'PRESENCE' ? undefined : presenceErrorId(session.id)}
       aria-disabled={confirmation.confirmingId !== null}
       onClick={() => void confirmation.confirm(session)}
@@ -142,6 +145,7 @@ function PresenceButton({ session, confirmation }: Pick<RowProps, 'session' | 'c
 // The closing cannot be undone, so the button only opens a question on its row.
 function CloseButton({ session, confirmation }: Pick<RowProps, 'session' | 'confirmation'>) {
   const { staleSessions: text } = useText();
+  const plateLabel = usePlateLabel();
   const closeRef = useFocusWhen<HTMLButtonElement>(confirmation.question.cancelledId === session.id);
   const busy = confirmation.confirmingId !== null;
   const refused = rowRefusalOf(session, confirmation) !== null && confirmation.action === 'CLOSE';
@@ -150,7 +154,7 @@ function CloseButton({ session, confirmation }: Pick<RowProps, 'session' | 'conf
       type="button"
       ref={closeRef}
       className="text-button"
-      aria-label={interpolate(text.close.name, { plate: session.plate })}
+      aria-label={interpolate(text.close.name, { plate: plateLabel(session.plate) })}
       aria-describedby={refused ? presenceErrorId(session.id) : undefined}
       aria-disabled={busy}
       onClick={() => (busy ? undefined : confirmation.question.ask(session))}
@@ -163,11 +167,12 @@ function CloseButton({ session, confirmation }: Pick<RowProps, 'session' | 'conf
 function CloseQuestion({ session, confirmation }: Pick<RowProps, 'session' | 'confirmation'>) {
   const { staleSessions: text } = useText();
   const confirmRef = useFocusWhen<HTMLButtonElement>(true);
+  const plateLabel = usePlateLabel();
   const closing = confirmation.confirmingId === session.id;
   return (
     <span className="row-actions delete-question" onKeyDown={(event) => closesOnEscape(event, confirmation.question.cancel)}>
-      <span>{interpolateKeepingValuesWhole(text.closeQuestion, { plate: session.plate })}</span>
-      <button type="button" ref={confirmRef} className="text-button" aria-label={interpolate(text.closeConfirm.name, { plate: session.plate })} aria-disabled={confirmation.confirmingId !== null} onClick={() => void confirmation.close(session)}>
+      <span>{interpolateKeepingValuesWhole(text.closeQuestion, { plate: plateLabel(session.plate) })}</span>
+      <button type="button" ref={confirmRef} className="text-button" aria-label={interpolate(text.closeConfirm.name, { plate: plateLabel(session.plate) })} aria-disabled={confirmation.confirmingId !== null} onClick={() => void confirmation.close(session)}>
         <StableLabel shown={closing ? text.closing.shown : text.closeConfirm.shown} reserved={[text.closeConfirm.shown, text.closing.shown]} />
       </button>
       <button type="button" className="text-button" onClick={confirmation.question.cancel}>

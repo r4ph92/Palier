@@ -22,6 +22,7 @@ const parkingDemoLot = {
   vehicleCount: 0,
   heldSpotCount: 0,
   assignedSpotCount: 0,
+  availableSpotCount: 10,
   operatorStripeAccountId: LAVOIE_ACCOUNT,
 };
 
@@ -50,6 +51,7 @@ export const entreeRoyGate: EntryGate = {
     vehicleCount: 0,
     heldSpotCount: 0,
     assignedSpotCount: 0,
+    availableSpotCount: 10,
     operatorStripeAccountId: null,
   },
 };

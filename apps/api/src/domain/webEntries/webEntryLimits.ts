@@ -1,0 +1,6 @@
+// Counted per address, since the visitor has no account. Opening the page reads only, so it is allowed more often.
+export const WEB_QUOTE_LIMIT = 30;
+// Each payment creates a Stripe customer and an intent: this bounds what one address can make Stripe create.
+export const WEB_PAYMENT_LIMIT = 5;
+export const WEB_ENTRY_LIMIT = 5;
+export const WEB_ENTRY_WINDOW_MILLISECONDS = 10 * 60 * 1000;

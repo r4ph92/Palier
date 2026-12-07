@@ -1,0 +1,116 @@
+/** @typedef {import('./entryApi.js').ApiResponse} ApiResponse */
+/** @typedef {import('./entryApi.js').EntryApi} EntryApi */
+/** @typedef {import('./entryRender.js').EntryPage} EntryPage */
+/** @typedef {import('./entryText.js').Language} Language */
+/**
+ * What takes the payment in the browser. Each step answers an error message to show, or null.
+ * @typedef {object} Checkout
+ * @property {() => Promise<string | null>} submit
+ * @property {(clientSecret: string | null) => Promise<string | null>} confirm
+ * @property {() => void} abandon closes an open wallet sheet when the page gives up before confirming
+ */
+/** @typedef {'admitted' | 'retry' | 'closed'} PaymentOutcome */
+import { UNREACHABLE } from './entryApi.js';
+import { renderAdmitted, renderClosed, renderProgress } from './entryRender.js';
+import { refusalText, translate } from './entryText.js';
+
+const OK = 200;
+const CREATED = 201;
+// The admission replays a payment it already took, so an entry whose answer was lost is sent again.
+const ENTRY_ATTEMPTS = 3;
+const RETRY_DELAY_MILLISECONDS = 1000;
+// Refusals that may pass a moment later: the payment stays offered.
+const RETRYABLE = new Set(['PAYMENTS_UNAVAILABLE', 'TOO_MANY_ENTRIES']);
+
+/**
+ * @typedef {object} PaymentRun
+ * @property {EntryApi} api
+ * @property {string} qrContent
+ * @property {Checkout} checkout
+ * @property {EntryPage} page
+ * @property {Language} language
+ * @property {(milliseconds: number) => Promise<void>} [wait]
+ */
+
+/**
+ * Authorize in the browser, then ask for the spot: the API assigns nothing before the card is held (Q44).
+ * @param {PaymentRun} run
+ * @returns {Promise<PaymentOutcome>}
+ */
+export async function payAndEnter(run) {
+  renderProgress(run.page, translate(run.language, 'paying'));
+  const submitError = await run.checkout.submit();
+  if (submitError !== null) {
+    return retryWith(run, submitError);
+  }
+  const prepared = await run.api.prepare(run.qrContent);
+  if (prepared.status !== OK) {
+    run.checkout.abandon();
+    return refuse(run, prepared);
+  }
+  const confirmError = await run.checkout.confirm(stringOrNull(prepared.body['clientSecret']));
+  if (confirmError !== null) {
+    return retryWith(run, confirmError);
+  }
+  renderProgress(run.page, translate(run.language, 'entering'));
+  return enter(run, String(prepared.body['paymentIntentId']));
+}
+
+/**
+ * @param {PaymentRun} run
+ * @param {string} paymentIntentId
+ * @returns {Promise<PaymentOutcome>}
+ */
+async function enter(run, paymentIntentId) {
+  const wait = run.wait ?? ((milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)));
+  let entered = await run.api.enter(run.qrContent, paymentIntentId);
+  for (let attempt = 1; attempt < ENTRY_ATTEMPTS && entered.status === UNREACHABLE; attempt += 1) {
+    await wait(RETRY_DELAY_MILLISECONDS);
+    entered = await run.api.enter(run.qrContent, paymentIntentId);
+  }
+  if (entered.status !== CREATED) {
+    // The card may be held by now: paying again could hold it twice, so the page offers nothing more.
+    const message = entered.status === UNREACHABLE ? translate(run.language, 'unreachable') : refusalText(run.language, entered.body);
+    renderClosed(run.page, message);
+    return 'closed';
+  }
+  const spot = /** @type {import('@palier/shared-types').AssignedSpot} */ (entered.body['spot']);
+  renderAdmitted(run.page, run.language, spot);
+  return 'admitted';
+}
+
+/**
+ * Before any money is held: a refusal that may pass later keeps the payment offered.
+ * @param {PaymentRun} run
+ * @param {ApiResponse} response
+ * @returns {PaymentOutcome}
+ */
+function refuse(run, response) {
+  if (response.status === UNREACHABLE) {
+    return retryWith(run, translate(run.language, 'unreachable'));
+  }
+  const message = refusalText(run.language, response.body);
+  if (RETRYABLE.has(String(response.body['error']))) {
+    return retryWith(run, message);
+  }
+  renderClosed(run.page, message);
+  return 'closed';
+}
+
+/**
+ * @param {PaymentRun} run
+ * @param {string} message
+ * @returns {PaymentOutcome}
+ */
+function retryWith(run, message) {
+  renderProgress(run.page, message);
+  return 'retry';
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string | null}
+ */
+function stringOrNull(value) {
+  return typeof value === 'string' ? value : null;
+}

@@ -3,7 +3,7 @@ import type { PresumptionEvidence } from '../../domain/parkingSessions/Presumpti
 
 interface StaleSessionColumns {
   readonly id: string;
-  readonly plate: string;
+  readonly plate: string | null;
   readonly number: string;
   readonly aisle_code: string;
   readonly level_code: string;

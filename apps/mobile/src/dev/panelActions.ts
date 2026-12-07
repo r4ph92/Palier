@@ -11,6 +11,8 @@ export interface PanelAction {
 
 const DEVELOPMENT_MAJOR = 1;
 const KEEP_ALIVE_MILLISECONDS = 10 * 60 * 1000;
+// Long enough to put the app in the background before the walk, so the presumed spot notification shows (#25).
+export const DELAYED_WALK_MILLISECONDS = 10 * 1000;
 
 export function signalActions(simulator: SimulatedPositioningModule, core: PositioningCore): readonly PanelAction[] {
   return [
@@ -19,6 +21,7 @@ export function signalActions(simulator: SimulatedPositioningModule, core: Posit
     { label: 'Voie de sortie (minor 0)', run: () => simulator.enterAisle(0) },
     { label: 'Sortie de la région du parking', run: () => simulator.exitLot() },
     { label: 'Stationné (à pied, confiance élevée)', run: () => simulator.detectParked('high') },
+    { label: 'Stationné dans 10 s (passez l’app en arrière-plan)', run: () => setTimeout(() => simulator.detectParked('high'), DELAYED_WALK_MILLISECONDS) },
     { label: describeConnectivity('offline'), run: () => setConnectivity(simulator, core, 'offline') },
     { label: describeConnectivity('online'), run: () => setConnectivity(simulator, core, 'online') },
   ];

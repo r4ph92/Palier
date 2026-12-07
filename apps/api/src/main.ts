@@ -3,7 +3,7 @@ import { readDashboardUrl, readIdentityAudiences, readServerEnvironment, readStr
 import { JoseIdentityTokenVerifier, providerTrustsFor } from './infrastructure/identity/JoseIdentityTokenVerifier.ts';
 import { PostgresIdentityRepository } from './infrastructure/postgres/PostgresIdentityRepository.ts';
 import { readPaymentsSimulation } from './config/paymentsSimulation.ts';
-import { stripeTestKey } from './config/stripeTestKey.ts';
+import { stripePublishableTestKey, stripeTestKey } from './config/stripeTestKey.ts';
 import { exitBeaconWindow } from './domain/exits/identifyByBeacon.ts';
 import { composeClock } from './composeClock.ts';
 import { composeDashboardRepositories } from './composeDashboardRepositories.ts';
@@ -14,6 +14,7 @@ import { composeSilentSessionPresumption } from './composeSilentSessionPresumpti
 import { composeStaleSessionFlagging } from './composeStaleSessionFlagging.ts';
 import { composeOperatorStripe } from './composeOperatorStripe.ts';
 import { composeSpotHolds } from './composeSpotHolds.ts';
+import { composeWebEntries } from './composeWebEntries.ts';
 import { buildServer } from './http/buildServer.ts';
 import { connectToDatabase } from './infrastructure/postgres/database.ts';
 import { PostgresCurrentParkingSessionQuery } from './infrastructure/postgres/PostgresCurrentParkingSessionQuery.ts';
@@ -104,6 +105,15 @@ const server = buildServer({
     equipment: new PostgresEquipmentReports(connection.database),
   },
   testClock,
+  webEntries: composeWebEntries({
+    database: connection.database,
+    stripeKeys: { secret: stripeKey, publishable: stripePublishableTestKey(process.env) },
+    demoMode: environment.demoMode,
+    paymentsSimulation,
+    holds: entries.payments,
+    clock,
+    secureCookies: environment.secureCookies,
+  }),
   identitySignIn: {
     verifier: new JoseIdentityTokenVerifier(providerTrustsFor(readIdentityAudiences(process.env))),
     identities: new PostgresIdentityRepository(connection.database),

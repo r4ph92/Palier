@@ -12,6 +12,7 @@ import { useText } from '../i18n/LanguageContext.tsx';
 import { sessionsPath } from '../navigation/routes.ts';
 import { SessionSummary } from '../sessions/SessionSummary.tsx';
 import { TimelineList } from '../sessions/TimelineList.tsx';
+import { usePlateLabel } from '../sessions/usePlateLabel.ts';
 import { NotFoundPage } from './NotFoundPage.tsx';
 
 const LOADING_ROWS = 4;
@@ -62,9 +63,10 @@ function SessionUnavailable({ lotId, failure }: { readonly lotId: string; readon
 
 function SessionView({ lotId, detail }: { readonly lotId: string; readonly detail: DashboardSessionDetail }) {
   const { sessions } = useText();
+  const plateLabel = usePlateLabel();
   return (
     <>
-      <PageHeader eyebrow={detail.lotName} title={interpolate(sessions.session.title, { plate: detail.summary.plate })} />
+      <PageHeader eyebrow={detail.lotName} title={interpolate(sessions.session.title, { plate: plateLabel(detail.summary.plate) })} />
       <section className="section" aria-labelledby="session-summary-title">
         <h2 id="session-summary-title" className="section-title">
           {sessions.session.summaryTitle}

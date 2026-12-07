@@ -5,7 +5,7 @@ export type PresenceRefusal = Extract<DashboardErrorCode, 'LOT_NOT_FOUND' | 'LOT
 
 export interface StaleSessionRecord {
   readonly id: string;
-  readonly plate: string;
+  readonly plate: string | null;
   // The spot the driver answered, else the assigned one.
   readonly spot: AssignedSpot;
   readonly proofs: SessionProofs;

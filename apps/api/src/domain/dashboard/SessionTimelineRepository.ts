@@ -5,7 +5,7 @@ import type { PresumptionEvidence } from '../parkingSessions/PresumptionEvidence
 // A session as the stored columns say it; the dashboard's views are computed from these facts alone, never from the driver, the card or Stripe.
 export interface SessionRecord {
   readonly id: string;
-  readonly plate: string;
+  readonly plate: string | null;
   readonly state: EntrySessionState;
   readonly enteredAt: Date;
   readonly exitedAt: Date | null;

@@ -333,3 +333,10 @@ Sans limite : les routes de barrière (`/v1/gates`, décision 031 ; la clé d'ap
 
 - `DELETE /v1/dashboard/lots/:id/levels/:levelId` : domaine `domain/dashboard/levelRemoval.ts`, port `LevelRemovalRepository`, dépôt `PostgresLevelRemovalRepository` et `levelRemovalStatements.ts`. Un niveau retiré garde sa ligne (`level.retired_at`) ; tout lecteur de niveau filtre avec `liveLevel()`. Règles et preuve : `docs/decisions/053`.
 - Page du plan : `LevelRowActions.tsx` (renommer, retirer, question de retrait), `levelRemovalSummary.ts` (allées, places et voie de sortie nommées par la question), `useLevelRemoval.ts` sur le crochet partagé `useMapRemoval.ts`. Textes : `i18n/frLevelRemoval.ts` et `enLevelRemoval.ts`.
+
+## Entrée sans l'app par portefeuille (#55)
+
+- Règles et choix : `docs/decisions/054`. Migration 0057 : `session_identity_kind`, `web_token_hash`, `stripe_customer_id`, `user_id` et `plate` nullables, `CHECK parking_session_identity_complete`, index uniques sur l'intention des sessions WEB et sur le hachage du témoin.
+- API : `domain/webEntries/` (`checkWebEntry`, `WebEntryAdmission`, ports `WalletPayments` et `WebSessionRepository`), `domain/entries/entryGateChecks.ts` partagé avec l'entrée de l'app, `infrastructure/stripe/StripeWalletPayments.ts` et `SimulatedWalletPayments.ts`, `PostgresWebSessionRepository`, routes `http/web/webEntryRoutes.ts` (`/v1/web/entries/quote`, `/payment`, `/v1/web/entries`) et page `http/web/webPageRoutes.ts` (`/q/:token`), composées dans `composeWebEntries.ts`.
+- Page : `http/web/page/` (`entry.html`, `entry.css`, `entryText.js`, `entryRender.js`, `entryFlow.js`, `stripeCheckout.js`). Tests : `webEntryPageFlow.test.ts` sous jsdom.
+- Pour essayer : `PAYMENTS_SIMULATION=success` sans clé Stripe, API démarrée, puis `http://127.0.0.1:3000/q/<jeton>` avec le jeton du QR d'Entrée Démo (tableau de bord, Bornes, « Imprimer le QR »). Avec Stripe : `STRIPE_SECRET_KEY` et `STRIPE_PUBLISHABLE_KEY` de test, carte 4242 4242 4242 4242.

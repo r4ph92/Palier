@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="robots" content="noindex">
+    <title data-text="pageTitle">Entrer sans l’app — Palier</title>
+    <link rel="stylesheet" href="/web/entry.css">
+    <script type="module" src="/web/entryPage.js"></script>
+  </head>
+  <body>
+    <main id="content">
+      <p class="eyebrow" data-text="eyebrow">Palier · entrée sans l’app</p>
+      <h1 id="lot-name" data-text="loading">Chargement…</h1>
+
+      <section id="quote" class="block" hidden>
+        <p id="availability" class="availability"></p>
+        <p id="hold" class="hold"></p>
+      </section>
+
+      <section id="payment" class="block" aria-labelledby="payment-heading" hidden>
+        <h2 id="payment-heading" class="eyebrow" data-text="paymentHeading">Paiement</h2>
+        <div id="wallet"></div>
+        <form id="card-form" hidden>
+          <div id="card"></div>
+          <button type="submit" id="card-pay" class="primary" data-text="payWithCard">Autoriser et entrer</button>
+        </form>
+        <button type="button" id="simulated-pay" class="primary" data-text="paySimulated" hidden>Payer (simulation de test)</button>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <section id="result" class="block" aria-labelledby="spot-line" hidden>
+        <p id="spot-line" class="spot-sign"></p>
+        <p id="barrier" class="state"><span class="square" aria-hidden="true"></span><span data-text="barrierOpen">Barrière ouverte</span></p>
+      </section>
+    </main>
+  </body>
+</html>
