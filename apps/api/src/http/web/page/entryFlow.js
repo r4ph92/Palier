@@ -89,7 +89,7 @@ export async function payAndEnter(run) {
   if (submitError !== null) {
     return retryWith(run, submitError);
   }
-  const prepared = await run.api.prepare(run.qrContent);
+  const prepared = await run.api.prepare(run.qrContent, run.language);
   if (prepared.status !== OK) {
     run.checkout.abandon();
     return refuse(run, prepared);

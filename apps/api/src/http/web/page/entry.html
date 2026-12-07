@@ -33,6 +33,7 @@
               <li data-text="noticeCookie"></li>
             </ul>
             <p data-text="noticeNoAccount"></p>
+            <p data-text="noticeEmail"></p>
             <p data-text="noticePurpose"></p>
             <p data-text="noticeRetention"></p>
           </details>
@@ -40,6 +41,11 @@
         <div id="wallet"></div>
         <form id="card-form" hidden>
           <div id="card"></div>
+          <div class="card-email">
+            <label for="card-email" data-text="cardEmailLabel">Courriel (facultatif)</label>
+            <input id="card-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" aria-describedby="card-email-note">
+            <p id="card-email-note" class="hint" data-text="cardEmailNote">Pour recevoir le lien de votre session et votre reçu.</p>
+          </div>
           <button type="submit" id="card-pay" class="primary" data-text="payWithCard">Autoriser et entrer</button>
         </form>
         <button type="button" id="simulated-pay" class="primary" data-text="paySimulated" hidden>Payer (simulation de test)</button>

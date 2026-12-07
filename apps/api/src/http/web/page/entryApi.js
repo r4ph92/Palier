@@ -2,7 +2,7 @@
 /**
  * @typedef {object} EntryApi
  * @property {(qrContent: string) => Promise<ApiResponse>} quote
- * @property {(qrContent: string) => Promise<ApiResponse>} prepare
+ * @property {(qrContent: string, language: 'fr' | 'en') => Promise<ApiResponse>} prepare
  * @property {(qrContent: string, paymentIntentId: string) => Promise<ApiResponse>} enter
  * @property {(qrContent: string) => Promise<ApiResponse>} leave
  */
@@ -17,7 +17,7 @@ export const UNREACHABLE = 0;
 export function createEntryApi(fetchFunction) {
   return {
     quote: (qrContent) => postJson(fetchFunction, '/v1/web/entries/quote', { qrContent }),
-    prepare: (qrContent) => postJson(fetchFunction, '/v1/web/entries/payment', { qrContent }),
+    prepare: (qrContent, language) => postJson(fetchFunction, '/v1/web/entries/payment', { qrContent, language }),
     enter: (qrContent, paymentIntentId) => postJson(fetchFunction, '/v1/web/entries', { qrContent, paymentIntentId }),
     leave: (qrContent) => postJson(fetchFunction, '/v1/web/exits', { qrContent }),
   };
