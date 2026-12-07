@@ -370,3 +370,11 @@ Sans limite : les routes de barrière (`/v1/gates`, décision 031 ; la clé d'ap
 - API : `domain/webExits/leaveByExitQr.ts` (QR de sortie, témoin, même stationnement) sur `leaveSession` de `domain/exits/exitParking.ts`, partagé avec la sortie de l'app ; route `http/web/webExitRoutes.ts` (`POST /v1/web/exits`). La vue `receipt-pending` s'ajoute à celles de 057.
 - Page : `entryFlow.js` (`leaveInstead`) envoie vers `/session` ; `session.html` montre l'offre de l'app sous le reçu. Tests : `webExitRoutes.test.ts`, `webExitPage.test.ts` sous jsdom.
 - Pour essayer : entrer par `/q/<jeton d'Entrée Démo>` avec `PAYMENTS_SIMULATION=success`, confirmer l'entrée à la console, puis ouvrir `/q/<jeton de Sortie Démo>` dans le même navigateur. Avec `PAYMENTS_SIMULATION=capture-unreachable`, la page dit « Barrière ouverte — votre reçu suivra ».
+
+## Lien de session et reçu par courriel (#58)
+
+- Règles et choix : `docs/decisions/062`. Aucune migration.
+- API : port `domain/messages/EmailSender.ts` et `CapturedEmailSender` ; `domain/webEntries/VisitorContacts.ts` (lu chez Stripe par `StripeWalletPayments.contactOf`), `VisitorEmails.ts`, `visitorEmailText.ts`, `WebReceiptOnPaidCapture.ts` (crochet `paidCaptures` de `retryCaptures`) ; `http/web/afterResponse.ts` ; `WebSessionFinder.findById`.
+- Page : `stripeCheckout.js` (`WALLET_DETAILS`, `confirmParamsOf`), champ `#card-email` d'`entry.html`. Tests : `webSessionLinkEmail.test.ts`, `webReceiptEmail.test.ts`, `visitorEmailText.test.ts`, `webEntryEmailPage.test.ts`.
+- Pour essayer : `MESSAGE_DELIVERY=captured`, `WEB_ORIGIN=http://127.0.0.1:3000` et `PAYMENTS_SIMULATION=success`, entrer par `/q/<jeton>` : `/demo/messages` montre le courriel à `visiteur@palier.test` ; sortir par le QR de Sortie Démo : le reçu suit.
+

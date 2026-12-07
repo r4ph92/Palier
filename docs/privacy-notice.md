@@ -57,6 +57,8 @@ Si vous entrez sans l’app, Palier conserve :
 
 Palier ne conserve ni plaque ni compte.
 
+Votre adresse courriel, si votre portefeuille ou le formulaire la fournit, sert au lien de votre session et à votre reçu ; elle reste chez Stripe, Palier ne la conserve pas.
+
 Ces renseignements servent à trouver votre place, à facturer le stationnement et à assurer la sécurité des lieux.
 
 Les renseignements identifiants sont conservés 90 jours après votre visite, puis anonymisés.
@@ -76,6 +78,8 @@ If you enter without the app, Palier keeps:
 
 Palier keeps no licence plate and no account.
 
+Your email address, if your wallet or the form provides it, is used for your session link and your receipt; it stays with Stripe, and Palier does not keep it.
+
 We use this to find your spot, bill your parking and keep the lot secure.
 
 Identifying information is kept 90 days after your visit, then anonymized.
@@ -89,6 +93,15 @@ Sous le champ « Recevoir le lien par texto » de la page `/session`, affiché s
 
 La clé est `textLinkNote` dans `apps/api/src/http/web/page/sessionText.js` (`docs/decisions/060`).
 
+### Page de paiement : courriel (#58)
+
+La ligne sur l'adresse courriel ci-dessus (clé `noticeEmail`). Sous le champ « Courriel (facultatif) » du formulaire de carte :
+
+- FR : Pour recevoir le lien de votre session et votre reçu.
+- EN : To receive your session link and your receipt.
+
+La clé est `cardEmailNote` dans `apps/api/src/http/web/page/entryText.js` (`docs/decisions/062`).
+
 Les clés de texte sont `notice*` dans `apps/api/src/http/web/page/entryText.js`. Chaque story qui ajoute une donnée conservée à la visite web (#58, #59, #60) ajoute sa ligne ici et dans cette liste.
 
 ## Hors du texte affiché
@@ -99,6 +112,7 @@ Les clés de texte sont `notice*` dans `apps/api/src/http/web/page/entryText.js`
 - **Limite atteinte au journal du serveur (#228).** Quand un conducteur atteint une limite de requêtes, le journal du serveur inscrit une ligne avec son identifiant interne (un UUID, comme le `sessionId` déjà au journal) et le nom de la limite ; jamais de courriel, de plaque, de contenu de QR, de numéro de place ni de donnée de carte. Durée de conservation des journaux à fixer, 90 jours au plus. Le texte affiché et `PRIVACY_NOTICE_VERSION` ne changent pas (`docs/decisions/052`) : à confirmer par le responsable avant la mise en production.
 - **Adresse IP au journal du serveur (#297).** Les routes publiques `/v1/web` limitent les requêtes par adresse IP, en mémoire du processus ; le journal du serveur inscrit l'adresse IP de la requête comme pour toute requête HTTP, sans plaque, sans contenu de QR et sans donnée de carte. Durée de conservation des journaux à fixer, 90 jours au plus. Le texte affiché ne la nomme pas : à confirmer par le responsable avant la mise en production.
 
+- **Adresse courriel du lien et du reçu (#58).** Palier garde l'adresse zéro jour : il la lit chez Stripe, sur le moyen de paiement, au moment d'envoyer le courriel d'entrée et le reçu, puis l'oublie ; ni base, ni journal des événements, ni journal du serveur, qui n'inscrit que l'identifiant de session et le canal. Après l'anonymisation de #80, Palier n'y a plus accès. Le fournisseur de courriels (Postmark par défaut) reçoit l'adresse et le texte ; le courriel d'entrée contient le lien de la session. Ses journaux sont plafonnés à 90 jours. À confirmer par le responsable avant la mise en production (`docs/decisions/062`).
 - **Numéro de téléphone du lien par texto (#59).** Palier garde le numéro zéro jour : ni base, ni journal des événements, ni journal du serveur, qui n'inscrit que l'identifiant de session et le canal. Le fournisseur de textos (Twilio par défaut) reçoit le numéro et le texte, qui contient le lien de la session ; ses journaux sont plafonnés à 90 jours. À confirmer par le responsable avant la mise en production (`docs/decisions/060`).
 
 ## Hors de cet avis
