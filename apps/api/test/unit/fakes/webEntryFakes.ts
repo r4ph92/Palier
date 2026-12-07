@@ -12,6 +12,7 @@ import { WebEntryRefusedError } from '../../../src/domain/webEntries/WebEntryRef
 import type { WebSessionFinder, WebSessionRecord } from '../../../src/domain/webEntries/WebSessionFinder.ts';
 import type { WebSessionDraft, WebSessionOpening, WebSessionRepository } from '../../../src/domain/webEntries/WebSessionRepository.ts';
 import { fakeSessionId, type Journal } from './fakeParkingSessions.ts';
+import { FakeWebExitClosings } from './fakeWebExits.ts';
 
 const PARKING_DEMO_SPOTS = ['A-1', 'A-2', 'A-3'];
 
@@ -116,6 +117,11 @@ export class FakeWebSessionRepository implements WebSessionRepository, WebSessio
     session.paidExit = paidExit;
   }
 
+  // The entry loop saw the car pass, or the exit left the capture to the retry, or an operator closed the session.
+  moveTo(sessionId: string, state: EntrySessionState): void {
+    this.#session(sessionId).state = state;
+  }
+
   findByTokenHash(tokenHash: string, enteredSince: Date): Promise<WebSessionRecord | null> {
     const session = [...this.#byIntent.values()].find(({ draft, enteredAt }) => draft.webTokenHash === tokenHash && enteredAt >= enteredSince);
     return Promise.resolve(session === undefined ? null : recordOf(session));
@@ -130,8 +136,9 @@ export class FakeWebSessionRepository implements WebSessionRepository, WebSessio
   }
 }
 
-function recordOf({ spot, draft, enteredAt, state, paidExit }: FakeWebSession): WebSessionRecord {
-  return { lotId: draft.lotId, lotName: 'Parking Démo', state, spot: assignedSpot(spot), enteredAt, pricing: draft.pricing, paidExit, cardLast4: draft.cardLast4 };
+function recordOf({ id, spot, draft, enteredAt, state, paidExit }: FakeWebSession): WebSessionRecord {
+  const { lotId, pricing, paymentIntentId, authorizedCents, cardLast4 } = draft;
+  return { id, lotId, lotName: 'Parking Démo', state, spot: assignedSpot(spot), enteredAt, pricing, paymentIntentId, authorizedCents, paidExit, cardLast4 };
 }
 
 interface FakeWebEntriesOptions {
@@ -149,6 +156,8 @@ export function fakeWebEntries({ gates = new FakeEntryGateRepository(), policy =
   const sessions = new FakeWebSessionRepository(journal, clock);
   const gateCommander = new FakeGateCommander(journal);
   const admission = new WebEntryAdmission({ wallet, holds, sessions, gateCommander });
-  const dependencies: WebEntryRouteDependencies = { gates: { gates, policy }, payments: hasPayments ? { wallet, admission } : null, sessions, clock, secureCookies: true };
-  return { journal, wallet, holds, sessions, gateCommander, dependencies };
+  const exitClosings = new FakeWebExitClosings(sessions);
+  const exits = { exits: exitClosings, payments: holds };
+  const dependencies: WebEntryRouteDependencies = { gates: { gates, policy }, payments: hasPayments ? { wallet, admission } : null, exits, sessions, clock, secureCookies: true };
+  return { journal, wallet, holds, sessions, gateCommander, exitClosings, dependencies };
 }

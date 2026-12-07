@@ -97,11 +97,18 @@ const webEndedSessionSchema = {
   properties: { kind: { type: 'string', const: 'ended' }, lotName: { type: 'string' } },
 } as const;
 
+const webPendingReceiptSchema = {
+  type: 'object',
+  required: ['kind', 'lotName'],
+  additionalProperties: false,
+  properties: { kind: { type: 'string', const: 'receipt-pending' }, lotName: { type: 'string' } },
+} as const;
+
 export const webSessionResponseSchema = {
   type: 'object',
   required: ['session'],
   additionalProperties: false,
-  properties: { session: { oneOf: [webOpenSessionSchema, webSessionReceiptSchema, webEndedSessionSchema] } },
+  properties: { session: { oneOf: [webOpenSessionSchema, webSessionReceiptSchema, webEndedSessionSchema, webPendingReceiptSchema] } },
 } as const;
 
 export type RequestSchemaMatchesWebEntryQrRequest = AssertTrue<MutuallyAssignable<FromSchema<typeof webEntryQrRequestSchema>, WebEntryQrRequest>>;

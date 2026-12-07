@@ -1,4 +1,4 @@
-import type { WebSessionView } from '@palier/shared-types';
+import type { ExitReceipt, WebSessionReceipt, WebSessionView } from '@palier/shared-types';
 import { ACTIVE_ENTRY_SESSION_STATES } from '@palier/shared-types/entries';
 import { receiptOf } from '../exits/exitParking.ts';
 import { hashSessionToken } from '../sessions/sessionTokens.ts';
@@ -29,21 +29,23 @@ export function isOpenWebSession(record: WebSessionRecord): boolean {
   return ACTIVE_STATES.includes(record.state);
 }
 
-// Priced by the API's clock, like the app's current session; a paid session shows the receipt the exit computed.
+// Priced by the API's clock, like the app's current session; a paid session shows the receipt the exit computed, a pending one that it follows.
 export function webSessionViewOf(record: WebSessionRecord, now: Date): WebSessionView {
   if (isOpenWebSession(record)) {
     return openViewOf(record, now);
   }
+  if (record.state === 'CLOSED_CAPTURE_PENDING') {
+    return { kind: 'receipt-pending', lotName: record.lotName };
+  }
   if (record.paidExit === null) {
     return { kind: 'ended', lotName: record.lotName };
   }
-  return {
-    kind: 'receipt',
-    lotName: record.lotName,
-    enteredAt: record.enteredAt.toISOString(),
-    cardLast4: record.cardLast4,
-    ...receiptOf(record, record.paidExit),
-  };
+  return webReceiptViewOf(record, receiptOf(record, record.paidExit));
+}
+
+// The receipt as the exit computed it: the web exit shows it at once (#57), the session page each time it is read.
+export function webReceiptViewOf(record: WebSessionRecord, receipt: ExitReceipt): WebSessionReceipt {
+  return { kind: 'receipt', lotName: record.lotName, enteredAt: record.enteredAt.toISOString(), cardLast4: record.cardLast4, ...receipt };
 }
 
 function openViewOf(record: WebSessionRecord, now: Date): WebSessionView {

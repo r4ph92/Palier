@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { registerWebEntryRoutes, type WebEntryRouteDependencies } from './webEntryRoutes.ts';
+import { registerWebExitRoutes } from './webExitRoutes.ts';
 import { registerWebPageRoutes } from './webPageRoutes.ts';
 import { registerWebSessionRoutes } from './webSessionRoutes.ts';
 
@@ -11,5 +12,6 @@ export function registerWebEntry(server: FastifyInstance, dependencies: WebEntry
   }
   registerWebEntryRoutes(server, dependencies);
   registerWebSessionRoutes(server, dependencies);
+  registerWebExitRoutes(server, dependencies);
   registerWebPageRoutes(server);
 }
