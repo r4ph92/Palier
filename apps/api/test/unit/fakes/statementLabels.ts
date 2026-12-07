@@ -1,7 +1,5 @@
-import { AISLE_STATEMENT_PATTERNS, type AisleStatementLabel } from './aisleStatementLabels.ts';
+import { FEATURE_STATEMENT_PATTERNS, type FeatureStatementLabel } from './featureStatementLabels.ts';
 import { matchingLabels, type StatementPatterns } from './matchingLabels.ts';
-import { DASHBOARD_STATEMENT_PATTERNS, type DashboardStatementLabel } from './dashboardStatementLabels.ts';
-import { IDENTITY_STATEMENT_PATTERNS, type IdentityStatementLabel } from './identityStatementLabels.ts';
 import { SPOT_TAKEN_STATEMENT_PATTERNS, type SpotTakenStatementLabel } from './spotTakenStatementLabels.ts';
 
 // Names each statement the repositories run by the text it matches, so a test scripts and inspects statements by label.
@@ -99,13 +97,13 @@ export type StatementLabel =
   | 'log-entry-without-loop'
   | 'backdate-entry'
   | 'append-session-event'
-  | (DashboardStatementLabel | IdentityStatementLabel | SpotTakenStatementLabel | AisleStatementLabel)
+  | (FeatureStatementLabel | SpotTakenStatementLabel)
   | 'unknown';
 
 // Checked in order: the claim also tests state = 'AVAILABLE', so it must match before the free-spot read.
 export const STATEMENT_PATTERNS: StatementPatterns = [
   ['limit-lock-wait', /set local lock_timeout/],
-  ...[...IDENTITY_STATEMENT_PATTERNS, ...DASHBOARD_STATEMENT_PATTERNS, ...AISLE_STATEMENT_PATTERNS],
+  ...FEATURE_STATEMENT_PATTERNS,
   ['insert-lot', /insert into parking_lot/],
   ['lock-owned-lot', /from parking_lot where id = \$1 and operator_id = \$2 for no key update/],
   ['read-lot-map', /aisle\.is_exit_lane, aisle\.map_polygon/],
