@@ -14,20 +14,26 @@ export const UNREACHABLE = 0;
  * @returns {EntryApi}
  */
 export function createEntryApi(fetchFunction) {
-  /** @type {(url: string, body: object) => Promise<ApiResponse>} */
-  const postJson = async (url, body) => {
-    try {
-      const response = await fetchFunction(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      return { status: response.status, body: await bodyOf(response) };
-    } catch {
-      return { status: UNREACHABLE, body: {} };
-    }
-  };
   return {
-    quote: (qrContent) => postJson('/v1/web/entries/quote', { qrContent }),
-    prepare: (qrContent) => postJson('/v1/web/entries/payment', { qrContent }),
-    enter: (qrContent, paymentIntentId) => postJson('/v1/web/entries', { qrContent, paymentIntentId }),
+    quote: (qrContent) => postJson(fetchFunction, '/v1/web/entries/quote', { qrContent }),
+    prepare: (qrContent) => postJson(fetchFunction, '/v1/web/entries/payment', { qrContent }),
+    enter: (qrContent, paymentIntentId) => postJson(fetchFunction, '/v1/web/entries', { qrContent, paymentIntentId }),
   };
+}
+
+/**
+ * @param {typeof fetch} fetchFunction
+ * @param {string} url
+ * @param {object} body
+ * @returns {Promise<ApiResponse>}
+ */
+export async function postJson(fetchFunction, url, body) {
+  try {
+    const response = await fetchFunction(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return { status: response.status, body: await bodyOf(response) };
+  } catch {
+    return { status: UNREACHABLE, body: {} };
+  }
 }
 
 /**

@@ -23,6 +23,14 @@
           <div><dt data-text="amountSoFar">Montant à ce jour</dt><dd id="amount" class="amount"></dd></div>
         </dl>
         <p id="daily-cap" class="hint"></p>
+
+        <form id="text-link" class="text-link" novalidate hidden>
+          <label for="phone" data-text="textLinkLabel">Recevoir le lien par texto</label>
+          <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="32" aria-describedby="phone-note text-link-status">
+          <p id="phone-note" class="hint" data-text="textLinkNote">Votre numéro sert à envoyer ce texto une seule fois. Palier ne le conserve pas.</p>
+          <button type="submit" id="text-link-send" class="primary" data-text="textLinkSend">Envoyer</button>
+          <p id="text-link-status" class="status" role="status" aria-live="polite"></p>
+        </form>
       </section>
 
       <section id="receipt" class="block" aria-labelledby="receipt-heading" hidden>
