@@ -93,4 +93,4 @@ Les clés de texte sont `notice*` dans `apps/api/src/http/web/page/entryText.js`
 ## Hors de cet avis
 
 - L'évaluation des facteurs relatifs à la vie privée (Loi 25) est un document distinct.
-- La purge après 90 jours est la partie de #80, non de #31.
+- La purge après 90 jours (#80) : événements supprimés, sessions fermées depuis 90 jours anonymisées, sans sous-ensemble gardé (`docs/decisions/059`). Elle applique la durée déjà annoncée : le texte affiché et `PRIVACY_NOTICE_VERSION` ne changent pas.

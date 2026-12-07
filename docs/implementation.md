@@ -351,6 +351,12 @@ Sans limite : les routes de barrière (`/v1/gates`, décision 031 ; la clé d'ap
 - Page : `http/web/page/session.html`, `sessionPage.js`, `sessionRender.js`, `sessionText.js`, servie à `/session`. Tests : `webSessionRoutes.test.ts`, `webSessionPage.test.ts` sous jsdom.
 - Pour essayer : entrer par `/q/<jeton>` avec `PAYMENTS_SIMULATION=success`, toucher « Voir ma session », puis rouvrir le lien du QR : la page de session revient.
 
+## Purge et anonymisation à 90 jours (#80)
+
+- Règles et choix : `docs/decisions/059`. Migration 0058 : `anonymized_at`, troisième branche du `CHECK parking_session_identity_complete`, index `parking_session_awaiting_anonymization_index`.
+- API : `domain/retention/purgeExpiredData.ts` (port `RetentionRepository`), `PostgresRetentionRepository` et `retentionStatements.ts`, tâche `scheduler/startRetentionPurge.ts` (quotidienne et au démarrage).
+- Tests : `purgeExpiredData.test.ts`, `postgresRetention.test.ts`.
+
 ## Sortie sans l'app par le QR de sortie (#57)
 
 - Règles et choix : `docs/decisions/058`. Aucune migration.
