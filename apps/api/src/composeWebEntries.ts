@@ -8,6 +8,7 @@ import { WebEntryAdmission } from './domain/webEntries/WebEntryAdmission.ts';
 import type { WebEntryRouteDependencies, WebPayments } from './http/web/webEntryRoutes.ts';
 import type { Database } from './infrastructure/postgres/database.ts';
 import { PostgresEntryGateRepository } from './infrastructure/postgres/PostgresEntryGateRepository.ts';
+import { PostgresWebSessionFinder } from './infrastructure/postgres/PostgresWebSessionFinder.ts';
 import { PostgresWebSessionRepository } from './infrastructure/postgres/PostgresWebSessionRepository.ts';
 import { SimulatedGateCommander } from './infrastructure/postgres/SimulatedGateCommander.ts';
 import { SimulatedWalletPayments } from './infrastructure/stripe/SimulatedWalletPayments.ts';
@@ -34,6 +35,7 @@ export function composeWebEntries(composition: WebEntryComposition): WebEntryRou
   return {
     gates: { gates: new PostgresEntryGateRepository(database), policy: entryPolicyFor(demoMode) },
     payments: webPaymentsOf(composition),
+    sessions: new PostgresWebSessionFinder(database),
     clock,
     secureCookies,
   };

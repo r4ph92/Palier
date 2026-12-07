@@ -1,7 +1,8 @@
-import type { WebEntryQrRequest, WebEntryQuoteResponse, WebEntryRequest, WebEntryResponse, WebPaymentResponse } from '@palier/shared-types';
+import type { WebEntryQrRequest, WebEntryQuoteResponse, WebEntryRequest, WebEntryResponse, WebPaymentResponse, WebSessionResponse } from '@palier/shared-types';
 import type { FromSchema } from 'json-schema-to-ts';
 import { assignedSpotSchema, QR_CONTENT_MAX_LENGTH, tariffSchema } from './entrySchemas.ts';
-import type { AssertTrue, MutuallyAssignable } from './schemaMatchesType.ts';
+import { exitReceiptProperties, exitReceiptRequired } from './receiptSchemas.ts';
+import type { AssertTrue, MutuallyAssignable, WithMutableArrays } from './schemaMatchesType.ts';
 
 // Stripe ids are pi_ and an alphanumeric tail; the bound keeps any other text away from Stripe and the database.
 const PAYMENT_INTENT_PATTERN = '^pi_[A-Za-z0-9_]{1,200}$';
@@ -35,9 +36,16 @@ const webCheckoutSchema = {
 
 export const webEntryQuoteResponseSchema = {
   type: 'object',
-  required: ['lotName', 'freeSpotCount', 'tariff', 'holdCents', 'checkout'],
+  required: ['lotName', 'freeSpotCount', 'tariff', 'holdCents', 'checkout', 'openSessionHere'],
   additionalProperties: false,
-  properties: { lotName: { type: 'string' }, freeSpotCount: { type: 'integer' }, tariff: tariffSchema, holdCents: { type: 'integer' }, checkout: webCheckoutSchema },
+  properties: {
+    lotName: { type: 'string' },
+    freeSpotCount: { type: 'integer' },
+    tariff: tariffSchema,
+    holdCents: { type: 'integer' },
+    checkout: webCheckoutSchema,
+    openSessionHere: { type: 'boolean' },
+  },
 } as const;
 
 export const webPaymentResponseSchema = {
@@ -54,8 +62,51 @@ export const webEntryResponseSchema = {
   properties: { spot: assignedSpotSchema, barrierOpened: { type: 'boolean', const: true } },
 } as const;
 
+const webOpenSessionSchema = {
+  type: 'object',
+  required: ['kind', 'lotName', 'spot', 'enteredAt', 'elapsedMinutes', 'amountCents', 'dailyCapCents'],
+  additionalProperties: false,
+  properties: {
+    kind: { type: 'string', const: 'open' },
+    lotName: { type: 'string' },
+    spot: assignedSpotSchema,
+    enteredAt: { type: 'string' },
+    elapsedMinutes: { type: 'integer' },
+    amountCents: { type: 'integer' },
+    dailyCapCents: { type: 'integer' },
+  },
+} as const;
+
+const webSessionReceiptSchema = {
+  type: 'object',
+  required: ['kind', 'lotName', 'enteredAt', 'cardLast4', ...exitReceiptRequired],
+  additionalProperties: false,
+  properties: {
+    kind: { type: 'string', const: 'receipt' },
+    lotName: { type: 'string' },
+    enteredAt: { type: 'string' },
+    cardLast4: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+    ...exitReceiptProperties,
+  },
+} as const;
+
+const webEndedSessionSchema = {
+  type: 'object',
+  required: ['kind', 'lotName'],
+  additionalProperties: false,
+  properties: { kind: { type: 'string', const: 'ended' }, lotName: { type: 'string' } },
+} as const;
+
+export const webSessionResponseSchema = {
+  type: 'object',
+  required: ['session'],
+  additionalProperties: false,
+  properties: { session: { oneOf: [webOpenSessionSchema, webSessionReceiptSchema, webEndedSessionSchema] } },
+} as const;
+
 export type RequestSchemaMatchesWebEntryQrRequest = AssertTrue<MutuallyAssignable<FromSchema<typeof webEntryQrRequestSchema>, WebEntryQrRequest>>;
 export type RequestSchemaMatchesWebEntryRequest = AssertTrue<MutuallyAssignable<FromSchema<typeof webEntryRequestSchema>, WebEntryRequest>>;
 export type ResponseSchemaMatchesWebEntryQuote = AssertTrue<MutuallyAssignable<FromSchema<typeof webEntryQuoteResponseSchema>, WebEntryQuoteResponse>>;
 export type ResponseSchemaMatchesWebPayment = AssertTrue<MutuallyAssignable<FromSchema<typeof webPaymentResponseSchema>, WebPaymentResponse>>;
 export type ResponseSchemaMatchesWebEntry = AssertTrue<MutuallyAssignable<FromSchema<typeof webEntryResponseSchema>, WebEntryResponse>>;
+export type ResponseSchemaMatchesWebSession = AssertTrue<MutuallyAssignable<FromSchema<typeof webSessionResponseSchema>, WithMutableArrays<WebSessionResponse>>>;

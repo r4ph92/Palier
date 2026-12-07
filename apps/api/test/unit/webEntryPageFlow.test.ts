@@ -16,6 +16,7 @@ const parkingDemoQuote = {
   tariff: { incrementCents: 75, incrementMinutes: 15, dailyCapCents: 2500 },
   holdCents: 2500,
   checkout: { kind: 'simulated' },
+  openSessionHere: false,
 } as const;
 const prepared: ApiResponse = { status: 200, body: { paymentIntentId: 'pi_visitor', clientSecret: 'pi_visitor_secret' } };
 const admitted: ApiResponse = { status: 201, body: { spot: { number: 'A-1', levelCode: 'P1', aisleCode: 'A' }, barrierOpened: true } };

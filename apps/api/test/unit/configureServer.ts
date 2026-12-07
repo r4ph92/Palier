@@ -59,7 +59,11 @@ export function configureServer({ testSignInEnabled = false, demoMode = false, m
   const testClock = createTestClock();
   const operatorRepository = new FakeOperatorRepository();
   const spotHolds = new FakeSpotHoldRepository();
-  const webEntries = fakeWebEntries({ hasPayments: webPayments, ...(entryGates === undefined ? {} : { gates: entryGates }) });
+  const webEntries = fakeWebEntries({
+    hasPayments: webPayments,
+    ...(entryGates === undefined ? {} : { gates: entryGates }),
+    ...(entryClock === undefined ? {} : { clock: entryClock }),
+  });
   const server: FastifyInstance = buildServer({
     gates: { ...fakeGateDependencies(), ...(deviceKeys === undefined ? {} : { deviceKeys }) },
     repositories: { ...fakeRepositories({ lotAvailabilityRepository: noLots, driverRepository, vehicleRepository, operatorRepository, parkingSessions, parkedPresumptions, parkedAnswers, spotTakenReports }), receipts },

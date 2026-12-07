@@ -3,15 +3,17 @@ import type { WebEntryQrRequest, WebEntryQuoteResponse, WebEntryRequest, WebPaym
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { EntryGateSources } from '../../domain/entries/entryGateChecks.ts';
 import type { Clock } from '../../domain/time/Clock.ts';
+import { findWebSession, isOpenWebSession } from '../../domain/webEntries/findWebSession.ts';
 import { checkWebEntry, requireFreeSpot, type WebEligibleEntry } from '../../domain/webEntries/checkWebEntry.ts';
 import type { WalletPayments } from '../../domain/webEntries/WalletPayments.ts';
 import type { WebEntryAdmission } from '../../domain/webEntries/WebEntryAdmission.ts';
+import type { WebSessionFinder } from '../../domain/webEntries/WebSessionFinder.ts';
 import { WebEntryRefusedError } from '../../domain/webEntries/WebEntryRefusedError.ts';
 import { WEB_ENTRY_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS, WEB_PAYMENT_LIMIT, WEB_QUOTE_LIMIT } from '../../domain/webEntries/webEntryLimits.ts';
 import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
 import { webEntryQrRequestSchema, webEntryQuoteResponseSchema, webEntryRequestSchema, webEntryResponseSchema, webPaymentResponseSchema } from '../schemas/webEntrySchemas.ts';
 import { handleWebEntryError } from './handleWebEntryError.ts';
-import { setWebSessionCookie } from './webSessionCookie.ts';
+import { readWebSessionToken, setWebSessionCookie } from './webSessionCookie.ts';
 
 const CREATED = 201;
 
@@ -24,6 +26,7 @@ export interface WebPayments {
 export interface WebEntryRouteDependencies {
   readonly gates: EntryGateSources;
   readonly payments: WebPayments | null;
+  readonly sessions: WebSessionFinder;
   readonly clock: Clock;
   readonly secureCookies: boolean;
 }
@@ -69,7 +72,14 @@ async function quote(request: FastifyRequest<QrRoute>, dependencies: WebEntryRou
   requireAllowed(limiter, request.ip);
   const entry = await checkedEntry(request.body.qrContent, dependencies);
   const { wallet } = paymentsOf(dependencies);
-  return { lotName: entry.gate.lotName, freeSpotCount: entry.freeSpotCount, tariff: tariffOf(entry), holdCents: entry.hold.amountCents, checkout: wallet.checkout };
+  const openSessionHere = await hasOpenSessionIn(entry.gate.lotId, request, dependencies);
+  return { lotName: entry.gate.lotName, freeSpotCount: entry.freeSpotCount, tariff: tariffOf(entry), holdCents: entry.hold.amountCents, checkout: wallet.checkout, openSessionHere };
+}
+
+// #56: scanning the entry QR again while parked here shows the session page, not a second payment.
+async function hasOpenSessionIn(lotId: string, request: FastifyRequest, { sessions, clock }: WebEntryRouteDependencies): Promise<boolean> {
+  const record = await findWebSession(sessions, { token: readWebSessionToken(request), now: clock() });
+  return record !== null && record.lotId === lotId && isOpenWebSession(record);
 }
 
 // Only a payment that passed every check counts against the limit: a wrong QR or a full lot never reaches Stripe.

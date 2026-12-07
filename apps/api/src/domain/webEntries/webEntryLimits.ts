@@ -4,3 +4,5 @@ export const WEB_QUOTE_LIMIT = 30;
 export const WEB_PAYMENT_LIMIT = 5;
 export const WEB_ENTRY_LIMIT = 5;
 export const WEB_ENTRY_WINDOW_MILLISECONDS = 10 * 60 * 1000;
+// Q45: the visitor's cookie, and the server's lookup behind it, last 30 days from the entry.
+export const WEB_SESSION_LIFETIME_DAYS = 30;

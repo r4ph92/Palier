@@ -1,4 +1,5 @@
-import type { WebCheckout } from '@palier/shared-types';
+import type { EntrySessionState, WebCheckout } from '@palier/shared-types';
+import type { PaidExit } from '../../../src/domain/exits/ExitRepository.ts';
 import type { EntryGateRepository } from '../../../src/domain/entries/EntryGateRepository.ts';
 import type { EntryPolicy } from '../../../src/domain/payments/EntryPolicy.ts';
 import { systemClock, type Clock } from '../../../src/domain/time/Clock.ts';
@@ -8,6 +9,7 @@ import { FakeGateCommander, FakePaymentAuthorizer } from './entryFakes.ts';
 import { FakeEntryGateRepository, STRICT_POLICY } from './entryGateFakes.ts';
 import type { AuthorizedWalletHold, PreparedWalletHold, WalletHoldRequest, WalletPayments } from '../../../src/domain/webEntries/WalletPayments.ts';
 import { WebEntryRefusedError } from '../../../src/domain/webEntries/WebEntryRefusedError.ts';
+import type { WebSessionFinder, WebSessionRecord } from '../../../src/domain/webEntries/WebSessionFinder.ts';
 import type { WebSessionDraft, WebSessionOpening, WebSessionRepository } from '../../../src/domain/webEntries/WebSessionRepository.ts';
 import { fakeSessionId, type Journal } from './fakeParkingSessions.ts';
 
@@ -48,7 +50,10 @@ export class FakeWalletPayments implements WalletPayments {
 interface FakeWebSession {
   readonly id: string;
   readonly spot: string;
-  state: 'CREATED' | 'CANCELLED';
+  readonly draft: WebSessionDraft;
+  readonly enteredAt: Date;
+  state: EntrySessionState;
+  paidExit: PaidExit | null;
 }
 
 function assignedSpot(spot: string) {
@@ -56,7 +61,7 @@ function assignedSpot(spot: string) {
   return { number: spot, levelCode: 'P1', aisleCode };
 }
 
-export class FakeWebSessionRepository implements WebSessionRepository {
+export class FakeWebSessionRepository implements WebSessionRepository, WebSessionFinder {
   readonly drafts: WebSessionDraft[] = [];
   readonly cancelled: string[] = [];
   // Stands in for a lot that went offline or stayed locked after the payment.
@@ -64,9 +69,11 @@ export class FakeWebSessionRepository implements WebSessionRepository {
   readonly #byIntent = new Map<string, FakeWebSession>();
   readonly #freeSpots: string[];
   readonly #journal: Journal;
+  readonly #clock: Clock;
 
-  constructor(journal: Journal = [], freeSpots: readonly string[] = PARKING_DEMO_SPOTS) {
+  constructor(journal: Journal = [], clock: Clock = systemClock, freeSpots: readonly string[] = PARKING_DEMO_SPOTS) {
     this.#journal = journal;
+    this.#clock = clock;
     this.#freeSpots = [...freeSpots];
   }
 
@@ -91,20 +98,40 @@ export class FakeWebSessionRepository implements WebSessionRepository {
       return Promise.resolve(null);
     }
     const id = fakeSessionId(this.drafts.push(draft));
-    this.#byIntent.set(draft.paymentIntentId, { id, spot, state: 'CREATED' });
+    this.#byIntent.set(draft.paymentIntentId, { id, spot, draft, enteredAt: this.#clock(), state: 'CREATED', paidExit: null });
     return Promise.resolve({ kind: 'opened', session: { id, spot: assignedSpot(spot) } });
   }
 
   cancel(sessionId: string): Promise<void> {
     this.#journal.push('cancel-web-session');
     this.cancelled.push(sessionId);
-    for (const session of this.#byIntent.values()) {
-      if (session.id === sessionId) {
-        session.state = 'CANCELLED';
-      }
-    }
+    this.#session(sessionId).state = 'CANCELLED';
     return Promise.resolve();
   }
+
+  // The visitor left through the exit and Stripe captured the amount.
+  closePaid(sessionId: string, paidExit: PaidExit): void {
+    const session = this.#session(sessionId);
+    session.state = 'CLOSED_PAID';
+    session.paidExit = paidExit;
+  }
+
+  findByTokenHash(tokenHash: string, enteredSince: Date): Promise<WebSessionRecord | null> {
+    const session = [...this.#byIntent.values()].find(({ draft, enteredAt }) => draft.webTokenHash === tokenHash && enteredAt >= enteredSince);
+    return Promise.resolve(session === undefined ? null : recordOf(session));
+  }
+
+  #session(sessionId: string): FakeWebSession {
+    const session = [...this.#byIntent.values()].find(({ id }) => id === sessionId);
+    if (session === undefined) {
+      throw new Error(`No fake web session ${sessionId}.`);
+    }
+    return session;
+  }
+}
+
+function recordOf({ spot, draft, enteredAt, state, paidExit }: FakeWebSession): WebSessionRecord {
+  return { lotId: draft.lotId, lotName: 'Parking Démo', state, spot: assignedSpot(spot), enteredAt, pricing: draft.pricing, paidExit, cardLast4: draft.cardLast4 };
 }
 
 interface FakeWebEntriesOptions {
@@ -119,9 +146,9 @@ export function fakeWebEntries({ gates = new FakeEntryGateRepository(), policy =
   const journal: Journal = [];
   const wallet = new FakeWalletPayments(journal);
   const holds = new FakePaymentAuthorizer(journal);
-  const sessions = new FakeWebSessionRepository(journal);
+  const sessions = new FakeWebSessionRepository(journal, clock);
   const gateCommander = new FakeGateCommander(journal);
   const admission = new WebEntryAdmission({ wallet, holds, sessions, gateCommander });
-  const dependencies: WebEntryRouteDependencies = { gates: { gates, policy }, payments: hasPayments ? { wallet, admission } : null, clock, secureCookies: true };
+  const dependencies: WebEntryRouteDependencies = { gates: { gates, policy }, payments: hasPayments ? { wallet, admission } : null, sessions, clock, secureCookies: true };
   return { journal, wallet, holds, sessions, gateCommander, dependencies };
 }

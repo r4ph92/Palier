@@ -8,6 +8,7 @@ const parkingDemoQuote = {
   tariff: { incrementCents: 75, incrementMinutes: 15, dailyCapCents: 2500 },
   holdCents: 2500,
   checkout: { kind: 'stripe', publishableKey: 'pk_test_palier' },
+  openSessionHere: false,
 } as const;
 const a1 = { number: 'A-1', levelCode: 'P1', aisleCode: 'A' };
 
