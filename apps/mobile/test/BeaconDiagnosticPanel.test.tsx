@@ -51,12 +51,35 @@ describe('Beacon diagnostic panel', () => {
     expect(screen.queryByRole('button', { name: 'Démarrer' })).not.toBeOnTheScreen();
   });
 
-  it('keeps the walk buttons and the export disabled before a session starts', async () => {
+  it('keeps the walk and keep-alive buttons disabled before a session starts', async () => {
     await renderDeveloperPanel(new FakeBeaconDiagnosticPort());
 
     expect(button('Ligne du milieu')).toBeDisabled();
     expect(button('Fin du passage')).toBeDisabled();
-    expect(button('Exporter le journal')).toBeDisabled();
+    expect(button('Arrêter la localisation en arrière-plan')).toBeDisabled();
+  });
+
+  it('exports the native journal before any session, as after iOS relaunched the app', async () => {
+    const port = new FakeBeaconDiagnosticPort();
+    port.journal = [{ at: START + 5000, text: 'Sortie de la région (app en arrière-plan)' }];
+    const { user, shared } = await renderDeveloperPanel(port);
+
+    await user.press(button('Exporter le journal'));
+
+    expect(shared).toHaveLength(1);
+    expect(shared[0]).toContain('14:00:05.000  Sortie de la région (app en arrière-plan)');
+  });
+
+  it('stops keeping the app alive once, and keeps the session running', async () => {
+    const port = new FakeBeaconDiagnosticPort();
+    const { user } = await renderDeveloperPanel(port);
+    await user.press(button('Démarrer'));
+
+    await user.press(button('Arrêter la localisation en arrière-plan'));
+
+    expect(port.commands.at(-1)).toBe('stopKeepAlive');
+    expect(button('Arrêter la localisation en arrière-plan')).toBeDisabled();
+    expect(button('Arrêter')).toBeOnTheScreen();
   });
 
   it('starts ranging and shows the nearest aisle of each callback', async () => {
