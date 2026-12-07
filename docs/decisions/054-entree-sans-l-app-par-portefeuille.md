@@ -19,5 +19,15 @@
 
 - Si l'état de la borne change entre le paiement et l'entrée (borne muette, tarif modifié, opérateur plus payable), l'entrée est refusée sans annuler l'autorisation : elle expire chez Stripe après 7 jours. Seuls les refus sous le verrou annulent tout de suite.
 - Apple Pay exige un domaine HTTPS public vérifié auprès de Stripe (OQ2) ; en local, seul le formulaire de carte ou la simulation s'affiche.
-- La page n'affiche pas l'avis de confidentialité : à trancher par le responsable produit avant la mise en production, avec le texte final de l'avis.
+- ~~La page n'affiche pas l'avis de confidentialité~~ : limite levée le 2026-12-07, voir l'addendum.
 - Le témoin ne sert encore à rien côté serveur : #56 le lira pour retrouver la session.
+
+**Addendum (2026-12-07, #297) : l'avis s'affiche sur la page.**
+
+Question laissée par #55, tranchée par l'expert au nom du responsable produit. Stripe demande, pour un moyen de paiement conservé pendant le paiement, des conditions affichées sur la page.
+
+1. Un bloc dans `#payment`, au-dessus du portefeuille et du bouton de carte : une ligne (Stripe conserve le moyen de paiement pour facturer le temps réel à la sortie, même au-delà de 24 h ; Palier garde la visite 90 jours) et un `<details>` « Vos renseignements » (heures, place, référence de paiement, témoin de 30 jours ; ni plaque ni compte ; finalités et anonymisation après 90 jours).
+2. Aucun bouton d'acceptation, aucune acceptation enregistrée, aucune migration : le paiement vaut accord. `PRIVACY_NOTICE_VERSION` est inchangée ; l'avis de l'app ne change pas.
+3. Complet ou QR refusé : `#payment` est caché, donc aucun avis.
+4. Les textes sont dans `docs/privacy-notice.md`, section « Visiteurs sans compte (page web) ».
+5. Reste avant la production, pour le responsable : le texte final, l'éventuelle trace écrite de l'accord exigée par Stripe, la lecture de la Loi 25.

@@ -38,15 +38,59 @@ Identifying information is kept 90 days after your visit, then anonymized.
 
 Buttons: "I accept" and "Decline". Declining shows: "Palier cannot be used without your consent." with "Sign out".
 
+## Visiteurs sans compte (page web)
+
+Texte affiché sur la page `/q/:token`, dans le bloc de paiement, au-dessus du portefeuille et du bouton de carte. Aucun bouton d'acceptation et aucune acceptation enregistrée : la ligne informe, le paiement vaut accord. Rien n'apparaît quand le parking est complet ou le QR refusé. `PRIVACY_NOTICE_VERSION` ne change pas (`docs/decisions/054`, addendum).
+
+### Texte affiché (FR)
+
+En payant, vous acceptez que Stripe conserve votre moyen de paiement pour que Palier facture le temps réel à la sortie, même au-delà de 24 h. Palier garde les renseignements de votre visite 90 jours.
+
+**Vos renseignements** (se déplie sur la page)
+
+Si vous entrez sans l’app, Palier conserve :
+
+- les heures d’entrée et de sortie
+- la place attribuée
+- la référence de paiement
+- un témoin de 30 jours sur ce navigateur, pour retrouver votre session
+
+Palier ne conserve ni plaque ni compte.
+
+Ces renseignements servent à trouver votre place, à facturer le stationnement et à assurer la sécurité des lieux.
+
+Les renseignements identifiants sont conservés 90 jours après votre visite, puis anonymisés.
+
+### Texte affiché (EN)
+
+By paying, you agree that Stripe keeps your payment method so Palier can bill the actual time at the exit, even beyond 24 hours. Palier keeps your visit details for 90 days.
+
+**Your information** (unfolds on the page)
+
+If you enter without the app, Palier keeps:
+
+- your entry and exit times
+- the spot assigned to you
+- a payment reference
+- a 30-day cookie on this browser, so you can find your session again
+
+Palier keeps no licence plate and no account.
+
+We use this to find your spot, bill your parking and keep the lot secure.
+
+Identifying information is kept 90 days after your visit, then anonymized.
+
+Les clés de texte sont `notice*` dans `apps/api/src/http/web/page/entryText.js`. Chaque story qui ajoute une donnée conservée à la visite web (#58, #59, #60) ajoute sa ligne ici et dans cette liste.
+
 ## Hors du texte affiché
 
 - **Position de l'appareil (#5).** Avec la permission « pendant l'utilisation », l'app lit la position du téléphone pour trier les stationnements par distance. Le calcul se fait sur l'appareil ; la position n'est jamais envoyée à Palier ni conservée (`docs/decisions/015`). Le texte affiché et `PRIVACY_NOTICE_VERSION` ne changent pas : à confirmer par le responsable avant la mise en production. La raison montrée par iOS est `NSLocationWhenInUseUsageDescription` dans `apps/mobile/app.config.ts` ; Expo Go montre la sienne.
 - **Journal des événements de visite (#156).** Chaque étape d'une visite (scan, ouverture de la barrière, boucle, allée détectée, place présumée ou confirmée, annulation) est inscrite avec la plaque, les heures, l'allée détectée et la place, et purgée 90 jours après chaque événement ; jamais d'adresse courriel, de carte ni d'identifiant de paiement (`docs/decisions/037`). Cela reste dans l'avis actuel (stationnement, plaque, heures) : `PRIVACY_NOTICE_VERSION` ne change pas.
 - **Journal de sortie (#157).** Le journal de la visite inscrit aussi le mode de sortie (app, plaque, transpondeur ou balise, jamais la plaque lue ni l’identifiant du transpondeur) et les montants capturés, purgés 90 jours après chaque événement. Couvert par la finalité de facturation et la durée déjà déclarées : le texte affiché et `PRIVACY_NOTICE_VERSION` ne changent pas (`docs/decisions/052`) ; à confirmer par le responsable avant la mise en production.
 - **Limite atteinte au journal du serveur (#228).** Quand un conducteur atteint une limite de requêtes, le journal du serveur inscrit une ligne avec son identifiant interne (un UUID, comme le `sessionId` déjà au journal) et le nom de la limite ; jamais de courriel, de plaque, de contenu de QR, de numéro de place ni de donnée de carte. Durée de conservation des journaux à fixer, 90 jours au plus. Le texte affiché et `PRIVACY_NOTICE_VERSION` ne changent pas (`docs/decisions/052`) : à confirmer par le responsable avant la mise en production.
+- **Adresse IP au journal du serveur (#297).** Les routes publiques `/v1/web` limitent les requêtes par adresse IP, en mémoire du processus ; le journal du serveur inscrit l'adresse IP de la requête comme pour toute requête HTTP, sans plaque, sans contenu de QR et sans donnée de carte. Durée de conservation des journaux à fixer, 90 jours au plus. Le texte affiché ne la nomme pas : à confirmer par le responsable avant la mise en production.
 
 ## Hors de cet avis
 
 - L'évaluation des facteurs relatifs à la vie privée (Loi 25) est un document distinct.
 - La purge après 90 jours est la partie de #80, non de #31.
-- Les conducteurs sans compte (`identity_kind = WEB`) ne sont pas couverts ici.
