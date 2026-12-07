@@ -8,7 +8,7 @@ export const STALE_SESSION_LIST_LIMIT = 200;
 
 export interface DashboardStaleSession {
   readonly id: string;
-  readonly plate: string;
+  readonly plate: string | null;
   readonly spot: AssignedSpot;
   readonly lastProofAt: string;
   readonly lastProofKind: LastProofKind;
