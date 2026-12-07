@@ -30,11 +30,18 @@ export interface LevelOrder {
 
 const STEP: Readonly<Record<MoveDirection, number>> = { up: -1, down: 1 };
 
+interface SavedMove {
+  readonly move: LevelMove;
+  readonly levelIds: readonly string[];
+}
+
 // The list shows the order the API answers, never a guess: a refused move leaves the levels where they were.
+// The last move is said only while the levels are the ones it left, so a later removal neither re-announces it nor takes focus back.
 export function useLevelOrder(target: LevelOrderTarget): LevelOrder {
   const request = useGuardedRequest();
-  const [lastMove, setLastMove] = useState<LevelMove | null>(null);
-  const { error, save } = useOrderSaver(target, setLastMove);
+  const [savedMove, setSavedMove] = useState<SavedMove | null>(null);
+  const { error, save } = useOrderSaver(target, setSavedMove);
+  const lastMove = savedMove !== null && sameIds(savedMove.levelIds, target.levels) ? savedMove.move : null;
   const move = async (levelMove: LevelMove) => {
     const order = orderAfter(target.levels, levelMove);
     if (order === null) {
@@ -45,13 +52,18 @@ export function useLevelOrder(target: LevelOrderTarget): LevelOrder {
   return { saving: request.busy, error, lastMove, move };
 }
 
-function useOrderSaver({ lotId, onSaved, onStale }: LevelOrderTarget, onMoved: (move: LevelMove) => void) {
+function sameIds(levelIds: readonly string[], levels: readonly DashboardMapLevel[]): boolean {
+  return levelIds.join() === levels.map(({ id }) => id).join();
+}
+
+function useOrderSaver({ lotId, onSaved, onStale }: LevelOrderTarget, onMoved: (saved: SavedMove) => void) {
   const refreshSession = useSessionRefresh();
   const [error, setError] = useState<DisplayedErrorCode | null>(null);
   const save = async (order: LevelOrderRequest, levelMove: LevelMove) => {
     try {
-      onSaved(await dashboardClient.reorderLevels(lotId, order));
-      onMoved(levelMove);
+      const saved = await dashboardClient.reorderLevels(lotId, order);
+      onSaved(saved);
+      onMoved({ move: levelMove, levelIds: saved.levels.map(({ id }) => id) });
       setError(null);
     } catch (failure) {
       const refreshOn = (code: DisplayedErrorCode) => (code === 'LEVEL_ORDER_INVALID' ? onStale() : null);
