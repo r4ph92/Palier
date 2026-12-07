@@ -4,7 +4,7 @@ import type { IdentityProvider, IdentityRepository, IdentityTokenVerifier } from
 import { signInWithIdentity } from '../../domain/identity/signInWithIdentity.ts';
 import type { SessionAccess } from '../../domain/sessions/sessionTokens.ts';
 import { appleSignInBodySchema, googleSignInBodySchema, signInResponseSchema } from '../schemas/driverSchemas.ts';
-import type { SetupLimiter } from '../SetupLimiter.ts';
+import type { SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { createSignInLimiter, refuseTooManySignIns } from '../signInLimit.ts';
 
 const UNAUTHORIZED = 401;
@@ -23,7 +23,7 @@ interface IdentitySignInRequest {
 interface RouteContext {
   readonly access: SessionAccess;
   readonly services: IdentitySignInServices | undefined;
-  readonly limiter: SetupLimiter;
+  readonly limiter: SlidingWindowLimiter;
 }
 
 // Open routes: the person has no Palier token yet. The provider's signed token is the only proof accepted.

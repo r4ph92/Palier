@@ -5,7 +5,7 @@ import { changeAisleMinorOfMember, type AisleMinorSources } from '../../domain/d
 import { aisleMinorBodySchema } from '../schemas/aisleMinorSchemas.ts';
 import { dashboardLotMapSchema } from '../schemas/lotMapSchemas.ts';
 import { lotAisleParametersSchema } from '../schemas/lotSpotSchemas.ts';
-import { createSetupLimiter } from '../SetupLimiter.ts';
+import { createSlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import type { DashboardRouteDependencies } from './DashboardRouteDependencies.ts';
 import { DashboardHttpRefusal } from './DashboardHttpRefusal.ts';
 import { memberLotOf, refuseMalformedRequest, type AisleParams } from './memberRequest.ts';
@@ -21,7 +21,7 @@ type ChangeAisleMinor = { readonly Params: AisleParams; readonly Body: AisleMino
 // A malformed aisle id answers the lot's 404 too, and onRequest refuses a visitor without a session before the body is read.
 export function registerDashboardAisleMinorRoutes(scope: FastifyInstance, { access, operators, maps, aisleMinors, clock }: DashboardRouteDependencies): void {
   const sources: AisleMinorSources = { operators, maps, aisleMinors, clock };
-  const limiter = createSetupLimiter(MINOR_CHANGE_LIMIT, MINOR_CHANGE_WINDOW_SECONDS * 1000);
+  const limiter = createSlidingWindowLimiter(MINOR_CHANGE_LIMIT, MINOR_CHANGE_WINDOW_SECONDS * 1000);
   const schema = { params: lotAisleParametersSchema, body: aisleMinorBodySchema, response: { 200: dashboardLotMapSchema } };
   const onRequest = requireDashboardUser(access.sessions);
   scope.put<ChangeAisleMinor>(AISLE_MINOR_ROUTE, { onRequest, attachValidation: true, schema }, (request, reply): Promise<DashboardLotMap> => {

@@ -5,7 +5,8 @@ import type { DriverRepository } from '../../domain/drivers/DriverRepository.ts'
 import type { DriverAccess } from '../../domain/drivers/driverSessions.ts';
 import type { CardGateway } from '../../domain/payments/CardGateway.ts';
 import { detachReplacedCard } from '../../domain/payments/detachReplacedCard.ts';
-import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
+import { MILLISECONDS_PER_MINUTE } from '../../domain/time/durations.ts';
+import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { consentedDriverGuards } from '../requireConsent.ts';
 import { signedInDriver } from '../requireDriver.ts';
 import {
@@ -20,7 +21,8 @@ const SERVICE_UNAVAILABLE = 503;
 const TOO_MANY_REQUESTS = 429;
 // A driver may start at most five card setups in ten minutes, which bounds the Stripe calls one token can cause.
 const SETUP_LIMIT = 5;
-const SETUP_WINDOW_MILLISECONDS = 10 * 60 * 1000;
+const SETUP_WINDOW_MINUTES = 10;
+const SETUP_WINDOW_MILLISECONDS = SETUP_WINDOW_MINUTES * MILLISECONDS_PER_MINUTE;
 
 interface SavePaymentMethodRoute {
   readonly Body: SavePaymentMethodRequest;
@@ -42,7 +44,7 @@ export function registerPaymentMethodRoutes(server: FastifyInstance, driverAcces
     guards: consentedDriverGuards(driverAccess),
   };
   registerReadCardRoute(context);
-  registerSetupIntentRoute(context, createSetupLimiter(SETUP_LIMIT, SETUP_WINDOW_MILLISECONDS));
+  registerSetupIntentRoute(context, createSlidingWindowLimiter(SETUP_LIMIT, SETUP_WINDOW_MILLISECONDS));
   registerSaveCardRoute(context);
 }
 
@@ -54,7 +56,7 @@ function registerReadCardRoute({ server, repository, guards }: CardRoutesContext
 
 function registerSetupIntentRoute(
   { server, repository, cardGateway, guards }: CardRoutesContext,
-  limiter: SetupLimiter,
+  limiter: SlidingWindowLimiter,
 ): void {
   server.post('/v1/me/setup-intent', { onRequest: guards, schema: { response: { 200: setupIntentResponseSchema } } }, async (request, reply) => {
     if (cardGateway === undefined) {

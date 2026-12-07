@@ -8,7 +8,7 @@ import { EntryRefusedError } from '../../domain/entries/EntryRefusedError.ts';
 import { requireAcceptedTariff } from '../../domain/entries/acceptedTariff.ts';
 import { handleEntryError } from '../entries/handleEntryError.ts';
 import { reportLimitReached, type DriverLimiter, type DriverLimitName } from '../reportLimitReached.ts';
-import { createSetupLimiter } from '../SetupLimiter.ts';
+import { createSlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { consentedDriverGuards } from '../requireConsent.ts';
 import { signedInDriver } from '../requireDriver.ts';
 import { ENTRY_LIMIT, ENTRY_WINDOW_MILLISECONDS } from '../../domain/entries/entryLimit.ts';
@@ -56,7 +56,7 @@ export function registerEntryRoutes(server: FastifyInstance, driverAccess: Drive
 }
 
 function entryLimiter(server: FastifyInstance, name: DriverLimitName): DriverLimiter {
-  return reportLimitReached(createSetupLimiter(ENTRY_LIMIT, ENTRY_WINDOW_MILLISECONDS), { name, windowMilliseconds: ENTRY_WINDOW_MILLISECONDS, log: server.log });
+  return reportLimitReached(createSlidingWindowLimiter(ENTRY_LIMIT, ENTRY_WINDOW_MILLISECONDS), { name, windowMilliseconds: ENTRY_WINDOW_MILLISECONDS, log: server.log });
 }
 
 interface EnterContext {

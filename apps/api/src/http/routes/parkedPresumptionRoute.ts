@@ -5,8 +5,9 @@ import type { ParkedPresumption, ParkedPresumptionRepository, WalkingSignal } fr
 import { isStorableDate } from '../../domain/time/storableDate.ts';
 import { consentedDriverGuards } from '../requireConsent.ts';
 import { ENTRY_NOT_CONFIRMED_BODY, LOT_BUSY_BODY, PARKED_RETRY_AFTER_SECONDS, refusalSender, SESSION_CLOSED_BODY, TOO_MANY_PARKED_SIGNALS_BODY } from '../parkedRefusals.ts';
-import { reportLimitReached, type DriverLimiter } from '../reportLimitReached.ts';
-import { createSetupLimiter } from '../SetupLimiter.ts';
+import { reportLimitReached } from '../reportLimitReached.ts';
+import { createSlidingWindowLimiter } from '../slidingWindowLimiter.ts';
+import { driverLimit } from '../driverLimit.ts';
 import { PARKED_ATTEMPT_WINDOW_MILLISECONDS, PARKED_SIGNAL_LIMIT } from '../../domain/parkingSessions/parkedAttemptLimits.ts';
 import { SESSION_NOT_FOUND_BODY } from '../sessionNotFound.ts';
 import { signedInDriver } from '../requireDriver.ts';
@@ -32,27 +33,16 @@ const sendRefusal = refusalSender<Exclude<ParkedPresumption['outcome'], 'recorde
 export function registerParkedPresumptionRoute(server: FastifyInstance, driverAccess: DriverAccess, presumptions: ParkedPresumptionRepository): void {
   const onRequest = consentedDriverGuards(driverAccess);
   const schema = { params: entrySessionParametersSchema, body: parkedPresumptionRequestSchema, response: { 200: parkedPresumptionResponseSchema } };
-  const limiter = reportLimitReached(createSetupLimiter(PARKED_SIGNAL_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS), {
+  const limiter = reportLimitReached(createSlidingWindowLimiter(PARKED_SIGNAL_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS), {
     name: 'parked-signals',
     windowMilliseconds: PARKED_ATTEMPT_WINDOW_MILLISECONDS,
     log: server.log,
   });
-  server.post<ParkedRoute>('/v1/entries/:sessionId/parked', { onRequest, schema }, (request, reply) => presume({ presumptions, limiter }, request, reply));
+  const preHandler = driverLimit(limiter, TOO_MANY_PARKED_SIGNALS_BODY, PARKED_RETRY_AFTER_SECONDS);
+  server.post<ParkedRoute>('/v1/entries/:sessionId/parked', { onRequest, schema, preHandler }, (request, reply) => presume(presumptions, request, reply));
 }
 
-interface PresumeContext {
-  readonly presumptions: ParkedPresumptionRepository;
-  readonly limiter: DriverLimiter;
-}
-
-async function presume(
-  { presumptions, limiter }: PresumeContext,
-  request: FastifyRequest<ParkedRoute>,
-  reply: FastifyReply,
-): Promise<ParkedPresumptionResponse | FastifyReply> {
-  if (!limiter.allow(signedInDriver(request).id)) {
-    return reply.status(TOO_MANY_PARKED_SIGNALS_BODY.statusCode).header('Retry-After', PARKED_RETRY_AFTER_SECONDS).send(TOO_MANY_PARKED_SIGNALS_BODY);
-  }
+async function presume(presumptions: ParkedPresumptionRepository, request: FastifyRequest<ParkedRoute>, reply: FastifyReply): Promise<ParkedPresumptionResponse | FastifyReply> {
   const detectedAt = new Date(request.body.detectedAt);
   // The schema's date-time format admits a leap second, which Date cannot hold, and year 0000, which Postgres cannot.
   if (!isStorableDate(detectedAt)) {

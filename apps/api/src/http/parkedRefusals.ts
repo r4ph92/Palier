@@ -1,3 +1,4 @@
+import type { ParkedPresumptionRefusalCode, ParkedSpotAnswerRefusalCode, SpotTakenRefusalCode } from '@palier/shared-types';
 import { canonicalSpotNumber } from '@palier/shared-types/spotNumber';
 import type { FastifyBaseLogger, FastifyReply } from 'fastify';
 import { PARKED_ATTEMPT_WINDOW_MILLISECONDS } from '../domain/parkingSessions/parkedAttemptLimits.ts';
@@ -18,9 +19,9 @@ export const ENTRY_NOT_CONFIRMED_BODY = {
 // The whole window, which is always enough to clear the limit.
 export const PARKED_RETRY_AFTER_SECONDS = PARKED_ATTEMPT_WINDOW_MILLISECONDS / 1000;
 const TOO_MANY_ATTEMPTS_MESSAGE = 'Too many attempts. Try again in a few minutes.';
-export const TOO_MANY_PARKED_ANSWERS_BODY = { statusCode: TOO_MANY_REQUESTS, error: 'TOO_MANY_PARKED_ANSWERS', message: TOO_MANY_ATTEMPTS_MESSAGE } as const;
-export const TOO_MANY_PARKED_SIGNALS_BODY = { statusCode: TOO_MANY_REQUESTS, error: 'TOO_MANY_PARKED_SIGNALS', message: TOO_MANY_ATTEMPTS_MESSAGE } as const;
-export const TOO_MANY_SPOT_REPORTS_BODY = { statusCode: TOO_MANY_REQUESTS, error: 'TOO_MANY_SPOT_REPORTS', message: TOO_MANY_ATTEMPTS_MESSAGE } as const;
+export const TOO_MANY_PARKED_ANSWERS_BODY = { statusCode: TOO_MANY_REQUESTS, error: 'TOO_MANY_PARKED_ANSWERS', message: TOO_MANY_ATTEMPTS_MESSAGE } as const satisfies RefusalBody<ParkedSpotAnswerRefusalCode>;
+export const TOO_MANY_PARKED_SIGNALS_BODY = { statusCode: TOO_MANY_REQUESTS, error: 'TOO_MANY_PARKED_SIGNALS', message: TOO_MANY_ATTEMPTS_MESSAGE } as const satisfies RefusalBody<ParkedPresumptionRefusalCode>;
+export const TOO_MANY_SPOT_REPORTS_BODY = { statusCode: TOO_MANY_REQUESTS, error: 'TOO_MANY_SPOT_REPORTS', message: TOO_MANY_ATTEMPTS_MESSAGE } as const satisfies RefusalBody<SpotTakenRefusalCode>;
 const BLANK_SPOT_NUMBER_BODY = { statusCode: BAD_REQUEST, error: 'Bad Request', message: 'spotNumber is blank.' } as const;
 
 export interface RefusalBody<Code extends string> {
