@@ -44,6 +44,7 @@ import { purgeEndedSessionTokens } from './domain/sessions/sessionTokens.ts';
 import { SingleRun, stopAll } from './scheduler/SingleRun.ts';
 import { PostgresPendingCaptureRepository } from './infrastructure/postgres/PostgresPendingCaptureRepository.ts';
 import { retryCaptures } from './domain/exits/retryCaptures.ts';
+import { startRetentionPurge } from './scheduler/startRetentionPurge.ts';
 import { startRetryCaptures } from './scheduler/startRetryCaptures.ts';
 import { startSessionTokenPurge } from './scheduler/startSessionTokenPurge.ts';
 import { startUnconfirmedEntryCancellation } from './scheduler/startUnconfirmedEntryCancellation.ts';
@@ -184,6 +185,7 @@ const stopStaleSessionFlagging = new SingleRun().startPeriodicTask(() => flagSta
   periodMilliseconds: staleSessionFlagging.periodMilliseconds,
   runAtStart: true,
 });
+const stopRetentionPurge = startRetentionPurge(connection.database, clock, server.log);
 // Every API instance runs it: the state guard on the paid update and Stripe's idempotency key make a second run take nothing twice.
 const captureRetryPayments = entries.payments;
 const stopCaptureRetry =
@@ -194,7 +196,7 @@ const stopCaptureRetry =
         server.log,
       );
 server.addHook('onClose', async () => {
-  await stopAll([stopSilentSessionPresumption, stopStaleSessionFlagging, stopHoldExpiry, stopEntryCancellation, stopSessionTokenPurge, stopCaptureRetry]);
+  await stopAll([stopSilentSessionPresumption, stopStaleSessionFlagging, stopHoldExpiry, stopEntryCancellation, stopSessionTokenPurge, stopCaptureRetry, stopRetentionPurge]);
   await connection.close();
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
