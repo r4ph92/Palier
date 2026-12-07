@@ -284,6 +284,8 @@ l'allée assignée suffit : la place passe à `OCCUPIED`, la session à
   prise » avant de se garer ; l'API réassigne immédiatement, dans la même allée
   si possible, et la place signalée passe à `OCCUPIED_UNKNOWN`.
 
+*Amendé par `docs/decisions/055` (2026-12-07) : téléphone verrouillé, aucune allée n’est détectée ; la présomption passe par la place assignée et #25 notifie le conducteur sans demander de réponse.*
+
 Aucun signal du tout (téléphone déchargé, permission refusée) → le garde-fou de
 30 minutes **présume** la place assignée occupée au lieu de la libérer. Libérer
 une place dont on ne sait rien la faisait réassigner à un second véhicule ; la
@@ -366,6 +368,8 @@ jusqu'à la présomption de place, puis s'arrêtent. Coût : la permission
 n'accorde que « Lorsque l'app est active » garde l'entrée, la sortie et la
 facturation ; il perd la présomption, et le garde-fou de 30 minutes fait le reste.
 La demande de permission se fait avant le premier scan, avec cette explication.
+
+*Amendé par `docs/decisions/055` (2026-12-07) : le spike 01 a prouvé la survie, pas le ranging écran verrouillé ; repli décidé.*
 
 **Conséquence sur l'ordre de construction** : l'étape 4 (module natif) doit
 prouver deux choses précises et mesurables — le processus survit trois minutes
