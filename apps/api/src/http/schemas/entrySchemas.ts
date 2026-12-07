@@ -5,7 +5,7 @@ import type { AssertTrue, MutuallyAssignable } from './schemaMatchesType.ts';
 import { uuidSchema } from './uuidSchema.ts';
 
 // A printed QR link is under 120 characters; the cap only keeps oversized bodies away from the token parser.
-const QR_CONTENT_MAX_LENGTH = 512;
+export const QR_CONTENT_MAX_LENGTH = 512;
 
 export const entryQuoteRequestSchema = {
   type: 'object',
@@ -14,7 +14,7 @@ export const entryQuoteRequestSchema = {
   properties: { qrContent: { type: 'string', maxLength: QR_CONTENT_MAX_LENGTH } },
 } as const;
 
-const tariffSchema = {
+export const tariffSchema = {
   type: 'object',
   required: ['incrementCents', 'incrementMinutes', 'dailyCapCents'],
   additionalProperties: false,

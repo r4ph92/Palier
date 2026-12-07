@@ -50,6 +50,8 @@ import { registerStripeWebhookRoute } from './routes/stripeWebhookRoute.ts';
 import { registerPaymentMethodRoutes } from './routes/paymentMethodRoutes.ts';
 import { registerSpotHoldRoutes, type SpotHoldServices } from './routes/spotHoldRoutes.ts';
 import { registerVehicleRoutes } from './routes/vehicleRoutes.ts';
+import { registerWebEntry } from './web/registerWebEntry.ts';
+import type { WebEntryRouteDependencies } from './web/webEntryRoutes.ts';
 import type { TestClockRouteDependencies } from './routes/testClockRoutes.ts';
 import { registerTestRoutes } from './routes/testRoutes.ts';
 import type { IdentitySignInServices } from './routes/identitySignInRoutes.ts';
@@ -103,6 +105,8 @@ export interface ServerDependencies {
   readonly cardHolds?: CardHoldCanceller | null | undefined;
   // main.ts always passes it; without it the dashboard cannot connect Stripe.
   readonly operatorStripe?: OperatorStripeDependencies | undefined;
+  // main.ts always passes it; tests of other routes leave it out, and the web entry page and its routes then do not exist.
+  readonly webEntries?: WebEntryRouteDependencies | undefined;
   // main.ts always passes it; tests of other routes leave it out, and Apple and Google sign-in then answer 503.
   readonly identitySignIn?: IdentitySignInServices | undefined;
   // Required when test sign-in is enabled (composeClock builds it); gates keep their own clock.
@@ -117,7 +121,7 @@ export interface ServerSettings extends ServerLogging {
   readonly secureCookies?: boolean;
 }
 
-export function buildServer({ repositories, gates, cardGateway, entries, exits, spotHolds, cardHolds, operatorStripe, identitySignIn, testClock, settings = {} }: ServerDependencies): FastifyInstance {
+export function buildServer({ repositories, gates, cardGateway, entries, exits, spotHolds, cardHolds, operatorStripe, identitySignIn, webEntries, testClock, settings = {} }: ServerDependencies): FastifyInstance {
   // Refuse a value of the wrong JSON type rather than converting it, so ["2026-10-28"] is not read as "2026-10-28".
   const server = Fastify({ logger: serverLoggerOf(settings), ajv: { customOptions: { coerceTypes: false } } });
   server.setErrorHandler(handleServerError);
@@ -135,6 +139,7 @@ export function buildServer({ repositories, gates, cardGateway, entries, exits, 
   if (settings.demoMode === true) {
     registerDemoConsoleRoutes(server);
   }
+  registerWebEntry(server, webEntries);
   return server;
 }
 
@@ -193,7 +198,7 @@ function registerAppRoutes(server: FastifyInstance, { repositories, cardGateway,
   }
 }
 
-type AppRouteDependencies = Omit<Required<ServerDependencies>, 'gates' | 'testClock' | 'operatorStripe' | 'cardHolds' | 'identitySignIn'> & Pick<ServerDependencies, 'testClock' | 'identitySignIn'>;
+type AppRouteDependencies = Omit<Required<ServerDependencies>, 'gates' | 'testClock' | 'operatorStripe' | 'cardHolds' | 'identitySignIn' | 'webEntries'> & Pick<ServerDependencies, 'testClock' | 'identitySignIn'>;
 
 // The clock the app's routes share: the test clock exactly when test sign-in is on.
 function composedClockOf(settings: ServerSettings, repositories: ServerDependencies['repositories'], testClock: TestClock | undefined): Clock {

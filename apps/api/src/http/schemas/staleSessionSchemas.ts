@@ -23,7 +23,7 @@ const staleSessionSchema = {
   additionalProperties: false,
   properties: {
     id: { type: 'string' },
-    plate: { type: 'string' },
+    plate: { type: ['string', 'null'] },
     spot: spotSchema,
     lastProofAt: { type: 'string' },
     lastProofKind: { type: 'string', enum: LAST_PROOF_KINDS },

@@ -116,3 +116,13 @@ export type {
   TimelineKind,
 } from './sessionTimeline.ts';
 export type { DashboardStaleSession, DashboardStaleSessions, LastProofKind } from './staleSessions.ts';
+export type {
+  WebCheckout,
+  WebEntryQrRequest,
+  WebEntryQuoteResponse,
+  WebEntryRefusalBody,
+  WebEntryRefusalCode,
+  WebEntryRequest,
+  WebEntryResponse,
+  WebPaymentResponse,
+} from './webEntries.ts';

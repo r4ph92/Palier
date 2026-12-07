@@ -6,6 +6,7 @@ import { formatRecentDateTime } from '../i18n/formatNumbers.ts';
 import { useLanguage, useText } from '../i18n/LanguageContext.tsx';
 import { MissingFigure } from './missing.tsx';
 import { SessionStateMark } from './SessionStateMark.tsx';
+import { usePlateLabel } from './usePlateLabel.ts';
 
 function Moment({ instant }: { readonly instant: string | null }) {
   const { language } = useLanguage();
@@ -14,9 +15,10 @@ function Moment({ instant }: { readonly instant: string | null }) {
 
 export function SessionSummary({ summary }: { readonly summary: DashboardSessionSummary }) {
   const { session } = useText().sessions;
+  const plateLabel = usePlateLabel();
   return (
     <dl className="facts">
-      <Fact label={session.plate}>{summary.plate}</Fact>
+      <Fact label={session.plate}>{plateLabel(summary.plate)}</Fact>
       <Fact label={session.state}>
         <SessionStateMark state={summary.state} />
       </Fact>

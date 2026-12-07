@@ -7,6 +7,7 @@ import { useLanguage, useText } from '../i18n/LanguageContext.tsx';
 import { sessionPath } from '../navigation/routes.ts';
 import { MissingFigure } from './missing.tsx';
 import { SessionStateMark } from './SessionStateMark.tsx';
+import { usePlateLabel } from './usePlateLabel.ts';
 
 interface SessionsTableProps {
   readonly lotId: string;
@@ -57,11 +58,12 @@ interface SessionRowProps {
 }
 
 function SessionRow({ lotId, session, linkRef }: SessionRowProps) {
+  const plateLabel = usePlateLabel();
   return (
     <tr role="row" className="session-row">
       <th scope="row" role="rowheader" className="session-plate">
         <AppLink href={sessionPath(lotId, session.id)} className="text-link" linkRef={linkRef}>
-          {session.plate}
+          {plateLabel(session.plate)}
         </AppLink>
       </th>
       <EntryCell instant={session.entryAt} />

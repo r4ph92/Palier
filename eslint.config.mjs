@@ -30,7 +30,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/api/src/http/demo/**/*.js'],
+    files: ['apps/api/src/http/demo/**/*.js', 'apps/api/src/http/web/page/**/*.js'],
     languageOptions: { globals: { ...globals.browser } },
   },
   {
