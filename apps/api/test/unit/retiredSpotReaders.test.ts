@@ -44,7 +44,7 @@ describe('readers that skip retired spots', () => {
 
     await lockAnsweredSpot(scripted.executor(), { lotId: LOT, sessionId: 'session-1', spotNumber: 'A-3' });
 
-    expect(scripted.statement('lock-answered-spot')?.text).toMatch(/where spot\.lot_id = \$2 and spot\.retired_at is null and upper/);
+    expect(scripted.statement('lock-answered-spot')?.text).toMatch(/where spot\.lot_id = \$3 and spot\.retired_at is null and upper/);
   });
 
   it('never suggests a retired spot in the question about the aisle the driver walked to', async () => {
