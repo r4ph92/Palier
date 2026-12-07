@@ -128,7 +128,8 @@ describe('editing an aisle', () => {
 
   it.each([
     ['Sortie', { label: 'Code de l’allée', value: 'Sortie', message: 'Ce code est réservé à la voie de sortie. Choisissez-en un autre.' }],
-    ['an empty code', { label: 'Code de l’allée', value: '', message: 'Le code de l’allée doit compter de 1 à 10 caractères, sans caractère invisible.' }],
+    ['an empty code', { label: 'Code de l’allée', value: '', message: 'Le code de l’allée doit compter de 1 à 10 caractères : lettres de A à Z (accents français permis), chiffres, espaces et traits d’union seulement.' }],
+    ['a Cyrillic code', { label: 'Code de l’allée', value: 'А', message: 'Le code de l’allée doit compter de 1 à 10 caractères : lettres de A à Z (accents français permis), chiffres, espaces et traits d’union seulement.' }],
     ['a width of 0', { label: 'Largeur', value: '0', message: 'Un nombre entier de 1 à 10 000.' }],
   ])('refuses %s as when adding an aisle, and sends nothing', async (_case, { label, value, message }) => {
     const api = await openParkingDemoMap();

@@ -8,8 +8,19 @@ import { levelDraftErrors } from '@palier/shared-types/levelDraft';
 const aisleA: AisleDraft = { code: 'A', beaconMinor: 1, rectangle: { x: 0, y: 0, width: 100, height: 40 } };
 
 describe('the rule for a new level', () => {
-  it.each(['P1', 'P2', 'Toit', 'é'.repeat(10)])('accepts the code %s', (code) => {
+  it.each(['P1', 'P2', 'Toit', 'Étage 2', 'RAMPE-EST', 'é'.repeat(10)])('accepts the code %s', (code) => {
     expect(levelDraftErrors({ code })).toEqual({});
+  });
+
+  it.each([
+    ['a Cyrillic Р', 'Р1'],
+    ['a Latin letter outside the list', 'ɑ1'],
+    ['a plus sign', 'R+1'],
+    ['a slash', 'A/B'],
+    ['an emoji', '🅿️3'],
+    ['markup', '<b>P</b>'],
+  ])('refuses a level code with %s', (_case, code) => {
+    expect(levelDraftErrors({ code })).toEqual({ code: 'LEVEL_CODE_INVALID' });
   });
 
   it.each([
@@ -24,6 +35,15 @@ describe('the rule for a new level', () => {
 describe('the rule for a new aisle', () => {
   it('accepts aisle A with minor 1 and a rectangle at the top of the level', () => {
     expect(aisleDraftErrors(aisleA)).toEqual({});
+  });
+
+  it.each(['А', 'Sortiе', 'A/B', 'R+1'])('refuses the aisle code %s, new or edited', (code) => {
+    expect(aisleDraftErrors({ ...aisleA, code })).toEqual({ code: 'AISLE_CODE_INVALID' });
+    expect(aisleEditErrors({ code, rectangle: aisleA.rectangle })).toEqual({ code: 'AISLE_CODE_INVALID' });
+  });
+
+  it.each(['RAMPE-EST', 'Étage 2'])('accepts the aisle code %s', (code) => {
+    expect(aisleDraftErrors({ ...aisleA, code })).toEqual({});
   });
 
   it.each([
