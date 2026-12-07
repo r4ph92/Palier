@@ -13,6 +13,8 @@ export interface EntryGateLot {
   readonly vehicleCount: number;
   readonly heldSpotCount: number;
   readonly assignedSpotCount: number;
+  // Live AVAILABLE spots: the web page shows the same free count as the app's lot list.
+  readonly availableSpotCount: number;
   readonly operatorStripeAccountId: string | null;
 }
 

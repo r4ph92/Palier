@@ -76,6 +76,28 @@ const IDENTITY_COMPLETE = sql`(identity_kind = 'ACCOUNT' and user_id is not null
   or (identity_kind = 'WEB' and user_id is null and vehicle_id is null and plate is null
     and web_token_hash is not null and stripe_customer_id is not null and payment_intent_id is not null)`;
 
+type AmountColumns = 'surplusPaidCents' | 'unpaidCents' | 'pendingSurplusCents' | 'pricingIncrementCents' | 'pricingIncrementMinutes' | 'pricingDailyCapCents';
+
+function amountChecks(table: Readonly<Record<AmountColumns, ExtraConfigColumn>>) {
+  return [
+    check('parking_session_surplus_not_negative', sql`${table.surplusPaidCents} >= 0 and ${table.unpaidCents} >= 0`),
+    check('parking_session_pending_surplus_not_negative', sql`${table.pendingSurplusCents} >= 0`),
+    check(
+      'parking_session_pricing_positive',
+      sql`${table.pricingIncrementCents} > 0 and ${table.pricingIncrementMinutes} > 0 and ${table.pricingDailyCapCents} > 0`,
+    ),
+  ];
+}
+
+// One payment opens one web session at most, and a token names one session.
+function identityRules(table: { readonly paymentIntentId: ExtraConfigColumn; readonly identityKind: ExtraConfigColumn; readonly webTokenHash: ExtraConfigColumn }) {
+  return [
+    check('parking_session_identity_complete', IDENTITY_COMPLETE),
+    uniqueIndex('parking_session_web_payment_intent_index').on(table.paymentIntentId).where(sql`${table.identityKind} = 'WEB'`),
+    uniqueIndex('parking_session_web_token_hash_index').on(table.webTokenHash),
+  ];
+}
+
 export const parkingSession = pgTable(
   'parking_session',
   {
@@ -152,15 +174,8 @@ export const parkingSession = pgTable(
     sameLotForeignKey('parking_session_confirmed_spot_in_same_lot_fk', [table.confirmedSpotId, table.lotId], spot),
     sameLotForeignKey('parking_session_parked_aisle_in_same_lot_fk', [table.parkedAisleId, table.lotId], aisle),
     ...stateChecks(table),
-    check('parking_session_surplus_not_negative', sql`${table.surplusPaidCents} >= 0 and ${table.unpaidCents} >= 0`),
-    check('parking_session_pending_surplus_not_negative', sql`${table.pendingSurplusCents} >= 0`),
-    check(
-      'parking_session_pricing_positive',
-      sql`${table.pricingIncrementCents} > 0 and ${table.pricingIncrementMinutes} > 0 and ${table.pricingDailyCapCents} > 0`,
-    ),
-    check('parking_session_identity_complete', IDENTITY_COMPLETE),
-    uniqueIndex('parking_session_web_payment_intent_index').on(table.paymentIntentId).where(sql`${table.identityKind} = 'WEB'`),
-    uniqueIndex('parking_session_web_token_hash_index').on(table.webTokenHash),
+    ...amountChecks(table),
+    ...identityRules(table),
     uniqueIndex('parking_session_one_active_per_user_index').on(table.userId).where(ACTIVE_SESSION),
     uniqueIndex('parking_session_one_active_per_spot_index').on(table.assignedSpotId).where(ACTIVE_SESSION),
     uniqueIndex('parking_session_one_active_per_confirmed_spot_index').on(table.confirmedSpotId).where(ACTIVE_SESSION),

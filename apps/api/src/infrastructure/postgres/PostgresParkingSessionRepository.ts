@@ -15,10 +15,10 @@ import type { Clock } from '../../domain/time/Clock.ts';
 import { ACTIVE_SESSION } from './activeSessionStates.ts';
 import { findActiveSessionFacts } from './activeSessionFacts.ts';
 import { admissionRefusalOf } from './admissionRefusal.ts';
-import { logFailedAdmission, logScan } from './entryEvents.ts';
-import { cancelCreatedSession } from './cancelCreatedSession.ts';
+import { logScan } from './entryEvents.ts';
+import { cancelAdmission } from './cancelAdmission.ts';
 import type { Database, Transaction } from './database.ts';
-import { inLotLock, LOT_LOCK_TRANSACTION, lockParkingLot, type LockedParkingLot } from './lockParkingLot.ts';
+import { inLotLock, type LockedParkingLot } from './lockParkingLot.ts';
 import { readLotOccupancy } from './lotOccupancy.ts';
 import { parkingSession } from './schema.ts';
 import { ASSIGNED_TO_ENTRY, claimFirstFittingSpot, type AssignedSpotRow } from './spotClaim.ts';
@@ -114,16 +114,7 @@ export class PostgresParkingSessionRepository implements ParkingSessionRepositor
   }
 
   async cancel(sessionId: string): Promise<void> {
-    await this.#database.transaction(async (tx) => {
-      const lotId = await lotOfSession(tx, sessionId);
-      if (lotId === undefined) {
-        return;
-      }
-      await lockParkingLot(tx, lotId);
-      if (await cancelCreatedSession(tx, sessionId, this.#clock())) {
-        await logFailedAdmission(tx, { sessionId, lotId });
-      }
-    }, LOT_LOCK_TRANSACTION);
+    await cancelAdmission(this.#database, sessionId, this.#clock());
   }
 }
 
@@ -151,12 +142,6 @@ async function openSession(tx: Transaction, draft: SessionDraft): Promise<Opened
 async function hasRoomUnderLotLock(tx: Transaction, lotId: string): Promise<boolean> {
   const occupancy = await readLotOccupancy(tx, lotId);
   return occupancy !== undefined && hasRoomForAnotherVehicle(occupancy);
-}
-
-// Read before the lot lock, which needs the lot; the lot of a session never changes.
-async function lotOfSession(tx: Transaction, sessionId: string): Promise<string | undefined> {
-  const rows = await tx.execute<{ lot_id: string }>(sql`select lot_id from parking_session where id = ${sessionId}`);
-  return rows[0]?.lot_id;
 }
 
 interface Seat {
