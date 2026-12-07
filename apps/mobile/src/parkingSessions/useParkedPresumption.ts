@@ -1,6 +1,7 @@
 import type { CurrentParkingSession } from '@palier/shared-types';
 import { useEffect, useRef, type RefObject } from 'react';
 import type { ParkingSessionClient } from '../api/ParkingSessionClient';
+import type { SpotNotifications } from '../notifications/SpotNotifications';
 import type { AisleFollower } from '../positioning/AisleFollower';
 import type { PositioningCore } from '../positioning/PositioningCore';
 import type { ParkedSignalQueue } from './ParkedSignalQueue';
@@ -11,6 +12,7 @@ export interface ParkedPresumptionTools {
   readonly client: ParkingSessionClient;
   readonly aisles: AisleFollower;
   readonly queue: ParkedSignalQueue;
+  readonly notifications: SpotNotifications;
 }
 
 // The walk alone presumes the spot taken (Q36); only a walk in another aisle has Palier ask where the car is.
@@ -20,10 +22,10 @@ export function useParkedPresumption(tools: ParkedPresumptionTools, session: Cur
     latest.current = { session, refresh };
   });
   const sessionId = session?.sessionId ?? null;
-  const { positioning, client, aisles, queue } = tools;
+  const { positioning, client, aisles, queue, notifications } = tools;
   useEffect(() => {
-    return sessionId === null ? undefined : startWatch({ positioning, client, aisles, queue }, sessionId, latest);
-  }, [positioning, client, aisles, queue, sessionId]);
+    return sessionId === null ? undefined : startWatch({ positioning, client, aisles, queue, notifications }, sessionId, latest);
+  }, [positioning, client, aisles, queue, notifications, sessionId]);
 }
 
 function startWatch(tools: ParkedPresumptionTools, sessionId: string, latest: RefObject<LatestSession>): () => void {

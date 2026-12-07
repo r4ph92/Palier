@@ -18,6 +18,7 @@ import { FakeParkingSessionClient } from './fakeParkingSessionClient';
 import { FakePaymentMethodClient } from './fakePaymentMethodClient';
 import { FakeReceiptClient } from './fakeReceiptClient';
 import { FakeSpotHoldClient } from './fakeSpotHoldClient';
+import { FakeSpotNotifications } from './fakeSpotNotifications';
 import { FakeVehicleClient } from './fakeVehicleClient';
 
 export const JULIE_TOKEN = `${julie.id}-token`;
@@ -56,6 +57,7 @@ export function fakeSignedInClients(): SignedInClients {
     location: new FakeDeviceLocationClient(),
     backgroundLocation: new FakeBackgroundLocationClient(),
     locationExplanation: new MemoryLocationExplanationStore(),
+    notifications: new FakeSpotNotifications(),
   };
 }
 
