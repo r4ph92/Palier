@@ -127,6 +127,7 @@ describe('web entry page', () => {
     expect(visible(page.result)).toBe(true);
     expect(page.result.textContent).toContain('Barrière ouverte');
     expect(visible(page.payment)).toBe(false);
+    expect(visible(page.quote)).toBe(false);
   });
 
   it('reads « Complet — aucun montant retenu » and offers nothing more when the last spot went after the payment', async () => {

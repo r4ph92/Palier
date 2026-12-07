@@ -107,6 +107,7 @@ export function renderProgress(page, message) {
  * @param {AssignedSpot} spot
  */
 export function renderAdmitted(page, language, spot) {
+  page.quote.hidden = true;
   page.payment.hidden = true;
   page.status.textContent = '';
   page.spotLine.textContent = spotText(language, spot);
