@@ -308,3 +308,10 @@ curl -X DELETE localhost:3000/v1/test/clock
 - API : `domain/webEntries/` (`checkWebEntry`, `WebEntryAdmission`, ports `WalletPayments` et `WebSessionRepository`), `domain/entries/entryGateChecks.ts` partagé avec l'entrée de l'app, `infrastructure/stripe/StripeWalletPayments.ts` et `SimulatedWalletPayments.ts`, `PostgresWebSessionRepository`, routes `http/web/webEntryRoutes.ts` (`/v1/web/entries/quote`, `/payment`, `/v1/web/entries`) et page `http/web/webPageRoutes.ts` (`/q/:token`), composées dans `composeWebEntries.ts`.
 - Page : `http/web/page/` (`entry.html`, `entry.css`, `entryText.js`, `entryRender.js`, `entryFlow.js`, `stripeCheckout.js`). Tests : `webEntryPageFlow.test.ts` sous jsdom.
 - Pour essayer : `PAYMENTS_SIMULATION=success` sans clé Stripe, API démarrée, puis `http://127.0.0.1:3000/q/<jeton>` avec le jeton du QR d'Entrée Démo (tableau de bord, Bornes, « Imprimer le QR »). Avec Stripe : `STRIPE_SECRET_KEY` et `STRIPE_PUBLISHABLE_KEY` de test, carte 4242 4242 4242 4242.
+
+## Page de session retrouvée (#56)
+
+- Règles et choix : `docs/decisions/057`. Aucune migration : la recherche lit `web_token_hash` (index unique de 0057).
+- API : `domain/webEntries/findWebSession.ts` (format du jeton, 30 jours, vues `open`, `receipt`, `ended`), port `WebSessionFinder`, dépôt `PostgresWebSessionFinder`, route `http/web/webSessionRoutes.ts` (`GET /v1/web/session`) ; le devis porte `openSessionHere`.
+- Page : `http/web/page/session.html`, `sessionPage.js`, `sessionRender.js`, `sessionText.js`, servie à `/session`. Tests : `webSessionRoutes.test.ts`, `webSessionPage.test.ts` sous jsdom.
+- Pour essayer : entrer par `/q/<jeton>` avec `PAYMENTS_SIMULATION=success`, toucher « Voir ma session », puis rouvrir le lien du QR : la page de session revient.
