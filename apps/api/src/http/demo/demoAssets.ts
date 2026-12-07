@@ -1,28 +1,16 @@
-import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
+import { ARCHIVO_400, ARCHIVO_600, besideModule, CSS, FONT, HTML, JAVASCRIPT, PLEX_MONO_400, PLEX_MONO_500, type StaticAsset } from '../staticAssets.ts';
 
-export interface DemoAsset {
-  readonly contentType: string;
-  readonly location: () => URL;
-}
+export type DemoAsset = StaticAsset;
 
 const CONSOLE_PAGE = 'console.html';
-const JAVASCRIPT = 'text/javascript; charset=utf-8';
-const FONT = 'font/ttf';
-const resolvePackageFile = (specifier: string): string => createRequire(import.meta.url).resolve(specifier);
 
 function besideThisFile(fileName: string): () => URL {
-  return () => new URL(fileName, import.meta.url);
-}
-
-// Resolved on demand: a server without demo mode never needs the font packages to be installed.
-function fromPackage(specifier: string): () => URL {
-  return () => pathToFileURL(resolvePackageFile(specifier));
+  return besideModule(import.meta.url, fileName);
 }
 
 export const DEMO_ASSETS: Readonly<Record<string, DemoAsset>> = {
-  [CONSOLE_PAGE]: { contentType: 'text/html; charset=utf-8', location: besideThisFile(CONSOLE_PAGE) },
-  'console.css': { contentType: 'text/css; charset=utf-8', location: besideThisFile('console.css') },
+  [CONSOLE_PAGE]: { contentType: HTML, location: besideThisFile(CONSOLE_PAGE) },
+  'console.css': { contentType: CSS, location: besideThisFile('console.css') },
   'console.js': { contentType: JAVASCRIPT, location: besideThisFile('console.js') },
   'commandFeed.js': { contentType: JAVASCRIPT, location: besideThisFile('commandFeed.js') },
   'commandPolling.js': { contentType: JAVASCRIPT, location: besideThisFile('commandPolling.js') },
@@ -49,22 +37,10 @@ export const DEMO_ASSETS: Readonly<Record<string, DemoAsset>> = {
   'siteStorage.js': { contentType: JAVASCRIPT, location: besideThisFile('siteStorage.js') },
   'readerRead.js': { contentType: JAVASCRIPT, location: besideThisFile('readerRead.js') },
   'testPassage.js': { contentType: JAVASCRIPT, location: besideThisFile('testPassage.js') },
-  'Archivo_400Regular.ttf': {
-    contentType: FONT,
-    location: fromPackage('@expo-google-fonts/archivo/400Regular/Archivo_400Regular.ttf'),
-  },
-  'Archivo_600SemiBold.ttf': {
-    contentType: FONT,
-    location: fromPackage('@expo-google-fonts/archivo/600SemiBold/Archivo_600SemiBold.ttf'),
-  },
-  'IBMPlexMono_400Regular.ttf': {
-    contentType: FONT,
-    location: fromPackage('@expo-google-fonts/ibm-plex-mono/400Regular/IBMPlexMono_400Regular.ttf'),
-  },
-  'IBMPlexMono_500Medium.ttf': {
-    contentType: FONT,
-    location: fromPackage('@expo-google-fonts/ibm-plex-mono/500Medium/IBMPlexMono_500Medium.ttf'),
-  },
+  'Archivo_400Regular.ttf': { contentType: FONT, location: ARCHIVO_400 },
+  'Archivo_600SemiBold.ttf': { contentType: FONT, location: ARCHIVO_600 },
+  'IBMPlexMono_400Regular.ttf': { contentType: FONT, location: PLEX_MONO_400 },
+  'IBMPlexMono_500Medium.ttf': { contentType: FONT, location: PLEX_MONO_500 },
 };
 
 export function demoAssetUrl(fileName: string): string {

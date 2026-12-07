@@ -19,7 +19,7 @@ export interface WalletIntent {
   readonly customer: string | { readonly id: string } | null;
   readonly payment_method: string | { readonly card?: { readonly last4: string } | null } | null;
   readonly metadata: Stripe.Metadata;
-  readonly transfer_data: { readonly destination: string | { readonly id: string } } | null;
+  readonly transfer_data?: { readonly destination: string | { readonly id: string } } | null;
 }
 
 // The part of the Stripe client the entry page uses, so tests can pass a fake.

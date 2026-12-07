@@ -1,0 +1,157 @@
+/** @typedef {import('@palier/shared-types').AssignedSpot} AssignedSpot */
+/** @typedef {import('@palier/shared-types').WebEntryQuoteResponse} WebEntryQuoteResponse */
+/** @typedef {import('@palier/shared-types').WebEntryRefusalCode} WebEntryRefusalCode */
+/** @typedef {'fr' | 'en'} Language */
+
+/**
+ * French first; English when the browser asks for it. Every key exists in both.
+ * @satisfies {Record<Language, Record<string, string>>}
+ */
+export const translations = {
+  fr: {
+    pageTitle: 'Entrer sans l’app — Palier',
+    eyebrow: 'Palier · entrée sans l’app',
+    loading: 'Chargement…',
+    paymentHeading: 'Paiement',
+    payWithCard: 'Autoriser et entrer',
+    paySimulated: 'Payer (simulation de test)',
+    barrierOpen: 'Barrière ouverte',
+    freeSpotsOne: '{count} place libre',
+    freeSpotsOther: '{count} places libres',
+    full: 'Complet',
+    hold: '{hold} seront autorisés sur votre carte ; vous ne paierez que le temps réel ({increment} par {minutes} min)',
+    paying: 'Autorisation en cours…',
+    entering: 'Paiement autorisé, attribution de votre place…',
+    spot: 'Votre place : {number} · Palier {level} · Allée {aisle}',
+    fullReleased: 'Complet — aucun montant retenu',
+    fullHeld: 'Complet — l’autorisation n’a pas pu être annulée ; votre banque la libérera d’elle-même',
+    unreachable: 'Connexion impossible. Vérifiez le réseau, puis réessayez.',
+    QR_NOT_RECOGNIZED: 'QR non reconnu',
+    NOT_AN_ENTRY_GATE: 'Ce QR n’est pas celui d’une entrée',
+    LOT_NOT_IN_SERVICE: 'Ce parking n’est pas en service',
+    OPERATOR_NOT_PAYABLE: 'Ce parking n’est pas en service',
+    GATE_UNAVAILABLE: 'Cette borne est hors service',
+    GATE_SILENT: 'Cette borne est hors service',
+    LOT_FULL: 'Complet',
+    PAYMENT_NOT_AUTHORIZED: 'Paiement non autorisé : aucune entrée n’a été ouverte',
+    PAYMENTS_UNAVAILABLE: 'Le paiement est indisponible pour le moment. Réessayez dans un instant.',
+    TOO_MANY_ENTRIES: 'Trop de tentatives. Réessayez dans quelques minutes.',
+  },
+  en: {
+    pageTitle: 'Enter without the app — Palier',
+    eyebrow: 'Palier · entry without the app',
+    loading: 'Loading…',
+    paymentHeading: 'Payment',
+    payWithCard: 'Authorize and enter',
+    paySimulated: 'Pay (test simulation)',
+    barrierOpen: 'Gate open',
+    freeSpotsOne: '{count} free spot',
+    freeSpotsOther: '{count} free spots',
+    full: 'Full',
+    hold: '{hold} will be authorized on your card; you only pay for the time you actually park ({increment} per {minutes} min)',
+    paying: 'Authorizing…',
+    entering: 'Payment authorized, assigning your spot…',
+    spot: 'Your spot: {number} · Level {level} · Aisle {aisle}',
+    fullReleased: 'Full — nothing was held on your card',
+    fullHeld: 'Full — the authorization could not be cancelled; your bank will release it on its own',
+    unreachable: 'Cannot connect. Check the network, then try again.',
+    QR_NOT_RECOGNIZED: 'QR code not recognized',
+    NOT_AN_ENTRY_GATE: 'This QR code is not an entry terminal',
+    LOT_NOT_IN_SERVICE: 'This parking is not in service',
+    OPERATOR_NOT_PAYABLE: 'This parking is not in service',
+    GATE_UNAVAILABLE: 'This terminal is out of order',
+    GATE_SILENT: 'This terminal is out of order',
+    LOT_FULL: 'Full',
+    PAYMENT_NOT_AUTHORIZED: 'Payment not authorized: no entry was opened',
+    PAYMENTS_UNAVAILABLE: 'Payment is unavailable right now. Try again in a moment.',
+    TOO_MANY_ENTRIES: 'Too many attempts. Try again in a few minutes.',
+  },
+};
+
+/** @typedef {keyof typeof translations.fr} TextKey */
+
+const LOCALES = { fr: 'fr-CA', en: 'en-CA' };
+
+/**
+ * The browser's first language decides; anything but English reads French, the product's first language.
+ * @param {readonly string[]} browserLanguages
+ * @returns {Language}
+ */
+export function pickLanguage(browserLanguages) {
+  const [first = ''] = browserLanguages;
+  return first.toLowerCase().startsWith('en') ? 'en' : 'fr';
+}
+
+/**
+ * @param {Language} language
+ * @param {TextKey} key
+ * @param {Readonly<Record<string, string | number>>} [values]
+ * @returns {string}
+ */
+export function translate(language, key, values = {}) {
+  return translations[language][key].replace(/\{(\w+)\}/g, (placeholder, name) => String(values[name] ?? placeholder));
+}
+
+/**
+ * @param {number} cents
+ * @param {Language} language
+ * @returns {string}
+ */
+export function formatMoney(cents, language) {
+  return new Intl.NumberFormat(LOCALES[language], { style: 'currency', currency: 'CAD' }).format(cents / 100);
+}
+
+/**
+ * @param {Language} language
+ * @param {number} count
+ * @returns {string}
+ */
+export function freeSpotsText(language, count) {
+  if (count === 0) {
+    return translate(language, 'full');
+  }
+  return translate(language, count === 1 ? 'freeSpotsOne' : 'freeSpotsOther', { count });
+}
+
+/**
+ * @param {Language} language
+ * @param {WebEntryQuoteResponse} quote
+ * @returns {string}
+ */
+export function holdText(language, { holdCents, tariff }) {
+  return translate(language, 'hold', {
+    hold: formatMoney(holdCents, language),
+    increment: formatMoney(tariff.incrementCents, language),
+    minutes: tariff.incrementMinutes,
+  });
+}
+
+/**
+ * @param {Language} language
+ * @param {AssignedSpot} spot
+ * @returns {string}
+ */
+export function spotText(language, spot) {
+  return translate(language, 'spot', { number: spot.number, level: spot.levelCode, aisle: spot.aisleCode });
+}
+
+/**
+ * A full lot after the payment says whether the authorization was cancelled; any code the page does not know reads as unavailable.
+ * @param {Language} language
+ * @param {{ readonly error?: unknown, readonly holdReleased?: unknown }} refusal
+ * @returns {string}
+ */
+export function refusalText(language, { error, holdReleased }) {
+  if (error === 'LOT_FULL' && typeof holdReleased === 'boolean') {
+    return translate(language, holdReleased ? 'fullReleased' : 'fullHeld');
+  }
+  return translate(language, isRefusalCode(error) ? error : 'PAYMENTS_UNAVAILABLE');
+}
+
+/**
+ * @param {unknown} code
+ * @returns {code is WebEntryRefusalCode}
+ */
+function isRefusalCode(code) {
+  return typeof code === 'string' && /^[A-Z_]+$/.test(code) && code in translations.fr;
+}

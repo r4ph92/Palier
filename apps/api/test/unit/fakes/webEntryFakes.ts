@@ -1,4 +1,11 @@
 import type { WebCheckout } from '@palier/shared-types';
+import type { EntryGateRepository } from '../../../src/domain/entries/EntryGateRepository.ts';
+import type { EntryPolicy } from '../../../src/domain/payments/EntryPolicy.ts';
+import { systemClock, type Clock } from '../../../src/domain/time/Clock.ts';
+import { WebEntryAdmission } from '../../../src/domain/webEntries/WebEntryAdmission.ts';
+import type { WebEntryRouteDependencies } from '../../../src/http/web/webEntryRoutes.ts';
+import { FakeGateCommander, FakePaymentAuthorizer } from './entryFakes.ts';
+import { FakeEntryGateRepository, STRICT_POLICY } from './entryGateFakes.ts';
 import type { AuthorizedWalletHold, PreparedWalletHold, WalletHoldRequest, WalletPayments } from '../../../src/domain/webEntries/WalletPayments.ts';
 import { WebEntryRefusedError } from '../../../src/domain/webEntries/WebEntryRefusedError.ts';
 import type { WebSessionDraft, WebSessionOpening, WebSessionRepository } from '../../../src/domain/webEntries/WebSessionRepository.ts';
@@ -98,4 +105,23 @@ export class FakeWebSessionRepository implements WebSessionRepository {
     }
     return Promise.resolve();
   }
+}
+
+interface FakeWebEntriesOptions {
+  readonly gates?: EntryGateRepository;
+  readonly policy?: EntryPolicy;
+  readonly clock?: Clock;
+  readonly hasPayments?: boolean;
+}
+
+// The web entry's real admission over fakes, as configureServer hands it to the server.
+export function fakeWebEntries({ gates = new FakeEntryGateRepository(), policy = STRICT_POLICY, clock = systemClock, hasPayments = true }: FakeWebEntriesOptions = {}) {
+  const journal: Journal = [];
+  const wallet = new FakeWalletPayments(journal);
+  const holds = new FakePaymentAuthorizer(journal);
+  const sessions = new FakeWebSessionRepository(journal);
+  const gateCommander = new FakeGateCommander(journal);
+  const admission = new WebEntryAdmission({ wallet, holds, sessions, gateCommander });
+  const dependencies: WebEntryRouteDependencies = { gates: { gates, policy }, payments: hasPayments ? { wallet, admission } : null, clock, secureCookies: true };
+  return { journal, wallet, holds, sessions, gateCommander, dependencies };
 }

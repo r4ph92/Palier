@@ -17,6 +17,7 @@ import { FakeParkedPresumptions } from './fakes/fakeParkedPresumptions.ts';
 import { FakeReceipts } from './fakes/fakeReceipts.ts';
 import { FakeSpotTakenReports } from './fakes/fakeSpotTakenReports.ts';
 import { fakeEntries } from './fakes/entryFakes.ts';
+import { fakeWebEntries } from './fakes/webEntryFakes.ts';
 import { STRICT_POLICY } from './fakes/entryGateFakes.ts';
 import { FakeSpotHoldRepository } from './fakes/fakeSpotHolds.ts';
 import { FakeGateDeviceKeyRepository } from './fakes/gateFixtures.ts';
@@ -32,10 +33,12 @@ interface ServerOptions {
   readonly deviceKeys?: FakeGateDeviceKeyRepository;
   readonly entryGates?: EntryGateRepository;
   readonly drivers?: readonly Driver[];
+  // False stands in for a server without Stripe keys or a payments simulation.
+  readonly webPayments?: boolean;
 }
 
 // The one place route tests build the real server over fake repositories.
-export function configureServer({ testSignInEnabled = false, demoMode = false, minimumAppVersion, entryClock, deviceKeys, entryGates, drivers }: ServerOptions = {}) {
+export function configureServer({ testSignInEnabled = false, demoMode = false, minimumAppVersion, entryClock, deviceKeys, entryGates, drivers, webPayments = true }: ServerOptions = {}) {
   const driverRepository = new FakeDriverRepository(drivers);
   const vehicleRepository = new FakeVehicleRepository();
   const entries = fakeEntries({
@@ -53,18 +56,20 @@ export function configureServer({ testSignInEnabled = false, demoMode = false, m
   const testClock = createTestClock();
   const operatorRepository = new FakeOperatorRepository();
   const spotHolds = new FakeSpotHoldRepository();
+  const webEntries = fakeWebEntries({ hasPayments: webPayments, ...(entryGates === undefined ? {} : { gates: entryGates }) });
   const server: FastifyInstance = buildServer({
     gates: { ...fakeGateDependencies(), ...(deviceKeys === undefined ? {} : { deviceKeys }) },
     repositories: { ...fakeRepositories({ lotAvailabilityRepository: noLots, driverRepository, vehicleRepository, operatorRepository, parkingSessions, parkedPresumptions, parkedAnswers, spotTakenReports }), receipts },
     operatorStripe: fakeOperatorStripe(operatorRepository).dependencies,
     cardGateway: new FakeCardGateway(),
     entries: entries.dependencies,
+    webEntries: webEntries.dependencies,
     exits: { exits, payments: entries.payments },
     spotHolds: spotHoldServicesOf({ repository: spotHolds, prerequisites: { vehicles: vehicleRepository, drivers: driverRepository }, sessions: entries.sessions, policy: STRICT_POLICY }),
     testClock,
     settings: { testSignInEnabled, demoMode, minimumAppVersion },
   });
-  return { server, driverRepository, vehicleRepository, entries, spotHolds, parkingSessions, parkedPresumptions, parkedAnswers, spotTakenReports, exits, receipts, testClock };
+  return { server, driverRepository, vehicleRepository, entries, webEntries, spotHolds, parkingSessions, parkedPresumptions, parkedAnswers, spotTakenReports, exits, receipts, testClock };
 }
 
 // Every route the server registers, as "METHOD /path" with the :params kept, read from Fastify's route tree.
