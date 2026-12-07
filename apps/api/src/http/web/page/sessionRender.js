@@ -11,7 +11,7 @@ import { dateTimeText, durationText, translateSession } from './sessionText.js';
 
 const OK = 200;
 
-/** @typedef {Record<'heading' | 'hint' | 'open' | 'spotLine' | 'enteredAt' | 'elapsed' | 'amount' | 'dailyCap' | 'receipt' | 'receiptEnteredAt' | 'receiptExitedAt' | 'receiptDuration' | 'receiptTotal' | 'receiptCardRow' | 'receiptCard' | 'receiptUnpaid', HTMLElement>} SessionPage */
+/** @typedef {Record<'heading' | 'hint' | 'open' | 'spotLine' | 'enteredAt' | 'elapsed' | 'amount' | 'dailyCap' | 'receipt' | 'receiptEnteredAt' | 'receiptExitedAt' | 'receiptDuration' | 'receiptTotal' | 'receiptCardRow' | 'receiptCard' | 'receiptUnpaid' | 'appOffer', HTMLElement>} SessionPage */
 
 const ELEMENT_IDS = {
   heading: 'heading',
@@ -30,6 +30,7 @@ const ELEMENT_IDS = {
   receiptCardRow: 'receipt-card-row',
   receiptCard: 'receipt-card',
   receiptUnpaid: 'receipt-unpaid',
+  appOffer: 'app-offer',
 };
 
 /**
@@ -65,6 +66,7 @@ export function applySessionLanguage(document, language) {
 export function renderSession(page, language, response) {
   page.open.hidden = true;
   page.receipt.hidden = true;
+  page.appOffer.hidden = true;
   if (response.status === UNREACHABLE) {
     showMessage(page, translateSession(language, 'unreachable'), null);
     return 'unreachable';
@@ -90,6 +92,11 @@ function renderView(page, language, session) {
   }
   if (session.kind === 'receipt') {
     renderReceipt(page, language, session);
+    return;
+  }
+  if (session.kind === 'receipt-pending') {
+    showMessage(page, translateSession(language, 'receiptPending'), session.lotName);
+    page.appOffer.hidden = false;
     return;
   }
   showMessage(page, translateSession(language, 'ended'), translateSession(language, 'endedHint', { lot: session.lotName }));
@@ -126,6 +133,8 @@ function renderReceipt(page, language, receipt) {
   page.receiptUnpaid.hidden = receipt.unpaidCents === 0;
   page.receiptUnpaid.textContent = translateSession(language, 'unpaid', { amount: formatMoney(receipt.unpaidCents, language) });
   page.receipt.hidden = false;
+  // #57: a visitor who just left without the app learns what the app would have spared them.
+  page.appOffer.hidden = false;
 }
 
 /**

@@ -4,7 +4,7 @@
 /** @typedef {import('./entryRender.js').EntryPage} EntryPage */
 /** @typedef {import('./entryText.js').Language} Language */
 import { createEntryApi, UNREACHABLE } from './entryApi.js';
-import { openSessionInstead, payAndEnter } from './entryFlow.js';
+import { leaveInstead, openSessionInstead, payAndEnter } from './entryFlow.js';
 import { applyLanguage, findEntryPage, renderNoEntry, renderQuote } from './entryRender.js';
 import { loadStripe, mountStripeCheckout } from './stripeCheckout.js';
 import { pickLanguage, refusalText, translate } from './entryText.js';
@@ -23,6 +23,9 @@ void start();
 
 async function start() {
   const quoted = await api.quote(qrContent);
+  if (await leaveInstead(quoted, { api, qrContent, page, language, navigate: (path) => window.location.replace(path) })) {
+    return;
+  }
   if (quoted.status !== 200) {
     renderNoEntry(page, quoted.status === UNREACHABLE ? translate(language, 'unreachable') : refusalText(language, quoted.body));
     return;

@@ -27,6 +27,9 @@ export const sessionTranslations = {
     hours: '{hours} h {minutes} min',
     minutes: '{minutes} min',
     unreachable: 'Connexion impossible. Vérifiez le réseau, puis réessayez.',
+    receiptPending: 'Barrière ouverte — votre reçu suivra',
+    appOffer: 'Avec l’app : places libres avant de partir, place garantie 15 min, sortie sans geste',
+    installApp: 'Installer l’app Palier',
   },
   en: {
     pageTitle: 'My session — Palier',
@@ -49,6 +52,9 @@ export const sessionTranslations = {
     hours: '{hours} h {minutes} min',
     minutes: '{minutes} min',
     unreachable: 'Cannot connect. Check the network, then try again.',
+    receiptPending: 'Barrier open — your receipt will follow',
+    appOffer: 'With the app: free spots before you set out, a spot held for 15 min, a hands-free exit',
+    installApp: 'Install the Palier app',
   },
 };
 
