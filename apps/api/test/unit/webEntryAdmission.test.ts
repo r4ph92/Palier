@@ -21,7 +21,7 @@ async function paidAdmission() {
   const sessions = new FakeWebSessionRepository(journal);
   const gateCommander = new FakeGateCommander(journal);
   const admission = new WebEntryAdmission({ wallet, holds, sessions, gateCommander });
-  await wallet.prepare(parkingDemoEntry.hold);
+  await wallet.prepare(parkingDemoEntry.hold, 'fr');
   journal.length = 0;
   const admit = (paymentIntentId = VISITOR_INTENT) => admission.admit({ entry: parkingDemoEntry, paymentIntentId }, log);
   const log = silentLog();
@@ -94,7 +94,7 @@ describe('web entry admission', () => {
 
     const replay = await admit();
 
-    expect(replay).toEqual({ kind: 'replayed', spot: { number: 'A-1', levelCode: 'P1', aisleCode: 'A' }, webToken: null });
+    expect(replay).toEqual({ kind: 'replayed', sessionId: fakeSessionId(1), spot: { number: 'A-1', levelCode: 'P1', aisleCode: 'A' }, webToken: null });
     expect(gateCommander.opened).toHaveLength(1);
   });
 

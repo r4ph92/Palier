@@ -18,9 +18,9 @@ class RecordedPayments implements PendingCaptureRepository {
     return Promise.resolve(this.#pending);
   }
 
-  markPaid(sessionId: string): Promise<void> {
+  markPaid(sessionId: string): Promise<boolean> {
     this.paid.push(sessionId);
-    return Promise.resolve();
+    return Promise.resolve(true);
   }
 }
 

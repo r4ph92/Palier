@@ -19,7 +19,7 @@ import { composeSilentSessionPresumption } from './composeSilentSessionPresumpti
 import { composeStaleSessionFlagging } from './composeStaleSessionFlagging.ts';
 import { composeOperatorStripe } from './composeOperatorStripe.ts';
 import { composeSpotHolds } from './composeSpotHolds.ts';
-import { composeWebEntries } from './composeWebEntries.ts';
+import { composeWebEntries, webReceiptListener } from './composeWebEntries.ts';
 import { buildServer } from './http/buildServer.ts';
 import { connectToDatabase } from './infrastructure/postgres/database.ts';
 import { PostgresCurrentParkingSessionQuery } from './infrastructure/postgres/PostgresCurrentParkingSessionQuery.ts';
@@ -92,6 +92,17 @@ const staleSessionFlagging = composeStaleSessionFlagging(
   { clock, periodSeconds: environment.staleSessionCheckPeriodSeconds },
   connection.database,
 );
+const webEntries = composeWebEntries({
+  database: connection.database,
+  stripeKeys: { secret: stripeKey, publishable: stripePublishableTestKey(process.env) },
+  demoMode: environment.demoMode,
+  paymentsSimulation,
+  holds: entries.payments,
+  clock,
+  secureCookies: environment.secureCookies,
+  messaging: messaging.webSessions,
+  walletPasses,
+});
 const server = buildServer({
   repositories: {
     lotAvailabilityRepository: new PostgresLotAvailabilityRepository(connection.database),
@@ -116,17 +127,7 @@ const server = buildServer({
     equipment: new PostgresEquipmentReports(connection.database),
   },
   testClock,
-  webEntries: composeWebEntries({
-    database: connection.database,
-    stripeKeys: { secret: stripeKey, publishable: stripePublishableTestKey(process.env) },
-    demoMode: environment.demoMode,
-    paymentsSimulation,
-    holds: entries.payments,
-    clock,
-    secureCookies: environment.secureCookies,
-    messaging: messaging.webSessions,
-    walletPasses,
-  }),
+  webEntries,
   capturedMessages: messaging.capture,
   identitySignIn: {
     verifier: new JoseIdentityTokenVerifier(providerTrustsFor(readIdentityAudiences(process.env))),
@@ -186,11 +187,12 @@ const stopStaleSessionFlagging = new SingleRun().startPeriodicTask(() => flagSta
 const stopRetentionPurge = startRetentionPurge(connection.database, clock, server.log);
 // Every API instance runs it: the state guard on the paid update and Stripe's idempotency key make a second run take nothing twice.
 const captureRetryPayments = entries.payments;
+const paidCaptures = webReceiptListener(webEntries);
 const stopCaptureRetry =
   captureRetryPayments === null
     ? async () => {}
     : startRetryCaptures(
-        () => retryCaptures({ pending: new PostgresPendingCaptureRepository(connection.database), payments: captureRetryPayments, clock }, server.log),
+        () => retryCaptures({ pending: new PostgresPendingCaptureRepository(connection.database), payments: captureRetryPayments, clock, ...(paidCaptures === undefined ? {} : { paidCaptures }) }, server.log),
         server.log,
       );
 server.addHook('onClose', async () => {

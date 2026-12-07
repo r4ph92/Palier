@@ -98,7 +98,10 @@ interface MessagingOptions {
 
 function messagingOf({ messageDelivery, textSender, entryClock }: MessagingOptions): ComposedMessaging {
   const messaging = composeMessaging({ delivery: messageDelivery, webOrigin: TEST_WEB_ORIGIN, clock: entryClock ?? systemClock });
-  return textSender === undefined ? messaging : { ...messaging, webSessions: { texts: textSender, webOrigin: TEST_WEB_ORIGIN } };
+  if (textSender === undefined || messaging.webSessions === null) {
+    return messaging;
+  }
+  return { ...messaging, webSessions: { ...messaging.webSessions, texts: textSender } };
 }
 
 interface WebEntryOptions {

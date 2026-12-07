@@ -22,6 +22,11 @@ export interface WebEntryQuoteResponse {
   readonly openSessionHere: boolean;
 }
 
+// #58: the page's language, kept on the intent so the session link and the receipt emails read it back. French when absent.
+export interface WebPaymentRequest extends WebEntryQrRequest {
+  readonly language?: 'fr' | 'en';
+}
+
 // The intent the page confirms with Apple Pay, Google Pay or the card form; clientSecret is null in the simulation.
 export interface WebPaymentResponse {
   readonly paymentIntentId: string;

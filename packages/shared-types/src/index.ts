@@ -119,6 +119,7 @@ export type { DashboardStaleSession, DashboardStaleSessions, LastProofKind } fro
 export type {
   WebCheckout,
   WebEntryQrRequest,
+  WebPaymentRequest,
   WebEntryQuoteResponse,
   WebEntryRefusalBody,
   WebEntryRefusalCode,

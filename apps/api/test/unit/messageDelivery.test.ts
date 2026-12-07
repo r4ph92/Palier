@@ -57,6 +57,19 @@ describe('composeMessaging', () => {
   });
 });
 
+describe('captured emails', () => {
+  // #58: the subject shows beside the body, as the provider would send it.
+  it('captures what the email sender sends, subject included', async () => {
+    const { capture, webSessions } = composeMessaging({ delivery: 'captured', webOrigin: 'https://palier.app', clock });
+
+    await webSessions?.emails.send({ to: 'visiteur@palier.test', subject: 'Votre place A-1 à Parking Démo', body: 'Palier' });
+
+    expect(capture?.recent()).toEqual([
+      { channel: 'email', to: 'visiteur@palier.test', subject: 'Votre place A-1 à Parking Démo', body: 'Palier', sentAt: '2026-12-06T13:00:00.000Z' },
+    ]);
+  });
+});
+
 describe('MessageCapture', () => {
   it('keeps the last 50 messages, newest first', () => {
     const capture = new MessageCapture(clock);

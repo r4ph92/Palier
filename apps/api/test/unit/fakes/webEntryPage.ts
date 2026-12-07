@@ -40,6 +40,7 @@ export const ADMITTED: ApiResponse = { status: 201, body: { spot: { number: 'A-1
 export class ScriptedApi implements EntryApi {
   readonly entries: string[] = [];
   readonly exits: string[] = [];
+  readonly preparedLanguages: string[] = [];
   prepared: ApiResponse = PREPARED;
   entered: ApiResponse[] = [ADMITTED];
   left: ApiResponse = { status: 200, body: {} };
@@ -48,7 +49,8 @@ export class ScriptedApi implements EntryApi {
     return Promise.resolve({ status: 200, body: { ...parkingDemoQuote } });
   }
 
-  prepare(): Promise<ApiResponse> {
+  prepare(_qrContent: string, language: Language): Promise<ApiResponse> {
+    this.preparedLanguages.push(language);
     return Promise.resolve(this.prepared);
   }
 

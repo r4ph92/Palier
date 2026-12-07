@@ -1,20 +1,20 @@
 import type { Clock } from '../../domain/time/Clock.ts';
+import type { Email, EmailSender } from '../../domain/messages/EmailSender.ts';
 import type { TextMessage, TextMessageSender } from '../../domain/messages/TextMessageSender.ts';
 
 // #59 sends texts; #58 adds emails to the same capture.
 export type MessageChannel = 'text' | 'email';
 
-export interface CapturedMessage {
-  readonly channel: MessageChannel;
-  readonly to: string;
-  readonly body: string;
-  readonly sentAt: string;
-}
-
 export interface MessageToCapture {
   readonly channel: MessageChannel;
   readonly to: string;
+  // Emails only.
+  readonly subject?: string;
   readonly body: string;
+}
+
+export interface CapturedMessage extends MessageToCapture {
+  readonly sentAt: string;
 }
 
 // Enough to follow a demo; older messages fall off, so the process never grows with them.
@@ -29,8 +29,8 @@ export class MessageCapture {
     this.#clock = clock;
   }
 
-  capture({ channel, to, body }: MessageToCapture): void {
-    this.#messages.unshift({ channel, to, body, sentAt: this.#clock().toISOString() });
+  capture(message: MessageToCapture): void {
+    this.#messages.unshift({ ...message, sentAt: this.#clock().toISOString() });
     this.#messages.length = Math.min(this.#messages.length, CAPTURED_MESSAGE_LIMIT);
   }
 
@@ -49,6 +49,19 @@ export class CapturedTextMessageSender implements TextMessageSender {
 
   send({ to, body }: TextMessage): Promise<void> {
     this.#capture.capture({ channel: 'text', to, body });
+    return Promise.resolve();
+  }
+}
+
+export class CapturedEmailSender implements EmailSender {
+  readonly #capture: MessageCapture;
+
+  constructor(capture: MessageCapture) {
+    this.#capture = capture;
+  }
+
+  send({ to, subject, body }: Email): Promise<void> {
+    this.#capture.capture({ channel: 'email', to, subject, body });
     return Promise.resolve();
   }
 }

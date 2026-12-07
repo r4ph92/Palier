@@ -26,6 +26,8 @@ const STRIPE_SCRIPT = 'https://js.stripe.com/v3/';
 // Apple Pay and Google Pay only: the other wallets Stripe can offer are not cards held for later off-session charges.
 const WALLETS_ONLY = { paymentMethods: { applePay: 'auto', googlePay: 'auto', link: 'never', paypal: 'never', amazonPay: 'never', klarna: 'never' } };
 const CARD_ONLY = { wallets: { applePay: 'never', googlePay: 'never' } };
+// #58: the wallet shares the address the link and the receipt go to. Asking for it turns Stripe's billing address off unless kept explicitly.
+export const WALLET_DETAILS = { emailRequired: true, billingAddressRequired: true };
 
 /**
  * The same terms as the intent the API creates: Elements refuses to confirm an intent whose terms differ (decision 054).
@@ -92,28 +94,67 @@ export function mountStripeCheckout({ stripe, quote, language, walletContainer, 
       cardForm.hidden = false;
     }
   });
-  wallet.on('click', (event) => callIfFunction(event['resolve']));
-  wallet.on('confirm', (event) => void pay(checkoutOf(stripe, elements, () => callIfFunction(event['paymentFailed'], { reason: 'fail' }))));
+  wallet.on('click', (event) => callIfFunction(event['resolve'], WALLET_DETAILS));
+  wallet.on('confirm', (event) => {
+    const abandon = () => callIfFunction(event['paymentFailed'], { reason: 'fail' });
+    void pay(checkoutOf(stripe, elements, { abandon, email: walletEmailOf(event) }));
+  });
   wallet.mount(walletContainer);
   cardForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    void pay(checkoutOf(stripe, elements, () => {}));
+    void pay(checkoutOf(stripe, elements, { abandon: () => {}, email: cardEmailOf(cardForm) }));
   });
 }
 
 /**
+ * @typedef {object} CheckoutChoice
+ * @property {() => void} abandon
+ * @property {string | null} email the address the visitor shared, or null
+ */
+
+/**
  * @param {StripeClient} stripe
  * @param {StripeElements} elements
- * @param {() => void} abandon
+ * @param {CheckoutChoice} choice
  * @returns {Checkout}
  */
-function checkoutOf(stripe, elements, abandon) {
+function checkoutOf(stripe, elements, { abandon, email }) {
   return {
     submit: async () => messageOf((await elements.submit()).error),
     confirm: async (clientSecret) =>
-      messageOf((await stripe.confirmPayment({ elements, clientSecret, redirect: 'if_required', confirmParams: { return_url: window.location.href } })).error),
+      messageOf((await stripe.confirmPayment({ elements, clientSecret, redirect: 'if_required', confirmParams: confirmParamsOf(email) })).error),
     abandon,
   };
+}
+
+/**
+ * The address goes on the payment method's billing details, where the API reads it at each email and nowhere else (decision 062).
+ * Stripe may copy a wallet's address there by itself; passing it again costs nothing.
+ * @param {string | null} email
+ */
+export function confirmParamsOf(email) {
+  const returnUrl = { return_url: window.location.href };
+  return email === null ? returnUrl : { ...returnUrl, payment_method_data: { billing_details: { email } } };
+}
+
+/**
+ * @param {Record<string, unknown>} event
+ * @returns {string | null}
+ */
+export function walletEmailOf(event) {
+  const billingDetails = /** @type {{ email?: unknown } | undefined} */ (event['billingDetails']);
+  return typeof billingDetails?.email === 'string' && billingDetails.email !== '' ? billingDetails.email : null;
+}
+
+/**
+ * The card form's optional field; blank shares nothing.
+ * @param {HTMLFormElement} cardForm
+ * @returns {string | null}
+ */
+export function cardEmailOf(cardForm) {
+  const input = cardForm.querySelector('input[type="email"]');
+  const email = input instanceof HTMLInputElement ? input.value.trim() : '';
+  return email === '' ? null : email;
 }
 
 /**

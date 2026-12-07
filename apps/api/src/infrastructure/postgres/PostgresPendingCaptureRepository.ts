@@ -33,13 +33,14 @@ export class PostgresPendingCaptureRepository implements PendingCaptureRepositor
   }
 
   // The state guard makes a second run, or a second API instance, a no-op that logs nothing.
-  async markPaid(sessionId: string, payment: SettledPayment): Promise<void> {
-    await this.#database.transaction(async (tx) => {
+  async markPaid(sessionId: string, payment: SettledPayment): Promise<boolean> {
+    return this.#database.transaction(async (tx) => {
       const paid = await markSessionPaid(tx, sessionId, payment);
       if (paid === undefined) {
-        return;
+        return false;
       }
       await logCaptured(tx, { sessionId, lotId: paid.lot_id }, payment);
+      return true;
     });
   }
 }

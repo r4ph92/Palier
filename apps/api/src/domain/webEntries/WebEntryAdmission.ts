@@ -27,6 +27,7 @@ export interface WebEntryPayment {
 // webToken: the session's proof for the visitor's cookie (Q45), only on the first answer; a replay already set it.
 export interface WebAdmittedEntry {
   readonly kind: WebSessionOpening['kind'];
+  readonly sessionId: string;
   readonly spot: AssignedSpot;
   readonly webToken: string | null;
 }
@@ -48,10 +49,10 @@ export class WebEntryAdmission {
       throw await this.#refuseFullLot(payment.paymentIntentId, log);
     }
     if (opening.kind === 'replayed') {
-      return { kind: 'replayed', spot: opening.session.spot, webToken: null };
+      return { kind: 'replayed', sessionId: opening.session.id, spot: opening.session.spot, webToken: null };
     }
     await this.#openBarrier(payment, opening.session.id, log);
-    return { kind: 'opened', spot: opening.session.spot, webToken };
+    return { kind: 'opened', sessionId: opening.session.id, spot: opening.session.spot, webToken };
   }
 
   async #authorizedHold({ entry, paymentIntentId }: WebEntryPayment): Promise<AuthorizedWalletHold> {

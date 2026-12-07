@@ -18,6 +18,7 @@ import {
 import { webTextLinkRequestSchema } from '../schemas/webSessionLinkSchemas.ts';
 import { SESSION_NOT_FOUND_BODY } from '../sessionNotFound.ts';
 import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
+import { AfterResponse } from './afterResponse.ts';
 import { handleWebTextLinkError } from './handleWebTextLinkError.ts';
 import { findOwnWebSession } from './findOwnWebSession.ts';
 import type { WebSessionRouteDependencies } from './webSessionRoutes.ts';
@@ -33,8 +34,6 @@ interface TextLimiters {
   readonly perAddress: SlidingWindowLimiter;
 }
 
-// Sent once the answer has left: the provider's delay or failure never holds the page, and the answer says nothing of it.
-type PendingTexts = WeakMap<FastifyRequest, () => Promise<void>>;
 
 // #59: the visitor's cookie proves the session; the number is used for this one text and kept nowhere (decision 060).
 export function registerWebSessionTextRoutes(server: FastifyInstance, dependencies: WebSessionRouteDependencies): void {
@@ -42,13 +41,13 @@ export function registerWebSessionTextRoutes(server: FastifyInstance, dependenci
     perSession: createSlidingWindowLimiter(WEB_TEXTS_PER_SESSION, WEB_TEXT_SESSION_WINDOW_MILLISECONDS),
     perAddress: createSlidingWindowLimiter(WEB_TEXTS_PER_ADDRESS, WEB_TEXT_ADDRESS_WINDOW_MILLISECONDS),
   };
-  const pendingTexts: PendingTexts = new WeakMap();
+  const pendingTexts = new AfterResponse();
   void server.register(async (scope) => {
     await scope.register(fastifyCookie);
     scope.setErrorHandler(handleWebTextLinkError);
     scope.post<TextLinkRoute>(
       '/v1/web/session/link-text',
-      { schema: { body: webTextLinkRequestSchema }, onResponse: async (request) => pendingTexts.get(request)?.() },
+      { schema: { body: webTextLinkRequestSchema }, onResponse: pendingTexts.run },
       (request, reply) => textLink({ request, reply, pendingTexts }, dependencies, limiters),
     );
   });
@@ -57,7 +56,7 @@ export function registerWebSessionTextRoutes(server: FastifyInstance, dependenci
 interface TextLinkExchange {
   readonly request: FastifyRequest<TextLinkRoute>;
   readonly reply: FastifyReply;
-  readonly pendingTexts: PendingTexts;
+  readonly pendingTexts: AfterResponse;
 }
 
 async function textLink({ request, reply, pendingTexts }: TextLinkExchange, dependencies: WebSessionRouteDependencies, limiters: TextLimiters): Promise<FastifyReply> {
@@ -70,7 +69,7 @@ async function textLink({ request, reply, pendingTexts }: TextLinkExchange, depe
   const to = requirePhoneNumber(request.body.phone);
   requireAllowed(limiters, { sessionKey: hashSessionToken(found.token), address: request.ip });
   const text: TextMessage = { to, body: sessionLinkText(found.record, { webOrigin: messaging.webOrigin, token: found.token }, request.body.language) };
-  pendingTexts.set(request, () => deliver(text, { sender: messaging.texts, sessionId: found.record.id, log: request.log }));
+  pendingTexts.schedule(request, () => deliver(text, { sender: messaging.texts, sessionId: found.record.id, log: request.log }));
   return reply.status(ACCEPTED).send();
 }
 

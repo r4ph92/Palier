@@ -169,6 +169,29 @@ h1::after {
   margin: 8px 0 16px;
 }
 
+/* #58: the card form's optional address, a field like the session page's phone, in the text face since it is not a number. */
+.card-email label {
+  display: block;
+  font-weight: 600;
+}
+
+.card-email input {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 1rem var(--font-text);
+}
+
+.card-email input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
 .primary {
   width: 100%;
   min-height: 48px;
