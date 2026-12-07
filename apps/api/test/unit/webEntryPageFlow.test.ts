@@ -64,6 +64,13 @@ function showPage(language: Language = 'fr'): EntryPage {
 }
 
 const noWait = () => Promise.resolve();
+function within<Element extends HTMLElement = HTMLElement>(parent: ParentNode, selector: string): Element {
+  const found = parent.querySelector<Element>(selector);
+  if (found === null) {
+    throw new Error(`Missing ${selector}`);
+  }
+  return found;
+}
 const visible = (element: HTMLElement) => !element.hidden;
 
 describe('web entry page', () => {
@@ -85,23 +92,23 @@ describe('web entry page', () => {
   it('reads the notice above the wallet and the card button, inside the payment block', () => {
     const page = showPage();
 
-    const line = page.payment.querySelector('.notice > p');
-    expect(line?.textContent).toBe(translations.fr.noticeLine);
-    expect(line?.textContent).toContain('Stripe conserve votre moyen de paiement');
-    expect(line?.textContent).toContain('même au-delà de 24 h');
-    expect(line?.textContent).toContain('90 jours');
-    const following = (target: Element) => line!.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING;
-    expect(following(page.payment.querySelector('#wallet')!)).toBeTruthy();
-    expect(following(page.payment.querySelector('#card-pay')!)).toBeTruthy();
+    const line = within(page.payment, '.notice > p');
+    expect(line.textContent).toBe(translations.fr.noticeLine);
+    expect(line.textContent).toContain('Stripe conserve votre moyen de paiement');
+    expect(line.textContent).toContain('même au-delà de 24 h');
+    expect(line.textContent).toContain('90 jours');
+    const following = (target: Element) => line.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(following(within(page.payment, '#wallet'))).toBeTruthy();
+    expect(following(within(page.payment, '#card-pay'))).toBeTruthy();
   });
 
   it('unfolds « Vos renseignements » in place, with what is kept and what is not', () => {
     const page = showPage();
-    const details = page.payment.querySelector('details')!;
+    const details = within<HTMLDetailsElement>(page.payment, 'details');
 
     expect(details.open).toBe(false);
-    expect(details.querySelector('summary')?.textContent).toBe('Vos renseignements');
-    details.querySelector('summary')!.click();
+    expect(within(details, 'summary').textContent).toBe('Vos renseignements');
+    within(details, 'summary').click();
     expect(details.open).toBe(true);
 
     const text = details.textContent ?? '';
