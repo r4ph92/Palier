@@ -295,3 +295,8 @@ curl -X DELETE localhost:3000/v1/test/clock
 
 - `DELETE /v1/dashboard/lots/:id/aisles/:aisleId` : domaine `domain/dashboard/aisleRemoval.ts`, port `AisleRemovalRepository`, dépôt `PostgresAisleRemovalRepository` et `aisleRemovalStatements.ts`. Une allée retirée garde sa ligne (`aisle.retired_at`) ; tout lecteur d'allée filtre avec `liveAisle()`, comme `liveSpot()` pour les places. Règles et preuve : `docs/decisions/050`.
 - Page du plan : `AisleRowActions.tsx` (modifier, retirer, question de retrait), `useAisleRemoval.ts`, ligne d'état dans `aisleStatus.ts`. Textes : `i18n/frAisleRemoval.ts` et `enAisleRemoval.ts`.
+
+## Retrait d'un niveau (#162)
+
+- `DELETE /v1/dashboard/lots/:id/levels/:levelId` : domaine `domain/dashboard/levelRemoval.ts`, port `LevelRemovalRepository`, dépôt `PostgresLevelRemovalRepository` et `levelRemovalStatements.ts`. Un niveau retiré garde sa ligne (`level.retired_at`) ; tout lecteur de niveau filtre avec `liveLevel()`. Règles et preuve : `docs/decisions/053`.
+- Page du plan : `LevelRowActions.tsx` (renommer, retirer, question de retrait), `levelRemovalSummary.ts` (allées, places et voie de sortie nommées par la question), `useLevelRemoval.ts` sur le crochet partagé `useMapRemoval.ts`. Textes : `i18n/frLevelRemoval.ts` et `enLevelRemoval.ts`.
