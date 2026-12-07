@@ -17,3 +17,5 @@
 
 - Seul le navigateur qui a servi à entrer retrouve la session : un autre navigateur, une navigation privée fermée ou des témoins effacés la perdent (les deux autres preuves de Q45 restent à faire).
 - `POST /v1/web/entries` ne refuse pas une seconde entrée au même navigateur : seule la page l'évite, en montrant la session.
+
+**Addendum (#59, 2026-12-07).** Un second chemin pose le témoin : le lien envoyé par texto, `<WEB_ORIGIN>/session#<jeton>`. La page lit le fragment, le retire de l'adresse et l'envoie dans le corps de `POST /v1/web/session/claim`, qui le cherche par `findWebSession` et pose le témoin habituel, sauf si le navigateur en porte déjà un qui nomme une autre session ouverte. Le point 1 tient toujours : aucune route serveur ne lit une adresse, et le jeton n'apparaît dans aucune ligne de requête. La première limite connue tombe pour qui a reçu le lien. Détails : `docs/decisions/060`.

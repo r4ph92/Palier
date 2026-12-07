@@ -351,6 +351,13 @@ Sans limite : les routes de barrière (`/v1/gates`, décision 031 ; la clé d'ap
 - Page : `http/web/page/session.html`, `sessionPage.js`, `sessionRender.js`, `sessionText.js`, servie à `/session`. Tests : `webSessionRoutes.test.ts`, `webSessionPage.test.ts` sous jsdom.
 - Pour essayer : entrer par `/q/<jeton>` avec `PAYMENTS_SIMULATION=success`, toucher « Voir ma session », puis rouvrir le lien du QR : la page de session revient.
 
+## Lien de session par texto (#59)
+
+- Règles et choix : `docs/decisions/060` (et l'addendum de 057). Aucune migration.
+- API : port `domain/messages/TextMessageSender.ts`, `northAmericanPhoneNumber.ts`, `domain/webEntries/sessionLinkText.ts` ; `config/messageDelivery.ts` (`MESSAGE_DELIVERY`), `readWebOrigin` (`WEB_ORIGIN`) ; `infrastructure/messages/MessageCapture.ts` et `composeMessaging.ts`, à réutiliser par #58 pour `EmailSender` ; routes `http/web/webSessionRoutes.ts` (`POST /v1/web/session/claim`) et `webSessionTextRoutes.ts` (`POST /v1/web/session/link-text`), `http/demo/demoMessageRoutes.ts` (`GET /demo/messages`).
+- Page : `sessionClaim.js` (fragment du lien), `sessionTextLink.js` (formulaire). Tests : `webSessionClaim.test.ts`, `webSessionLinkText.test.ts`, `webSessionTextPrivacy.test.ts`, `webSessionTextLinkPage.test.ts`, `messageDelivery.test.ts`.
+- Pour essayer : `MESSAGE_DELIVERY=captured` et `WEB_ORIGIN=http://127.0.0.1:3000` dans `apps/api/.env`, entrer par `/q/<jeton>`, attendre la confirmation de l'entrée (boucle de la console de démonstration), saisir 514 555-0142 sur `/session`, puis ouvrir le lien affiché à `/demo/messages` dans une fenêtre privée.
+
 ## Purge et anonymisation à 90 jours (#80)
 
 - Règles et choix : `docs/decisions/059`. Migration 0058 : `anonymized_at`, troisième branche du `CHECK parking_session_identity_complete`, index `parking_session_awaiting_anonymization_index`.
