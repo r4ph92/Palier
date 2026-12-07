@@ -70,7 +70,7 @@ export const parkingLot = pgTable(
 );
 
 // Named once, so the dashboard's writes read a refused insert by the constraint that refused it.
-// The aisle code and minor are partial: a retired aisle keeps them for its history, and they are free again for a new aisle.
+// The level code, aisle code and minor are partial: a retired level or aisle keeps them for its history, and they are free again.
 export const LEVEL_CODE_UNIQUE = 'level_lot_id_code_unique';
 export const AISLE_CODE_UNIQUE = 'aisle_level_id_code_unique';
 export const AISLE_MINOR_UNIQUE = 'aisle_lot_id_beacon_minor_unique';
@@ -87,9 +87,11 @@ export const level = pgTable(
       .references(() => parkingLot.id),
     code: text('code').notNull(),
     displayOrder: integer('display_order').notNull(),
+    // Set when an operator removes a level whose retired aisles past visits still point at (decision 053).
+    retiredAt: timestamp('retired_at', { withTimezone: true }),
   },
   (table) => [
-    unique(LEVEL_CODE_UNIQUE).on(table.lotId, table.code),
+    uniqueIndex(LEVEL_CODE_UNIQUE).on(table.lotId, table.code).where(sql`${table.retiredAt} is null`),
     unique('level_id_lot_id_unique').on(table.id, table.lotId),
   ],
 );

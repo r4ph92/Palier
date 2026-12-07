@@ -159,7 +159,7 @@ describe('adding an aisle in Postgres', () => {
     expect(await repositoryOn(scripted).addAisle(ROY_OPERATOR, placement, aisleA)).toBe('WRITTEN');
 
     const insert = scripted.statement('insert-aisle');
-    expect(insert?.text).toMatch(/where level\.id = \$4 and level\.lot_id = \$5 and parking_lot\.operator_id = \$6/);
+    expect(insert?.text).toMatch(/where level\.id = \$4 and level\.lot_id = \$5 and level\.retired_at is null and parking_lot\.operator_id = \$6/);
     expect(insert?.params).toEqual(['A', 1, '{"x":0,"y":0,"width":100,"height":40}', LEVEL_P1, GARAGE_ROY_NORD, ROY_OPERATOR]);
   });
 
