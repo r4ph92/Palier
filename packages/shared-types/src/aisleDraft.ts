@@ -3,6 +3,7 @@ import { AISLE_RECTANGLE_KEYS, GRID_CHECK_OF, type AisleRectangleKey } from './a
 import type { DashboardErrorCode } from './dashboard.ts';
 import { isValidDisplayText } from './displayText.ts';
 import { fieldErrorsOf, isWholeNumberWithin, type FieldErrors } from './fieldErrors.ts';
+import { isLatinCode } from './latinCode.ts';
 import type { AisleRectangle } from './parkingSessions.ts';
 
 export const AISLE_CODE_LENGTH = { minimum: 1, maximum: 10 } as const;
@@ -49,7 +50,7 @@ function rectangleChecksOf(rectangle: AisleRectangle): (readonly [AisleRectangle
 
 // The exit lane's code is reserved to it on every level, so no aisle a driver parks in can be read as the exit.
 function codeErrorOf(code: string): AisleDraftErrorCode | null {
-  if (!isValidDisplayText(code, AISLE_CODE_LENGTH)) {
+  if (!isValidDisplayText(code, AISLE_CODE_LENGTH) || !isLatinCode(code)) {
     return 'AISLE_CODE_INVALID';
   }
   return code === EXIT_LANE_CODE ? 'AISLE_CODE_RESERVED' : null;
