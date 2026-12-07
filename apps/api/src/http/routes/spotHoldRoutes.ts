@@ -1,12 +1,14 @@
 import type { CurrentSpotHoldResponse, SpotHold as SpotHoldBody } from '@palier/shared-types';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import type { DriverAccess } from '../../domain/drivers/driverSessions.ts';
 import { releaseSpotHold } from '../../domain/spotHolds/releaseSpotHold.ts';
 import { requestSpotHold, type SpotHoldRequestDependencies } from '../../domain/spotHolds/requestSpotHold.ts';
+import { SPOT_HOLD_ATTEMPT_WINDOW_MILLISECONDS, SPOT_HOLD_BURST_WINDOW_MILLISECONDS } from '../../domain/spotHolds/spotHoldAttemptLimit.ts';
 import type { SpotHold } from '../../domain/spotHolds/SpotHold.ts';
 import { SpotHoldRefusedError } from '../../domain/spotHolds/SpotHoldRefusedError.ts';
 import type { SpotHoldRepository } from '../../domain/spotHolds/SpotHoldRepository.ts';
 import type { Clock } from '../../domain/time/Clock.ts';
+import { allowReportingLimit, reportLimitReached } from '../reportLimitReached.ts';
 import { consentedDriverGuards } from '../requireConsent.ts';
 import { signedInDriver } from '../requireDriver.ts';
 import {
@@ -45,12 +47,25 @@ type Guards = ReturnType<typeof consentedDriverGuards>;
 
 export function registerSpotHoldRoutes(server: FastifyInstance, driverAccess: DriverAccess, dependencies: SpotHoldRouteDependencies): void {
   const onRequest = consentedDriverGuards(driverAccess);
+  const reporting = { ...dependencies, services: withLimitReports(dependencies.services, server.log) };
   void server.register(async (scope) => {
     scope.setErrorHandler(handleSpotHoldError);
-    registerPlaceRoute(scope, onRequest, dependencies);
-    registerReleaseRoute(scope, onRequest, dependencies);
-    registerReadRoute(scope, onRequest, dependencies);
+    registerPlaceRoute(scope, onRequest, reporting);
+    registerReleaseRoute(scope, onRequest, reporting);
+    registerReadRoute(scope, onRequest, reporting);
   });
+}
+
+// The limiters run in the domain, which has no request logger: they are wrapped once here, so a driver is reported once per window.
+function withLimitReports(services: SpotHoldServices | undefined, log: FastifyBaseLogger): SpotHoldServices | undefined {
+  if (services === undefined) {
+    return undefined;
+  }
+  return {
+    ...services,
+    attempts: reportLimitReached(services.attempts, { name: 'hold-attempts', windowMilliseconds: SPOT_HOLD_ATTEMPT_WINDOW_MILLISECONDS, log }),
+    bursts: { allow: allowReportingLimit(services.bursts, { name: 'hold-bursts', windowMilliseconds: SPOT_HOLD_BURST_WINDOW_MILLISECONDS, log }) },
+  };
 }
 
 function registerPlaceRoute(scope: FastifyInstance, onRequest: Guards, { services, clock }: SpotHoldRouteDependencies): void {

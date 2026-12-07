@@ -1,6 +1,7 @@
 import type { ParkedPresumptionRefusalCode, ParkedSpotAnswerRefusalCode, SpotTakenRefusalCode } from '@palier/shared-types';
 import { canonicalSpotNumber } from '@palier/shared-types/spotNumber';
 import type { FastifyBaseLogger, FastifyReply } from 'fastify';
+import { PARKED_ATTEMPT_WINDOW_MILLISECONDS } from '../domain/parkingSessions/parkedAttemptLimits.ts';
 
 const BAD_REQUEST = 400;
 const CONFLICT = 409;
@@ -15,6 +16,8 @@ export const ENTRY_NOT_CONFIRMED_BODY = {
   error: 'ENTRY_NOT_CONFIRMED',
   message: 'The entry loop has not confirmed this session yet.',
 } as const;
+// The whole window, which is always enough to clear the limit.
+export const PARKED_RETRY_AFTER_SECONDS = PARKED_ATTEMPT_WINDOW_MILLISECONDS / 1000;
 const TOO_MANY_ATTEMPTS_MESSAGE = 'Too many attempts. Try again in a few minutes.';
 export const TOO_MANY_PARKED_ANSWERS_BODY = { statusCode: TOO_MANY_REQUESTS, error: 'TOO_MANY_PARKED_ANSWERS', message: TOO_MANY_ATTEMPTS_MESSAGE } as const satisfies RefusalBody<ParkedSpotAnswerRefusalCode>;
 export const TOO_MANY_PARKED_SIGNALS_BODY = { statusCode: TOO_MANY_REQUESTS, error: 'TOO_MANY_PARKED_SIGNALS', message: TOO_MANY_ATTEMPTS_MESSAGE } as const satisfies RefusalBody<ParkedPresumptionRefusalCode>;

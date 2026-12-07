@@ -1,6 +1,7 @@
 import type { EntryRefusalBody, EntryRefusalCode } from '@palier/shared-types';
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { EntryRefusedError } from '../../domain/entries/EntryRefusedError.ts';
+import { ENTRY_WINDOW_MINUTES } from '../../domain/entries/entryLimit.ts';
 import { handleServerError } from '../handleServerError.ts';
 import { logLotRefusalCause } from '../logLotRefusalCause.ts';
 
@@ -21,6 +22,9 @@ const STATUS_BY_REASON: Record<EntryRefusalCode, number> = {
   TARIFF_CHANGED: 409,
 };
 
+// The whole window, which is always enough to clear the limit.
+const RETRY_AFTER_SECONDS = ENTRY_WINDOW_MINUTES * 60;
+
 export function handleEntryError(error: FastifyError, request: FastifyRequest, reply: FastifyReply): FastifyReply {
   const refusal = refusalOf(error);
   if (refusal === undefined) {
@@ -28,6 +32,9 @@ export function handleEntryError(error: FastifyError, request: FastifyRequest, r
   }
   logLotRefusalCause(refusal.cause, request, 'entry refused');
   const statusCode = STATUS_BY_REASON[refusal.reason];
+  if (refusal.reason === 'TOO_MANY_ENTRIES') {
+    reply.header('Retry-After', RETRY_AFTER_SECONDS);
+  }
   const body: EntryRefusalBody = { statusCode, error: refusal.reason, message: refusal.message };
   const { authorizedCents, tariff } = refusal;
   return reply.status(statusCode).send({

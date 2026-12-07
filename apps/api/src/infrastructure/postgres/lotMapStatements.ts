@@ -6,10 +6,11 @@ import type { AislePlacement, LevelPlacement } from '../../domain/dashboard/LotM
 import type { RecordedBatteryReading } from '../../domain/equipment/batteryReadings.ts';
 import { beaconBatteryAssignment } from './beaconBatteryAssignment.ts';
 import { liveAisle } from './liveAisle.ts';
+import { liveLevel } from './liveLevel.ts';
 import { liveSpot } from './liveSpot.ts';
 import type { OwnedLot } from './lockParkingLot.ts';
 
-// Levels in display order, live aisles by code with the exit lane last; a lot with no level reads as one row of nulls.
+// Live levels in display order, live aisles by code with the exit lane last; a lot with no level reads as one row of nulls.
 // The spot count is the aisle's live spots, the ones a removal takes with it.
 export function readLotMapStatement({ operatorId, lotId }: OwnedLot): SQL {
   return sql`
@@ -19,19 +20,19 @@ export function readLotMapStatement({ operatorId, lotId }: OwnedLot): SQL {
       aisle.beacon_battery_percent, aisle.beacon_battery_reported_at,
       (select count(*)::int from spot where spot.aisle_id = aisle.id and spot.lot_id = aisle.lot_id and ${liveSpot()}) as spot_count
     from parking_lot
-    left join level on level.lot_id = parking_lot.id
+    left join level on level.lot_id = parking_lot.id and ${liveLevel()}
     left join aisle on aisle.level_id = level.id and ${liveAisle()}
     where parking_lot.id = ${lotId} and parking_lot.operator_id = ${operatorId}
     order by level.display_order, level.code, aisle.is_exit_lane, aisle.code`;
 }
 
-// Appends after the last level; no row when the lot already has MAX_LEVELS_PER_LOT levels.
+// Appends after the last live level; no row when the lot already has MAX_LEVELS_PER_LOT live levels.
 export function insertLevelStatement({ operatorId, lotId }: OwnedLot, code: string): SQL {
   return sql`
     insert into level (lot_id, code, display_order)
     select parking_lot.id, ${code}, coalesce(max(level.display_order), 0) + 1
     from parking_lot
-    left join level on level.lot_id = parking_lot.id
+    left join level on level.lot_id = parking_lot.id and ${liveLevel()}
     where parking_lot.id = ${lotId} and parking_lot.operator_id = ${operatorId}
     group by parking_lot.id
     having count(level.id) < ${MAX_LEVELS_PER_LOT}
@@ -46,16 +47,16 @@ export function insertExitLaneStatement(operatorId: string, levelId: string): SQ
     select level.id, level.lot_id, ${EXIT_LANE_CODE}, ${EXIT_LANE_MINOR}, true
     from level
     join parking_lot on parking_lot.id = level.lot_id
-    where level.id = ${levelId} and parking_lot.operator_id = ${operatorId}
+    where level.id = ${levelId} and ${liveLevel()} and parking_lot.operator_id = ${operatorId}
     on conflict (lot_id, beacon_minor) where retired_at is null do nothing`;
 }
 
-// In display order, the order the map shows.
+// Live levels in display order, the order the map shows.
 export function readLevelIdsStatement({ operatorId, lotId }: OwnedLot): SQL {
   return sql`
     select level.id from level
     join parking_lot on parking_lot.id = level.lot_id
-    where level.lot_id = ${lotId} and parking_lot.operator_id = ${operatorId}
+    where level.lot_id = ${lotId} and ${liveLevel()} and parking_lot.operator_id = ${operatorId}
     order by level.display_order, level.code`;
 }
 
@@ -65,27 +66,27 @@ export function reorderLevelsStatement({ operatorId, lotId }: OwnedLot, levelIds
   return sql`
     update level set display_order = ordered.position::int
     from unnest(array[${ids}]::uuid[]) with ordinality as ordered(id, position), parking_lot
-    where level.id = ordered.id and level.lot_id = ${lotId}
+    where level.id = ordered.id and level.lot_id = ${lotId} and ${liveLevel()}
       and parking_lot.id = level.lot_id and parking_lot.operator_id = ${operatorId}`;
 }
 
-// No row when the level is not one of this lot's.
+// No row when the level is retired or not one of this lot's.
 export function insertAisleStatement(operatorId: string, { lotId, levelId }: LevelPlacement, aisle: AisleDraft): SQL {
   return sql`
     insert into aisle (level_id, lot_id, code, beacon_minor, map_polygon)
     select level.id, level.lot_id, ${aisle.code}, ${aisle.beaconMinor}, ${JSON.stringify(aisle.rectangle)}::jsonb
     from level
     join parking_lot on parking_lot.id = level.lot_id
-    where level.id = ${levelId} and level.lot_id = ${lotId} and parking_lot.operator_id = ${operatorId}
+    where level.id = ${levelId} and level.lot_id = ${lotId} and ${liveLevel()} and parking_lot.operator_id = ${operatorId}
     returning id`;
 }
 
-// No row when the level is not one of this operator's lot.
+// No row when the level is retired or not one of this operator's lot.
 export function renameLevelStatement(operatorId: string, { lotId, levelId }: LevelPlacement, code: string): SQL {
   return sql`
     update level set code = ${code}
     from parking_lot
-    where level.id = ${levelId} and level.lot_id = ${lotId} and parking_lot.id = level.lot_id and parking_lot.operator_id = ${operatorId}
+    where level.id = ${levelId} and level.lot_id = ${lotId} and ${liveLevel()} and parking_lot.id = level.lot_id and parking_lot.operator_id = ${operatorId}
     returning level.id`;
 }
 

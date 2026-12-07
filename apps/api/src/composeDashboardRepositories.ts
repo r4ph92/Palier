@@ -2,6 +2,7 @@ import type { ServerDependencies } from './http/buildServer.ts';
 import type { Database } from './infrastructure/postgres/database.ts';
 import { PostgresAisleMinorRepository } from './infrastructure/postgres/PostgresAisleMinorRepository.ts';
 import { PostgresAisleRemovalRepository } from './infrastructure/postgres/PostgresAisleRemovalRepository.ts';
+import { PostgresLevelRemovalRepository } from './infrastructure/postgres/PostgresLevelRemovalRepository.ts';
 import { PostgresExitIdentificationReader } from './infrastructure/postgres/PostgresExitIdentificationReader.ts';
 import { PostgresGateSecretRepository } from './infrastructure/postgres/PostgresGateSecretRepository.ts';
 import { PostgresLevelOccupancyReader } from './infrastructure/postgres/PostgresLevelOccupancyReader.ts';
@@ -24,6 +25,7 @@ type DashboardRepositories = Pick<
   | 'lotMaps'
   | 'aisleMinors'
   | 'aisleRemovals'
+  | 'levelRemovals'
   | 'lotEquipment'
   | 'lotSpots'
   | 'spotChecks'
@@ -43,6 +45,7 @@ export function composeDashboardRepositories(database: Database): DashboardRepos
     lotMaps: new PostgresLotMapRepository(database),
     aisleMinors: new PostgresAisleMinorRepository(database),
     aisleRemovals: new PostgresAisleRemovalRepository(database),
+    levelRemovals: new PostgresLevelRemovalRepository(database),
     lotEquipment: new PostgresLotEquipmentReader(database),
     lotSpots: new PostgresLotSpotRepository(database),
     spotChecks: new PostgresSpotCheckRepository(database),

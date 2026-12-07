@@ -12,16 +12,17 @@ import {
   LOT_BUSY_BODY,
   refusalSender,
   replyBlankSpotNumber,
+  PARKED_RETRY_AFTER_SECONDS,
   SESSION_CLOSED_BODY,
   TOO_MANY_SPOT_REPORTS_BODY,
 } from '../parkedRefusals.ts';
+import { reportLimitReached } from '../reportLimitReached.ts';
 import { createSlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { driverLimit } from '../driverLimit.ts';
 import { PARKED_ATTEMPT_WINDOW_MILLISECONDS, SPOT_REPORT_ATTEMPT_LIMIT } from '../../domain/parkingSessions/parkedAttemptLimits.ts';
 import { SESSION_NOT_FOUND_BODY } from '../sessionNotFound.ts';
 
 const CONFLICT = 409;
-const RETRY_AFTER_SECONDS = PARKED_ATTEMPT_WINDOW_MILLISECONDS / 1000;
 
 interface SpotTakenRoute {
   readonly Params: EntrySessionParameters;
@@ -44,9 +45,13 @@ const sendRefusal = refusalSender<SpotTakenRefusal, SpotTakenRefusalCode>(
 export function registerSpotTakenRoute(server: FastifyInstance, driverAccess: DriverAccess, reports: SpotTakenReportRepository): void {
   const onRequest = consentedDriverGuards(driverAccess);
   const schema = { params: entrySessionParametersSchema, body: spotTakenRequestSchema, response: { 200: spotTakenResponseSchema } };
-  const limiter = createSlidingWindowLimiter(SPOT_REPORT_ATTEMPT_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS);
+  const limiter = reportLimitReached(createSlidingWindowLimiter(SPOT_REPORT_ATTEMPT_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS), {
+    name: 'spot-reports',
+    windowMilliseconds: PARKED_ATTEMPT_WINDOW_MILLISECONDS,
+    log: server.log,
+  });
   // A blank number is refused before the count; every other report counts, accepted or refused, before the lot lock is taken.
-  const preHandler = [refuseBlankSpotNumber, driverLimit(limiter, TOO_MANY_SPOT_REPORTS_BODY, RETRY_AFTER_SECONDS)];
+  const preHandler = [refuseBlankSpotNumber, driverLimit(limiter, TOO_MANY_SPOT_REPORTS_BODY, PARKED_RETRY_AFTER_SECONDS)];
   server.post<SpotTakenRoute>('/v1/entries/:sessionId/spot-taken', { onRequest, schema, preHandler }, (request, reply) => report(reports, request, reply));
 }
 

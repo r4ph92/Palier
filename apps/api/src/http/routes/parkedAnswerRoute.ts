@@ -6,7 +6,8 @@ import { consentedDriverGuards } from '../requireConsent.ts';
 import { signedInDriver } from '../requireDriver.ts';
 import { entrySessionParametersSchema, type EntrySessionParameters } from '../schemas/entrySchemas.ts';
 import { parkedSpotAnswerRequestSchema, parkedSpotAnswerResponseSchema } from '../schemas/parkingSessionSchemas.ts';
-import { isBlankSpotNumber, LOT_BUSY_BODY, refusalSender, replyBlankSpotNumber, SESSION_CLOSED_BODY, TOO_MANY_PARKED_ANSWERS_BODY } from '../parkedRefusals.ts';
+import { isBlankSpotNumber, LOT_BUSY_BODY, PARKED_RETRY_AFTER_SECONDS, refusalSender, replyBlankSpotNumber, SESSION_CLOSED_BODY, TOO_MANY_PARKED_ANSWERS_BODY } from '../parkedRefusals.ts';
+import { reportLimitReached } from '../reportLimitReached.ts';
 import { createSlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { driverLimit } from '../driverLimit.ts';
 import { PARKED_ANSWER_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS } from '../../domain/parkingSessions/parkedAttemptLimits.ts';
@@ -37,7 +38,12 @@ const sendRefusal = refusalSender<ParkedAnswerRefusal, ParkedSpotAnswerRefusalCo
 export function registerParkedAnswerRoute(server: FastifyInstance, driverAccess: DriverAccess, answers: ParkedAnswerRepository): void {
   const onRequest = consentedDriverGuards(driverAccess);
   const schema = { params: entrySessionParametersSchema, body: parkedSpotAnswerRequestSchema, response: { 200: parkedSpotAnswerResponseSchema } };
-  const preHandler = driverLimit(createSlidingWindowLimiter(PARKED_ANSWER_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS), TOO_MANY_PARKED_ANSWERS_BODY);
+  const limiter = reportLimitReached(createSlidingWindowLimiter(PARKED_ANSWER_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS), {
+    name: 'parked-answers',
+    windowMilliseconds: PARKED_ATTEMPT_WINDOW_MILLISECONDS,
+    log: server.log,
+  });
+  const preHandler = driverLimit(limiter, TOO_MANY_PARKED_ANSWERS_BODY, PARKED_RETRY_AFTER_SECONDS);
   server.post<AnswerRoute>('/v1/entries/:sessionId/spot', { onRequest, schema, preHandler }, (request, reply) => answer(answers, request, reply));
 }
 

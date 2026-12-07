@@ -9,6 +9,8 @@ export class FakeBeaconDiagnosticPort implements BeaconDiagnosticPort {
   private readonly listeners = new Map<string, Set<Listener>>();
 
   failure: Error | null = null;
+  journal: StatusEvent[] = [];
+  journalFailure: Error | null = null;
 
   start(uuid: string, major: number): Promise<void> {
     this.commands.push(`start ${uuid} ${major}`);
@@ -18,6 +20,15 @@ export class FakeBeaconDiagnosticPort implements BeaconDiagnosticPort {
   stop(): Promise<void> {
     this.commands.push('stop');
     return Promise.resolve();
+  }
+
+  stopKeepAlive(): Promise<void> {
+    this.commands.push('stopKeepAlive');
+    return Promise.resolve();
+  }
+
+  readJournal(): Promise<readonly StatusEvent[]> {
+    return this.journalFailure === null ? Promise.resolve(this.journal) : Promise.reject(this.journalFailure);
   }
 
   addListener(event: 'onRanging', listener: (event: RangingEvent) => void): Subscription;

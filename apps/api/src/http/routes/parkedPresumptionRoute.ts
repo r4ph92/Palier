@@ -4,7 +4,8 @@ import type { DriverAccess } from '../../domain/drivers/driverSessions.ts';
 import type { ParkedPresumption, ParkedPresumptionRepository, WalkingSignal } from '../../domain/parkingSessions/ParkedPresumption.ts';
 import { isStorableDate } from '../../domain/time/storableDate.ts';
 import { consentedDriverGuards } from '../requireConsent.ts';
-import { ENTRY_NOT_CONFIRMED_BODY, LOT_BUSY_BODY, refusalSender, SESSION_CLOSED_BODY, TOO_MANY_PARKED_SIGNALS_BODY } from '../parkedRefusals.ts';
+import { ENTRY_NOT_CONFIRMED_BODY, LOT_BUSY_BODY, PARKED_RETRY_AFTER_SECONDS, refusalSender, SESSION_CLOSED_BODY, TOO_MANY_PARKED_SIGNALS_BODY } from '../parkedRefusals.ts';
+import { reportLimitReached } from '../reportLimitReached.ts';
 import { createSlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { driverLimit } from '../driverLimit.ts';
 import { PARKED_ATTEMPT_WINDOW_MILLISECONDS, PARKED_SIGNAL_LIMIT } from '../../domain/parkingSessions/parkedAttemptLimits.ts';
@@ -32,7 +33,12 @@ const sendRefusal = refusalSender<Exclude<ParkedPresumption['outcome'], 'recorde
 export function registerParkedPresumptionRoute(server: FastifyInstance, driverAccess: DriverAccess, presumptions: ParkedPresumptionRepository): void {
   const onRequest = consentedDriverGuards(driverAccess);
   const schema = { params: entrySessionParametersSchema, body: parkedPresumptionRequestSchema, response: { 200: parkedPresumptionResponseSchema } };
-  const preHandler = driverLimit(createSlidingWindowLimiter(PARKED_SIGNAL_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS), TOO_MANY_PARKED_SIGNALS_BODY);
+  const limiter = reportLimitReached(createSlidingWindowLimiter(PARKED_SIGNAL_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS), {
+    name: 'parked-signals',
+    windowMilliseconds: PARKED_ATTEMPT_WINDOW_MILLISECONDS,
+    log: server.log,
+  });
+  const preHandler = driverLimit(limiter, TOO_MANY_PARKED_SIGNALS_BODY, PARKED_RETRY_AFTER_SECONDS);
   server.post<ParkedRoute>('/v1/entries/:sessionId/parked', { onRequest, schema, preHandler }, (request, reply) => presume(presumptions, request, reply));
 }
 

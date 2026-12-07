@@ -6,6 +6,7 @@ import { createSlidingWindowLimiter } from '../../src/http/slidingWindowLimiter.
 import { authorizationFor, FakeDriverRepository, julie, marc } from './fakeDriverRepository.ts';
 
 const MINUTE = 60 * 1000;
+const RETRY_AFTER_SECONDS = 600;
 const REFUSAL = { statusCode: 429, error: 'TOO_MANY_TESTS', message: 'Too many attempts. Try again in a few minutes.' } as const;
 
 describe('driverLimit preHandler', () => {
@@ -13,11 +14,11 @@ describe('driverLimit preHandler', () => {
 
   afterEach(() => server.close());
 
-  async function rig(limit: number, retryAfterSeconds?: number) {
+  async function rig(limit: number) {
     const driverRepository = new FakeDriverRepository();
     const handler = vi.fn();
     server = Fastify();
-    const preHandler = driverLimit(createSlidingWindowLimiter(limit, MINUTE), REFUSAL, retryAfterSeconds);
+    const preHandler = driverLimit(createSlidingWindowLimiter(limit, MINUTE), REFUSAL, RETRY_AFTER_SECONDS);
     server.post('/limited', { onRequest: requireDriver(driverRepository.sessions), preHandler }, async () => {
       handler();
       return { done: true };
@@ -36,7 +37,7 @@ describe('driverLimit preHandler', () => {
     expect(handler).toHaveBeenCalledTimes(2);
   });
 
-  it('refuses the request past the limit with the given body, and the handler does not run', async () => {
+  it('refuses the request past the limit with the given body and Retry-After, and the handler does not run', async () => {
     const { send, handler } = await rig(1);
     await send();
 
@@ -44,17 +45,8 @@ describe('driverLimit preHandler', () => {
 
     expect(response.statusCode).toBe(429);
     expect(response.json()).toEqual(REFUSAL);
-    expect(response.headers['retry-after']).toBeUndefined();
-    expect(handler).toHaveBeenCalledTimes(1);
-  });
-
-  it('sends Retry-After when the route gives one', async () => {
-    const { send } = await rig(1, 600);
-    await send();
-
-    const response = await send();
-
     expect(response.headers['retry-after']).toBe('600');
+    expect(handler).toHaveBeenCalledTimes(1);
   });
 
   it('counts each driver on their own', async () => {
