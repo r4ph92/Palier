@@ -1,6 +1,7 @@
-import { EXIT_LANE_MINOR, PLATFORM_BEACON_UUID } from '@palier/shared-types/beacons';
+import { PLATFORM_BEACON_UUID } from '@palier/shared-types/beacons';
 import type { BeaconDiagnosticPort, RangingEvent, StatusEvent, Subscription } from './beaconDiagnosticPort';
-import { nearestAisle, type RangedBeacon } from './nearestAisle';
+import { describeBeacons, describeMinor, describeSurvival, describeWalks, formatLine, seconds } from './describeDiagnostic';
+import { nearestAisle } from './nearestAisle';
 import { survivalVerdict, type SurvivalVerdict } from './survivalVerdict';
 import { walksVerdict, type AisleReading, type Walk, type WalksVerdict } from './walkVerdict';
 
@@ -20,6 +21,8 @@ export interface DiagnosticLine {
 
 export interface DiagnosticSnapshot {
   readonly running: boolean;
+  // False once "Arrêter la localisation en arrière-plan" was tapped: only region monitoring goes on.
+  readonly keepingAlive: boolean;
   readonly startedAt: number | null;
   readonly nearestMinor: number | null;
   readonly midlineAt: number | null;
@@ -37,6 +40,7 @@ export class BeaconDiagnosticSession {
   private startedAt: number | null = null;
   private stoppedAt: number | null = null;
   private midlineAt: number | null = null;
+  private keepAliveStoppedAt: number | null = null;
   private callbackTimes: number[] = [];
   private readings: AisleReading[] = [];
   private walks: Walk[] = [];
@@ -80,6 +84,20 @@ export class BeaconDiagnosticSession {
     this.append(this.stoppedAt, 'Session arrêtée');
   }
 
+  // As after the presumption (#20): the app can be suspended, and only leaving the region should wake it.
+  stopKeepAlive(): void {
+    if (!this.isRunning() || this.keepAliveStoppedAt !== null) {
+      return;
+    }
+    this.keepAliveStoppedAt = this.now();
+    this.port.stopKeepAlive().catch((error: unknown) => {
+      // The module still keeps the app alive: the button comes back so the check can be retried.
+      this.keepAliveStoppedAt = null;
+      this.onCommandFailed('arrêt de la localisation', error);
+    });
+    this.publish();
+  }
+
   markMidline(): void {
     if (!this.isRunning() || this.midlineAt !== null) {
       return;
@@ -112,7 +130,9 @@ export class BeaconDiagnosticSession {
     this.publish();
   }
 
-  report(): string {
+  // Ends with the journal the module kept in a file: after iOS terminated and relaunched the app, it is the only log left.
+  async report(): Promise<string> {
+    const nativeJournal = await this.describeNativeJournal();
     const { survival, walks } = this.computeSnapshot();
     const header = [
       'Palier — diagnostic balises (#14)',
@@ -127,18 +147,33 @@ export class BeaconDiagnosticSession {
       ...(this.droppedLines === 0 ? [] : [`${this.droppedLines} lignes les plus anciennes tronquées ; les verdicts comptent toute la session`]),
       '',
     ];
-    return [...header, ...this.lines.map((line) => `${formatMoment(line.at)}  ${line.text}`)].join('\n');
+    return [...header, ...this.lines.map(formatLine), '', ...nativeJournal].join('\n');
+  }
+
+  private async describeNativeJournal(): Promise<string[]> {
+    try {
+      const events = await this.port.readJournal();
+      return events.length === 0 ? ['Journal natif (persistant) : vide'] : ['Journal natif (persistant)', ...events.map(formatLine)];
+    } catch (error) {
+      return [`Journal natif illisible : ${error instanceof Error ? error.message : String(error)}`];
+    }
   }
 
   private resetMeasurements(startedAt: number): void {
     this.startedAt = startedAt;
     this.stoppedAt = null;
     this.midlineAt = null;
+    this.keepAliveStoppedAt = null;
     this.callbackTimes = [];
     this.readings = [];
     this.walks = [];
     this.lines = [];
     this.droppedLines = 0;
+  }
+
+  // Ranging stops on purpose with the keep-alive: survival is measured up to then.
+  private survivalEnd(): number {
+    return this.keepAliveStoppedAt ?? this.stoppedAt ?? this.now();
   }
 
   private isRunning(): boolean {
@@ -182,49 +217,13 @@ export class BeaconDiagnosticSession {
     const lastReading = this.readings.at(-1);
     return {
       running: this.isRunning(),
+      keepingAlive: this.isRunning() && this.keepAliveStoppedAt === null,
       startedAt: this.startedAt,
       nearestMinor: lastReading === undefined ? null : lastReading.minor,
       midlineAt: this.midlineAt,
-      survival: this.startedAt === null ? null : survivalVerdict(this.callbackTimes, this.startedAt, this.stoppedAt ?? this.now()),
+      survival: this.startedAt === null ? null : survivalVerdict(this.callbackTimes, this.startedAt, this.survivalEnd()),
       walks: walksVerdict(this.readings, this.walks, DIAGNOSTIC_WALK),
       recentLines: this.lines.slice(-RECENT_LINES).reverse(),
     };
   }
-}
-
-export function describeMinor(minor: number | null): string {
-  if (minor === null) {
-    return 'aucune allée';
-  }
-  return minor === EXIT_LANE_MINOR ? 'voie de sortie' : `minor ${minor}`;
-}
-
-export function describeSurvival(verdict: SurvivalVerdict): string {
-  return (
-    `${verdict.passed ? 'réussie' : 'échouée'}, ${verdict.callbackCount} rappels avec balise en ${seconds(verdict.durationMs)}, ` +
-    `plus grand écart ${seconds(verdict.longestGapMs)}`
-  );
-}
-
-export function describeWalks(verdict: WalksVerdict): string {
-  return `${verdict.passedCount} sur ${verdict.walks.length}${verdict.passed ? ', critère atteint' : ''}`;
-}
-
-function describeBeacons(beacons: readonly RangedBeacon[]): string {
-  if (beacons.length === 0) {
-    return 'aucune balise';
-  }
-  return beacons
-    .map((beacon) => `${beacon.major}/${beacon.minor} ${beacon.proximity} ${beacon.accuracy.toFixed(1)} m ${beacon.rssi} dBm`)
-    .join(', ');
-}
-
-function seconds(milliseconds: number): string {
-  return `${(milliseconds / 1000).toFixed(1).replace('.', ',')} s`;
-}
-
-function formatMoment(at: number): string {
-  const moment = new Date(at);
-  const pad = (value: number, length = 2) => String(value).padStart(length, '0');
-  return `${pad(moment.getHours())}:${pad(moment.getMinutes())}:${pad(moment.getSeconds())}.${pad(moment.getMilliseconds(), 3)}`;
 }

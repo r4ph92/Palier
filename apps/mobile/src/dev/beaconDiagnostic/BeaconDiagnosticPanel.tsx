@@ -7,7 +7,8 @@ import { useColors } from '../../theme/useColors';
 import { MINIMUM_TOUCH_TARGET, spacing } from '../../theme/tokens';
 import { typography } from '../../theme/typography';
 import { formatLogTime } from '../formatLogTime';
-import { describeMinor, describeSurvival, describeWalks, type BeaconDiagnosticSession, type DiagnosticSnapshot } from './BeaconDiagnosticSession';
+import type { BeaconDiagnosticSession, DiagnosticSnapshot } from './BeaconDiagnosticSession';
+import { describeMinor, describeSurvival, describeWalks } from './describeDiagnostic';
 
 const MAX_FONT_SCALE = 2;
 const REFRESH_MS = 1000;
@@ -40,21 +41,44 @@ export function BeaconDiagnosticPanel({ session, share, onBack }: BeaconDiagnost
 function SessionView({ session, share }: { readonly session: BeaconDiagnosticSession; readonly share: (report: string) => void }) {
   const snapshot = useSyncExternalStore(session.subscribe, session.snapshot);
   useRefreshWhileRunning(session, snapshot.running);
-  const walking = snapshot.midlineAt !== null;
   return (
     <View>
       <Summary snapshot={snapshot} />
-      <GroupLabel title="Session" />
-      {snapshot.running ? <ActionRow label="Arrêter" onPress={() => session.stop()} /> : <ActionRow label="Démarrer" onPress={() => session.start()} />}
-      <ActionRow label="Exporter le journal" disabled={snapshot.startedAt === null} onPress={() => share(session.report())} />
-      <GroupLabel title="Passages entre allées" />
-      <ActionRow label="Ligne du milieu" disabled={!snapshot.running || walking} onPress={() => session.markMidline()} />
-      <ActionRow label="Fin du passage" disabled={!snapshot.running || !walking} onPress={() => session.endWalk()} />
+      <SessionActions session={session} snapshot={snapshot} share={share} />
+      <WalkActions session={session} snapshot={snapshot} />
       <GroupLabel title="Journal" />
       {snapshot.recentLines.map((line) => (
         <LogLine key={line.id} at={line.at} text={line.text} />
       ))}
     </View>
+  );
+}
+
+interface ActionsProps {
+  readonly session: BeaconDiagnosticSession;
+  readonly snapshot: DiagnosticSnapshot;
+}
+
+function SessionActions({ session, snapshot, share }: ActionsProps & { readonly share: (report: string) => void }) {
+  return (
+    <>
+      <GroupLabel title="Session" />
+      {snapshot.running ? <ActionRow label="Arrêter" onPress={() => session.stop()} /> : <ActionRow label="Démarrer" onPress={() => session.start()} />}
+      <ActionRow label="Arrêter la localisation en arrière-plan" disabled={!snapshot.keepingAlive} onPress={() => session.stopKeepAlive()} />
+      {/* Enabled without a session too: after iOS relaunched the app, the native journal is the only log left. */}
+      <ActionRow label="Exporter le journal" onPress={() => void session.report().then(share)} />
+    </>
+  );
+}
+
+function WalkActions({ session, snapshot }: ActionsProps) {
+  const walking = snapshot.midlineAt !== null;
+  return (
+    <>
+      <GroupLabel title="Passages entre allées" />
+      <ActionRow label="Ligne du milieu" disabled={!snapshot.running || walking} onPress={() => session.markMidline()} />
+      <ActionRow label="Fin du passage" disabled={!snapshot.running || !walking} onPress={() => session.endWalk()} />
+    </>
   );
 }
 
