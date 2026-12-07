@@ -15,7 +15,8 @@ import {
   SESSION_CLOSED_BODY,
   TOO_MANY_SPOT_REPORTS_BODY,
 } from '../parkedRefusals.ts';
-import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
+import { createSlidingWindowLimiter } from '../slidingWindowLimiter.ts';
+import { driverLimit } from '../driverLimit.ts';
 import { PARKED_ATTEMPT_WINDOW_MILLISECONDS, SPOT_REPORT_ATTEMPT_LIMIT } from '../../domain/parkingSessions/parkedAttemptLimits.ts';
 import { SESSION_NOT_FOUND_BODY } from '../sessionNotFound.ts';
 
@@ -44,24 +45,18 @@ export function registerSpotTakenRoute(server: FastifyInstance, driverAccess: Dr
   const onRequest = consentedDriverGuards(driverAccess);
   const schema = { params: entrySessionParametersSchema, body: spotTakenRequestSchema, response: { 200: spotTakenResponseSchema } };
   const limiter = createSlidingWindowLimiter(SPOT_REPORT_ATTEMPT_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS);
-  server.post<SpotTakenRoute>('/v1/entries/:sessionId/spot-taken', { onRequest, schema }, (request, reply) => report({ reports, limiter }, request, reply));
+  // A blank number is refused before the count; every other report counts, accepted or refused, before the lot lock is taken.
+  const preHandler = [refuseBlankSpotNumber, driverLimit(limiter, TOO_MANY_SPOT_REPORTS_BODY, RETRY_AFTER_SECONDS)];
+  server.post<SpotTakenRoute>('/v1/entries/:sessionId/spot-taken', { onRequest, schema, preHandler }, (request, reply) => report(reports, request, reply));
 }
 
-interface ReportContext {
-  readonly reports: SpotTakenReportRepository;
-  readonly limiter: SlidingWindowLimiter;
+async function refuseBlankSpotNumber(request: FastifyRequest<SpotTakenRoute>, reply: FastifyReply): Promise<FastifyReply | undefined> {
+  return isBlankSpotNumber(request.body.spotNumber.trim()) ? replyBlankSpotNumber(reply) : undefined;
 }
 
-// A blank number is refused before the count; every other report counts, accepted or refused, before the lot lock is taken.
-async function report({ reports, limiter }: ReportContext, request: FastifyRequest<SpotTakenRoute>, reply: FastifyReply): Promise<SpotTakenResponse | FastifyReply> {
+async function report(reports: SpotTakenReportRepository, request: FastifyRequest<SpotTakenRoute>, reply: FastifyReply): Promise<SpotTakenResponse | FastifyReply> {
   const spotNumber = request.body.spotNumber.trim();
-  if (isBlankSpotNumber(spotNumber)) {
-    return replyBlankSpotNumber(reply);
-  }
   const driver = signedInDriver(request);
-  if (!limiter.allow(driver.id)) {
-    return reply.status(TOO_MANY_SPOT_REPORTS_BODY.statusCode).header('Retry-After', RETRY_AFTER_SECONDS).send(TOO_MANY_SPOT_REPORTS_BODY);
-  }
   const reported = await reports.report({ sessionId: request.params.sessionId, driverId: driver.id, spotNumber });
   if (reported.outcome === 'reassigned' || reported.outcome === 'none-free') {
     return reported;
