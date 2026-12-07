@@ -118,6 +118,18 @@ describe('removing a level from the map', () => {
     ]);
   });
 
+  it('drops the last move’s announcement once a level is removed, and keeps the focus on the section title', async () => {
+    await openMap();
+    await userEvent.click(levels().getByRole('button', { name: 'Monter P2' }));
+    await levels().findByText('P2, position 1 sur 2');
+
+    await askAndConfirm('P1');
+
+    await levels().findByText('Niveau P1 retiré.');
+    expect(levels().queryByText(/position/)).toBeNull();
+    expect(document.activeElement).toBe(levels().getByRole('heading', { name: 'Niveaux' }));
+  });
+
   it('says the level is in use and keeps P2 when a spot of an aisle of P2 is taken or a driver is asked about it', async () => {
     const api = await openMap();
     api.answers.set(REMOVE_P2, LEVEL_IN_USE);
