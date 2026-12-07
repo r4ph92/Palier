@@ -31,24 +31,30 @@ describe('DELETE /v1/dashboard/lots/:id/levels/:levelId', () => {
     lots = started.lots;
   }
 
-  async function send(user: typeof sophie, method: 'POST' | 'DELETE', url: string, payload?: object) {
+  interface MapWrite {
+    readonly method: 'POST' | 'DELETE';
+    readonly path: string;
+    readonly payload?: object;
+  }
+
+  async function send(user: typeof sophie, { method, path, payload }: MapWrite) {
     const cookies = await dashboardCookieFor(server, user);
-    return server.inject({ method, url: `/v1/dashboard/lots/${url}`, cookies, headers: writeHeader, ...(payload === undefined ? {} : { payload }) });
+    return server.inject({ method, url: `/v1/dashboard/lots/${path}`, cookies, headers: writeHeader, ...(payload === undefined ? {} : { payload }) });
   }
 
   function removeLevel(user: typeof sophie, lotId: string, levelId: string) {
-    return send(user, 'DELETE', `${lotId}/levels/${levelId}`);
+    return send(user, { method: 'DELETE', path: `${lotId}/levels/${levelId}` });
   }
 
   async function addLevel(user: typeof sophie, lotId: string, code: string): Promise<DashboardLotMap> {
-    return (await send(user, 'POST', `${lotId}/levels`, { code })).json<DashboardLotMap>();
+    return (await send(user, { method: 'POST', path: `${lotId}/levels`, payload: { code } })).json<DashboardLotMap>();
   }
 
   // Parking Démo with P2 added after P1, aisle C on P2.
   async function demoWithP2(): Promise<{ readonly p1: string; readonly p2: string }> {
     const map = await addLevel(sophie, PARKING_DEMO_ID, 'P2');
     const [p1, p2] = map.levels.map(({ id }) => id);
-    await send(sophie, 'POST', `${PARKING_DEMO_ID}/levels/${p2 ?? ''}/aisles`, AISLE_C);
+    await send(sophie, { method: 'POST', path: `${PARKING_DEMO_ID}/levels/${p2 ?? ''}/aisles`, payload: AISLE_C });
     return { p1: p1 ?? '', p2: p2 ?? '' };
   }
 
