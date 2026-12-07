@@ -103,11 +103,11 @@ Non faite. La mesure 1 montre que le ranging ne fonctionne pas écran verrouill�
 
 ## Décision
 
-**Fallback : notification différée à la sortie de la région du parking (Q41).**
+**Repli sans sortie de région (055, 056).** Le repli prévu ici, la notification différée à la sortie de la région du parking (Q41), est infirmé par la vérification plus bas.
 
 Écran verrouillé, l'app survit mais iOS ne rapporte pas les balises : l'allée ne peut pas être suivie entre la lecture du QR et le passage à pied. Passer la précision de 100 m à `Best` n'y change rien. Deux essais valables sur deux échouent, le critère « 5 sur 5 » ne peut plus être atteint, et Q41 prévoit ce repli si l'une des deux preuves échoue.
 
-Ce verdict lit le premier critère de #14 plus strictement que son texte : « ranging callbacks at least every 10 seconds » passe à la lettre, puisque les rappels arrivent chaque seconde, mais ces rappels ne contiennent aucune balise. Seuls les rappels avec balise comptent ici ; il est proposé de reformuler le critère de #14 dans ce sens.
+Ce verdict lit le premier critère de #14 plus strictement que son texte : « ranging callbacks at least every 10 seconds » passe à la lettre, puisque les rappels arrivent chaque seconde, mais ces rappels ne contiennent aucune balise. Seuls les rappels avec balise comptent ici ; il est proposé de reformuler le critère de #14 dans ce sens. Reformulation acceptée le 2026-12-07 : critère 1 « échoué, repli », critère 2 « non fait, reporté à #19 » (`docs/decisions/055`).
 
 Le fallback suppose que la sortie de région du parking réveille l'app de façon fiable. La vérification faite depuis l'infirme tel quel (voir « Vérification de la sortie de région ») : #19 et #25 attendent la décision du chef d'équipe.
 
@@ -173,7 +173,7 @@ Changements proposés, à valider avec le chef d'équipe avant tout travail sur 
 
 Vérification requise avant #19 et #25 : avec le téléphone verrouillé, (1) aucune sortie de région n'est signalée tant que le téléphone reste dans le parking, y compris dans les secondes qui suivent le verrouillage ; (2) une sortie de région est bien reçue quand le conducteur quitte le parking à pied après l'arrêt de `keepAlive`, app suspendue. Le diagnostic journalise maintenant `didEnterRegion` et `didExitRegion`. Résultat : condition 1 échouée au premier essai valable, condition 2 non mesurée (voir « Vérification de la sortie de région »).
 
-Chef d'équipe informé le : _à remplir_ (avant tout travail sur #18, #19, #20 et #25 ; #15 est déjà fermée).
+Chef d’équipe informé le : 2026-12-07 (décision `docs/decisions/055`).
 
 | Story | Changement |
 |---|---|
