@@ -5,7 +5,7 @@ import { liveSpot } from './liveSpot.ts';
 import { ownedParkingAisle, SPOT_NOT_IN_USE, SPOT_WITHOUT_HISTORY } from './lotSpotStatements.ts';
 
 // A spot in use by #66's rule, or a driver asked where they parked about this aisle and not answered yet.
-const AISLE_IN_USE = sql`exists (select 1 from spot where spot.aisle_id = aisle.id and spot.lot_id = aisle.lot_id and ${liveSpot()} and not (${SPOT_NOT_IN_USE}))
+export const AISLE_IN_USE = sql`exists (select 1 from spot where spot.aisle_id = aisle.id and spot.lot_id = aisle.lot_id and ${liveSpot()} and not (${SPOT_NOT_IN_USE}))
   or exists (select 1 from parking_session asked where asked.parked_aisle_id = aisle.id and asked.lot_id = aisle.lot_id and asked.state = 'PARKED_UNCONFIRMED')`;
 
 // One row for a live parking aisle of this operator's lot, none for the exit lane, a retired aisle or another lot's aisle.
@@ -25,13 +25,15 @@ export function retireAisleSpotsStatement({ lotId, aisleId }: AislePlacement): S
     where spot.aisle_id = ${aisleId} and spot.lot_id = ${lotId} and ${liveSpot()}`;
 }
 
-// No row when a spot, retired or not, or a session that was once asked about it still points at the aisle.
+// No spot, retired or not, and no session that was once asked about it points at the aisle.
+export const AISLE_WITHOUT_HISTORY = sql`not exists (select 1 from spot where spot.aisle_id = aisle.id and spot.lot_id = aisle.lot_id)
+  and not exists (select 1 from parking_session asked where asked.parked_aisle_id = aisle.id and asked.lot_id = aisle.lot_id)`;
+
+// No row when the aisle has history.
 export function deleteAisleWithoutHistoryStatement({ lotId, aisleId }: AislePlacement): SQL {
   return sql`
     delete from aisle
-    where aisle.id = ${aisleId} and aisle.lot_id = ${lotId}
-      and not exists (select 1 from spot where spot.aisle_id = aisle.id and spot.lot_id = aisle.lot_id)
-      and not exists (select 1 from parking_session asked where asked.parked_aisle_id = aisle.id and asked.lot_id = aisle.lot_id)
+    where aisle.id = ${aisleId} and aisle.lot_id = ${lotId} and ${AISLE_WITHOUT_HISTORY}
     returning aisle.id`;
 }
 

@@ -4,6 +4,7 @@ import { signOutDashboardUser } from '../../domain/dashboard/dashboardSessions.t
 import type { DashboardRouteDependencies } from './DashboardRouteDependencies.ts';
 import { registerDashboardAisleMinorRoutes } from './dashboardAisleMinorRoutes.ts';
 import { registerDashboardAisleRemovalRoutes } from './dashboardAisleRemovalRoutes.ts';
+import { registerDashboardLevelRemovalRoutes } from './dashboardLevelRemovalRoutes.ts';
 import { registerDashboardEquipmentRoutes } from './dashboardEquipmentRoutes.ts';
 import { registerDashboardExitRoutes } from './dashboardExitRoutes.ts';
 import { registerDashboardGateSecretRoutes } from './dashboardGateSecretRoutes.ts';
@@ -48,6 +49,7 @@ function registerLotFeatureRoutes(scope: FastifyInstance, dependencies: Dashboar
   registerDashboardLotMapRoutes(scope, dependencies);
   registerDashboardAisleMinorRoutes(scope, dependencies);
   registerDashboardAisleRemovalRoutes(scope, dependencies);
+  registerDashboardLevelRemovalRoutes(scope, dependencies);
   registerDashboardEquipmentRoutes(scope, dependencies);
   registerDashboardLotSpotRoutes(scope, dependencies);
   registerDashboardSpotCheckRoutes(scope, dependencies);
