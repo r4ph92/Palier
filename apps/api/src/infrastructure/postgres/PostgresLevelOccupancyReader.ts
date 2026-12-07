@@ -4,6 +4,7 @@ import { SPOT_STATES, type SpotState } from '../../domain/spots/spotStates.ts';
 import { confirmedAssignedSpotOf } from './confirmedAssignedSpot.ts';
 import type { Database } from './database.ts';
 import { liveAisle } from './liveAisle.ts';
+import { liveLevel } from './liveLevel.ts';
 import { liveSpot } from './liveSpot.ts';
 
 type OccupancyRow = {
@@ -31,7 +32,7 @@ export class PostgresLevelOccupancyReader implements LevelOccupancyReader {
         count(spot.id)::int as spot_count,
         (count(spot.id) filter (where ${confirmedAssignedSpotOf()}))::int as confirmed_assigned_count
       from parking_lot
-      left join level on level.lot_id = parking_lot.id
+      left join level on level.lot_id = parking_lot.id and ${liveLevel()}
       left join aisle on aisle.level_id = level.id and ${liveAisle()}
       left join spot on spot.aisle_id = aisle.id and ${liveSpot()}
       where parking_lot.id = ${lotId} and parking_lot.operator_id = ${operatorId}

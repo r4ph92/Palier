@@ -33,7 +33,7 @@ Le contrat n'a pas de commande d'arrêt : `keepAlive(until)` avec un instant dé
 | Signature | Paramètres | Déclencheur |
 |---|---|---|
 | `onAisleChanged(minor, ts)` | `minor` : allée la plus proche (0 pour la voie de sortie) ; `ts` : instant de la mesure | Ranging des balises |
-| `onLotExit(ts)` | `ts` : instant de la sortie | Sortie de la région du parking |
+| `onLotExit(ts)` | `ts` : instant de la sortie | Sortie de la région du parking. Non fiable (décision 055) : émis selon le contrat, sans utilisateur avant une revérification réussie |
 | `onParkedDetected(confidence, ts)` | `confidence` : fiabilité de la détection ; `ts` : instant du passage à pied | Transition automotive vers walking |
 | `onQueueFlushed(count)` | `count` : nombre d'éléments envoyés | Fin de `flushOfflineQueue()` |
 

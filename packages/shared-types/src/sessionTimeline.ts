@@ -62,7 +62,7 @@ export interface TimelineEntry {
 
 export interface DashboardSessionRow {
   readonly id: string;
-  readonly plate: string;
+  readonly plate: string | null;
   readonly state: EntrySessionState;
   readonly entryAt: string;
   readonly exitAt: string | null;
@@ -78,7 +78,7 @@ export interface DashboardSessionList {
 }
 
 export interface DashboardSessionSummary {
-  readonly plate: string;
+  readonly plate: string | null;
   readonly state: EntrySessionState;
   readonly assignedSpotNumber: string;
   readonly realSpotNumber: string | null;

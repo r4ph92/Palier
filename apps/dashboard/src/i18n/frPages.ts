@@ -1,5 +1,6 @@
 import { frAisleMinor, frAisleMinorErrors } from './frAisleMinor.ts';
 import { frAisleRemoval, frAisleRemovalErrors } from './frAisleRemoval.ts';
+import { frLevelRemoval, frLevelRemovalErrors } from './frLevelRemoval.ts';
 import { frExits } from './frExits.ts';
 import { frEquipment } from './frEquipment.ts';
 import { frGateErrors } from './frGateErrors.ts';
@@ -20,10 +21,11 @@ export const frPageTexts = {
   map: frMap,
   aisleMinor: frAisleMinor,
   aisleRemoval: frAisleRemoval,
+  levelRemoval: frLevelRemoval,
   equipment: frEquipment,
   gates: frGates,
   publication: frPublication,
   pricingHistory: frPricingHistory,
 };
 
-export const frPageErrors = { ...frSessionErrors, ...frStaleSessionErrors, ...frGateErrors, ...frPublicationErrors, ...frAisleMinorErrors, ...frAisleRemovalErrors };
+export const frPageErrors = { ...frSessionErrors, ...frStaleSessionErrors, ...frGateErrors, ...frPublicationErrors, ...frAisleMinorErrors, ...frAisleRemovalErrors, ...frLevelRemovalErrors };

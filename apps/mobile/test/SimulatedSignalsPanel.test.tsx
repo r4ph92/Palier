@@ -1,5 +1,6 @@
 import { AccessibilityInfo } from 'react-native';
-import { render, screen, userEvent, within } from '@testing-library/react-native';
+import { act, render, screen, userEvent, within } from '@testing-library/react-native';
+import { DELAYED_WALK_MILLISECONDS } from '../src/dev/panelActions';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createSimulatedToolkit } from '../src/dev/simulatedToolkit';
 import { PositioningCore } from '../src/positioning/PositioningCore';
@@ -62,6 +63,21 @@ describe('SimulatedSignalsPanel signals', () => {
     await user.press(screen.getByRole('button', { name: button }));
 
     expect(within(screen.getByTestId('Journal')).getByText(`18 h 02 min 05 s  ${line}`)).toBeOnTheScreen();
+  });
+
+  it('logs « Stationné » only 10 s after tapping the delayed one, so the app can go to the background first (#25)', async () => {
+    jest.useFakeTimers({ advanceTimers: true });
+    const user = await renderPanel();
+    const journal = within(screen.getByTestId('Journal'));
+
+    await user.press(screen.getByRole('button', { name: 'Stationné dans 10 s (passez l’app en arrière-plan)' }));
+    expect(journal.queryByText(/Stationné détecté/)).toBeNull();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(DELAYED_WALK_MILLISECONDS);
+    });
+
+    expect(journal.getByText('18 h 02 min 05 s  Stationné détecté : confiance élevée')).toBeOnTheScreen();
+    jest.useRealTimers();
   });
 
   it('shows the empty log first and goes back on "Retour"', async () => {

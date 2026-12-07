@@ -35,7 +35,7 @@ const sessionRowSchema = {
   additionalProperties: false,
   properties: {
     id: { type: 'string' },
-    plate: { type: 'string' },
+    plate: { type: ['string', 'null'] },
     state: { type: 'string', enum: ENTRY_SESSION_STATES },
     entryAt: instant,
     exitAt: nullableInstant,
@@ -56,7 +56,7 @@ const summarySchema = {
   required: ['plate', 'state', 'assignedSpotNumber', 'realSpotNumber', 'parkingEvidence', 'exitMethod', 'amountCents', 'unpaidCents', 'entryAt', 'exitAt'],
   additionalProperties: false,
   properties: {
-    plate: { type: 'string' },
+    plate: { type: ['string', 'null'] },
     state: { type: 'string', enum: ENTRY_SESSION_STATES },
     assignedSpotNumber: { type: 'string' },
     realSpotNumber: { type: ['string', 'null'] },

@@ -1,13 +1,19 @@
 import { sql } from 'drizzle-orm';
-import type { SessionDraft } from '../../domain/entries/ParkingSessionRepository.ts';
 import type { EntryWithoutLoopPayload } from '../../domain/sessionEvents/SessionEvent.ts';
 import type { Transaction } from './database.ts';
 import { appendSessionEvent, insertSessionEvents, jsonbObjectOf, type SessionEventColumns } from './sessionEventStatements.ts';
 import type { AssignedSpotRow } from './spotClaim.ts';
 
+// What the log keeps of an entry, from the app's draft or the web page's.
+export interface ScannedEntry {
+  readonly lotId: string;
+  readonly entryGateId: string;
+  readonly plate: string | null;
+}
+
 export interface Scan {
   readonly sessionId: string;
-  readonly draft: SessionDraft;
+  readonly draft: ScannedEntry;
   readonly assigned: AssignedSpotRow;
 }
 

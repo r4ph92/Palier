@@ -1,0 +1,122 @@
+import fastifyCookie from '@fastify/cookie';
+import type { WebEntryQrRequest, WebEntryQuoteResponse, WebEntryRequest, WebPaymentResponse } from '@palier/shared-types';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { EntryGateSources } from '../../domain/entries/entryGateChecks.ts';
+import type { Clock } from '../../domain/time/Clock.ts';
+import { checkWebEntry, requireFreeSpot, type WebEligibleEntry } from '../../domain/webEntries/checkWebEntry.ts';
+import type { WalletPayments } from '../../domain/webEntries/WalletPayments.ts';
+import type { WebEntryAdmission } from '../../domain/webEntries/WebEntryAdmission.ts';
+import { WebEntryRefusedError } from '../../domain/webEntries/WebEntryRefusedError.ts';
+import { WEB_ENTRY_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS, WEB_PAYMENT_LIMIT, WEB_QUOTE_LIMIT } from '../../domain/webEntries/webEntryLimits.ts';
+import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
+import { webEntryQrRequestSchema, webEntryQuoteResponseSchema, webEntryRequestSchema, webEntryResponseSchema, webPaymentResponseSchema } from '../schemas/webEntrySchemas.ts';
+import { handleWebEntryError } from './handleWebEntryError.ts';
+import { setWebSessionCookie } from './webSessionCookie.ts';
+
+const CREATED = 201;
+
+// Null without Stripe keys or a payments simulation: the page still says which lot it is, then every payment answers PAYMENTS_UNAVAILABLE.
+export interface WebPayments {
+  readonly wallet: WalletPayments;
+  readonly admission: WebEntryAdmission;
+}
+
+export interface WebEntryRouteDependencies {
+  readonly gates: EntryGateSources;
+  readonly payments: WebPayments | null;
+  readonly clock: Clock;
+  readonly secureCookies: boolean;
+}
+
+interface QrRoute {
+  readonly Body: WebEntryQrRequest;
+}
+
+interface EnterRoute {
+  readonly Body: WebEntryRequest;
+}
+
+interface WebEntryLimiters {
+  readonly quote: SetupLimiter;
+  readonly payment: SetupLimiter;
+  readonly entry: SetupLimiter;
+}
+
+// No driver token and no consent: the visitor has no account (decision 054). The address is the only key the limits can count by.
+export function registerWebEntryRoutes(server: FastifyInstance, dependencies: WebEntryRouteDependencies): void {
+  const limiters: WebEntryLimiters = {
+    quote: createSetupLimiter(WEB_QUOTE_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS),
+    payment: createSetupLimiter(WEB_PAYMENT_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS),
+    entry: createSetupLimiter(WEB_ENTRY_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS),
+  };
+  void server.register(async (scope) => {
+    await scope.register(fastifyCookie);
+    scope.setErrorHandler(handleWebEntryError);
+    scope.post<QrRoute>('/v1/web/entries/quote', { schema: { body: webEntryQrRequestSchema, response: { 200: webEntryQuoteResponseSchema } } }, (request) =>
+      quote(request, dependencies, limiters.quote),
+    );
+    scope.post<QrRoute>('/v1/web/entries/payment', { schema: { body: webEntryQrRequestSchema, response: { 200: webPaymentResponseSchema } } }, (request) =>
+      prepare(request, dependencies, limiters.payment),
+    );
+    scope.post<EnterRoute>('/v1/web/entries', { schema: { body: webEntryRequestSchema, response: { [CREATED]: webEntryResponseSchema } } }, (request, reply) =>
+      enter({ request, reply }, dependencies, limiters.entry),
+    );
+  });
+}
+
+// Read only: a full lot answers with no free spot, so the page can name the lot and say « Complet ».
+async function quote(request: FastifyRequest<QrRoute>, dependencies: WebEntryRouteDependencies, limiter: SetupLimiter): Promise<WebEntryQuoteResponse> {
+  requireAllowed(limiter, request.ip);
+  const entry = await checkedEntry(request.body.qrContent, dependencies);
+  const { wallet } = paymentsOf(dependencies);
+  return { lotName: entry.gate.lotName, freeSpotCount: entry.freeSpotCount, tariff: tariffOf(entry), holdCents: entry.hold.amountCents, checkout: wallet.checkout };
+}
+
+// Only a payment that passed every check counts against the limit: a wrong QR or a full lot never reaches Stripe.
+async function prepare(request: FastifyRequest<QrRoute>, dependencies: WebEntryRouteDependencies, limiter: SetupLimiter): Promise<WebPaymentResponse> {
+  const entry = await checkedEntry(request.body.qrContent, dependencies);
+  requireFreeSpot(entry);
+  const { wallet } = paymentsOf(dependencies);
+  requireAllowed(limiter, request.ip);
+  return wallet.prepare(entry.hold);
+}
+
+interface EnterExchange {
+  readonly request: FastifyRequest<EnterRoute>;
+  readonly reply: FastifyReply;
+}
+
+async function enter({ request, reply }: EnterExchange, dependencies: WebEntryRouteDependencies, limiter: SetupLimiter): Promise<FastifyReply> {
+  const entry = await checkedEntry(request.body.qrContent, dependencies);
+  const { admission } = paymentsOf(dependencies);
+  requireAllowed(limiter, request.ip);
+  const admitted = await admission.admit({ entry, paymentIntentId: request.body.paymentIntentId }, request.log);
+  if (admitted.kind === 'replayed') {
+    limiter.refund(request.ip);
+  }
+  if (admitted.webToken !== null) {
+    setWebSessionCookie(reply, admitted.webToken, dependencies.secureCookies);
+  }
+  return reply.status(CREATED).send({ spot: admitted.spot, barrierOpened: true });
+}
+
+function checkedEntry(qrContent: string, { gates, clock }: WebEntryRouteDependencies): Promise<WebEligibleEntry> {
+  return checkWebEntry(gates, { qrContent, now: clock() });
+}
+
+function paymentsOf({ payments }: WebEntryRouteDependencies): WebPayments {
+  if (payments === null) {
+    throw new WebEntryRefusedError('PAYMENTS_UNAVAILABLE');
+  }
+  return payments;
+}
+
+function requireAllowed(limiter: SetupLimiter, address: string): void {
+  if (!limiter.allow(address)) {
+    throw new WebEntryRefusedError('TOO_MANY_ENTRIES');
+  }
+}
+
+function tariffOf({ pricing }: WebEligibleEntry) {
+  return { incrementCents: pricing.incrementCents, incrementMinutes: pricing.incrementMinutes, dailyCapCents: pricing.dailyCapCents };
+}

@@ -5,7 +5,7 @@ import type { PresumptionEvidence } from '../../domain/parkingSessions/Presumpti
 
 export interface SessionRow extends Record<string, unknown> {
   readonly id: string;
-  readonly plate: string;
+  readonly plate: string | null;
   readonly state: EntrySessionState;
   readonly entry_scan_at: Date | string;
   readonly exit_at: Date | string | null;

@@ -3,7 +3,10 @@ import { useState } from 'react';
 import { dashboardClient } from '../api/dashboardClient.ts';
 import { type Refusal } from '../api/followUpRefusal.ts';
 import { type FlaggedListConfig, useFlaggedRowAction } from '../flaggedList/useFlaggedRowAction.ts';
+import { usePlateLabel } from '../sessions/usePlateLabel.ts';
 import { presenceButtonId, PRESENCE_STATUS_ID } from './staleSessionIds.ts';
+
+type PlateLabel = (plate: string | null) => string;
 
 // What the operator did after going to look: the vehicle is there (PRESENCE), or the spot is empty and the session closes at its last proof (CLOSE).
 export type StaleSessionAction = 'PRESENCE' | 'CLOSE';
@@ -39,7 +42,7 @@ export interface PresenceConfirmation {
   readonly question: CloseQuestion;
 }
 
-function configOf(lotId: string, initial: DashboardStaleSessions): FlaggedListConfig<DashboardStaleSession, DashboardStaleSessions> {
+function configOf(lotId: string, initial: DashboardStaleSessions, plateLabel: PlateLabel): FlaggedListConfig<DashboardStaleSession, DashboardStaleSessions> {
   return {
     initial: initial.sessions,
     idOf: ({ id }) => id,
@@ -47,7 +50,7 @@ function configOf(lotId: string, initial: DashboardStaleSessions): FlaggedListCo
     reload: async () => (await dashboardClient.staleSessions(lotId)).sessions,
     outOfDateCodes: ['LOT_BUSY', 'SESSION_NOT_FOUND'],
     notFoundCode: 'SESSION_NOT_FOUND',
-    goneRefusal: (session, values) => ({ code: 'STALE_SESSION_GONE', values: { ...values, plate: session.plate } }),
+    goneRefusal: (session, values) => ({ code: 'STALE_SESSION_GONE', values: { ...values, plate: plateLabel(session.plate) } }),
     focusIdOf: presenceButtonId,
     emptyFocusId: PRESENCE_STATUS_ID,
   };
@@ -57,24 +60,25 @@ function requestOf(action: StaleSessionAction, lotId: string, session: Dashboard
   return action === 'PRESENCE' ? dashboardClient.confirmPresence(lotId, session.id) : dashboardClient.closeAtLastProof(lotId, session.id);
 }
 
-function rowRefusalOf(refusal: ({ readonly row: DashboardStaleSession } & Refusal) | null): RowRefusal | null {
-  return refusal === null ? null : { code: refusal.code, values: refusal.values, sessionId: refusal.row.id, plate: refusal.row.plate };
+function rowRefusalOf(refusal: ({ readonly row: DashboardStaleSession } & Refusal) | null, plateLabel: PlateLabel): RowRefusal | null {
+  return refusal === null ? null : { code: refusal.code, values: refusal.values, sessionId: refusal.row.id, plate: plateLabel(refusal.row.plate) };
 }
 
-function statusOf(handling: ReturnType<typeof useFlaggedRowAction<DashboardStaleSession, DashboardStaleSessions>>, action: StaleSessionAction | null) {
+function statusOf(handling: ReturnType<typeof useFlaggedRowAction<DashboardStaleSession, DashboardStaleSessions>>, action: StaleSessionAction | null, plateLabel: PlateLabel) {
   return {
     sessions: handling.rows,
     confirmingId: handling.busy?.id ?? null,
-    confirmingPlate: handling.busy?.plate ?? null,
-    refusal: rowRefusalOf(handling.refusal),
-    confirmedPlate: handling.done?.plate ?? null,
+    confirmingPlate: handling.busy ? plateLabel(handling.busy.plate) : null,
+    refusal: rowRefusalOf(handling.refusal, plateLabel),
+    confirmedPlate: handling.done ? plateLabel(handling.done.plate) : null,
     action,
     listRefusal: handling.listRefusal,
   };
 }
 
 export function usePresenceConfirmation(lotId: string, initial: DashboardStaleSessions): PresenceConfirmation {
-  const handling = useFlaggedRowAction(configOf(lotId, initial));
+  const plateLabel = usePlateLabel();
+  const handling = useFlaggedRowAction(configOf(lotId, initial, plateLabel));
   const question = useCloseQuestion();
   const [action, setAction] = useState<StaleSessionAction | null>(null);
   const run = (chosen: StaleSessionAction, session: DashboardStaleSession) => {
@@ -82,7 +86,7 @@ export function usePresenceConfirmation(lotId: string, initial: DashboardStaleSe
     return handling.run(session, () => requestOf(chosen, lotId, session), question.done);
   };
   return {
-    ...statusOf(handling, action),
+    ...statusOf(handling, action, plateLabel),
     confirm: (session) => run('PRESENCE', session),
     close: (session) => run('CLOSE', session),
     question,

@@ -1,4 +1,5 @@
 import { DEMO_ASSETS, demoAssetUrl } from '../../src/http/demo/demoAssets.ts';
+import { WEB_PAGE_ASSETS, webPageAssetUrl } from '../../src/http/web/webPageAssets.ts';
 
 // Gated routes refuse a driver who has not accepted the current notice. Exempt routes never check consent.
 // The server must register exactly these routes, so a new route fails until it is listed here or in DASHBOARD_ROUTES.
@@ -64,7 +65,11 @@ const DEMO_CONSOLE_ROUTES = Object.keys(DEMO_ASSETS).map((fileName) => `GET ${de
 // Stripe calls the webhook with no driver token and no cookie: its signature is the only credential, checked in the route.
 const STRIPE_WEBHOOK_ROUTES = ['POST /v1/stripe/webhook'];
 
-export const EXEMPT = [...DRIVER_EXEMPT, ...GATE_DEVICE_ROUTES, ...DEMO_CONSOLE_ROUTES, ...STRIPE_WEBHOOK_ROUTES];
+// The visitor without the app has no account, so no driver token and no consent: the signed QR is the only credential (decision 054).
+const WEB_ENTRY_ROUTES = ['POST /v1/web/entries/quote', 'POST /v1/web/entries/payment', 'POST /v1/web/entries'];
+const WEB_PAGE_ROUTES = Object.keys(WEB_PAGE_ASSETS).map((fileName) => `GET ${webPageAssetUrl(fileName)}`);
+
+export const EXEMPT = [...DRIVER_EXEMPT, ...GATE_DEVICE_ROUTES, ...DEMO_CONSOLE_ROUTES, ...STRIPE_WEBHOOK_ROUTES, ...WEB_ENTRY_ROUTES, ...WEB_PAGE_ROUTES];
 
 // Dashboard routes read the dashboard cookie, never a driver token: consent does not apply, a dashboard session does.
 export const DASHBOARD_PROTECTED = [
@@ -89,6 +94,7 @@ export const DASHBOARD_PROTECTED = [
   'PUT /v1/dashboard/lots/:id/aisles/:aisleId/beacon-battery',
   'PUT /v1/dashboard/lots/:id/aisles/:aisleId/beacon-minor',
   'DELETE /v1/dashboard/lots/:id/aisles/:aisleId',
+  'DELETE /v1/dashboard/lots/:id/levels/:levelId',
   'GET /v1/dashboard/lots/:id/aisles/:aisleId/spots',
   'POST /v1/dashboard/lots/:id/aisles/:aisleId/spots',
   'PUT /v1/dashboard/lots/:id/spots/:spotId',

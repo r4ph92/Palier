@@ -17,13 +17,9 @@ import { lotIdParametersSchema } from '../schemas/dashboardSchemas.ts';
 import { aisleBodySchema, aisleEditBodySchema, dashboardLotMapSchema, levelDraftBodySchema, levelOrderBodySchema, lotLevelParametersSchema } from '../schemas/lotMapSchemas.ts';
 import { lotAisleParametersSchema } from '../schemas/lotSpotSchemas.ts';
 import type { DashboardRouteDependencies } from './DashboardRouteDependencies.ts';
-import { memberLotOf, refuseMalformedRequest, type AisleParams, type LotParams } from './memberRequest.ts';
+import { memberLotOf, refuseMalformedRequest, type AisleParams, type LevelParams, type LotParams } from './memberRequest.ts';
 import { refuseMalformedLotId } from './refuseMalformedLotId.ts';
 import { requireDashboardUser } from './requireDashboardUser.ts';
-
-interface LevelParams extends LotParams {
-  readonly levelId: string;
-}
 
 interface MapRoutesContext {
   readonly scope: FastifyInstance;

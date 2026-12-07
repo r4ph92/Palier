@@ -23,7 +23,8 @@ export const SESSION_EVENT_KINDS = [
 export type SessionEventKind = (typeof SESSION_EVENT_KINDS)[number];
 
 export interface EntryScannedPayload {
-  readonly plate: string;
+  // Null for a visitor without an account, who has no plate (decision 054).
+  readonly plate: string | null;
   readonly gateId: string;
   readonly spotId: string;
   readonly spotNumber: string;

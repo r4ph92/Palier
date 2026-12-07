@@ -4,6 +4,8 @@ import { ErrorNotice } from '../components/ErrorNotice.tsx';
 import { formatCount } from '../i18n/formatNumbers.ts';
 import { interpolate } from '../i18n/interpolate.ts';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
+import { RemoveLevelButton, RemoveLevelConfirmation, RenameLevelButton } from './LevelRowActions.tsx';
+import type { LevelRemoval } from './useLevelRemoval.ts';
 import { useLevelOrder, type LevelMove, type LevelOrderTarget, type MoveDirection } from './useLevelOrder.ts';
 
 type ButtonRefs = RefObject<Map<string, HTMLButtonElement>>;
@@ -14,15 +16,17 @@ function buttonKey(levelId: string, direction: MoveDirection): string {
   return `${levelId}-${direction}`;
 }
 
-export function renameButtonIdOf(levelId: string): string {
-  return `level-${levelId}-rename`;
+// What a level row offers besides moving: a rename, and a removal asked in the row.
+interface LevelActions {
+  readonly onRename: (levelId: string) => void;
+  readonly removal: LevelRemoval;
 }
 
 interface LevelOrderListProps extends LevelOrderTarget {
-  readonly onRename: (levelId: string) => void;
+  readonly actions: LevelActions;
 }
 
-export function LevelOrderList({ onRename, ...target }: LevelOrderListProps) {
+export function LevelOrderList({ actions, ...target }: LevelOrderListProps) {
   const order = useLevelOrder(target);
   const buttons: ButtonRefs = useRef(new Map());
   const count = target.levels.length;
@@ -31,7 +35,7 @@ export function LevelOrderList({ onRename, ...target }: LevelOrderListProps) {
     <>
       <ol className="row-list" aria-busy={order.saving}>
         {target.levels.map((level, index) => (
-          <LevelRow key={level.id} level={level} position={{ index, count }} saving={order.saving} buttons={buttons} onMove={order.move} onRename={onRename} />
+          <LevelRow key={level.id} level={level} levels={target.levels} position={{ index, count }} saving={order.saving} buttons={buttons} onMove={order.move} actions={actions} />
         ))}
       </ol>
       <MovedStatus move={order.lastMove} levels={target.levels} />
@@ -55,35 +59,45 @@ function useFocusOnMovedLevel(buttons: ButtonRefs, move: LevelMove | null, level
 
 interface LevelRowProps {
   readonly level: DashboardMapLevel;
+  readonly levels: readonly DashboardMapLevel[];
   readonly position: { readonly index: number; readonly count: number };
   readonly saving: boolean;
   readonly buttons: ButtonRefs;
   readonly onMove: (move: LevelMove) => Promise<void>;
-  readonly onRename: (levelId: string) => void;
+  readonly actions: LevelActions;
 }
 
-// A lone level has nowhere to move, so it shows no move button at all; any level can be renamed.
-function LevelRow({ level, position, saving, buttons, onMove, onRename }: LevelRowProps) {
-  const { text, language } = useLanguage();
-  const moveButton = { level, saving, buttons, onMove };
+// While its removal is asked, the row shows the question in place of its other actions.
+function LevelRow({ level, levels, position, actions, ...moves }: LevelRowProps) {
+  const { language } = useLanguage();
+  const { removal } = actions;
   return (
     <li className="row level-row">
       <span className="level-position">{formatCount(position.index + 1, language)}</span>
       <span className="row-name">{level.code}</span>
+      {removal.confirming?.id === level.id ? <RemoveLevelConfirmation level={level} levels={levels} removal={removal} /> : <LevelRowButtons level={level} position={position} actions={actions} {...moves} />}
+    </li>
+  );
+}
+
+// A lone level has nowhere to move, so it shows no move button at all; any level can be renamed or removed.
+function LevelRowButtons({ level, position, saving, buttons, onMove, actions }: Omit<LevelRowProps, 'levels'>) {
+  const moveButton = { level, saving, buttons, onMove };
+  return (
+    <>
       {position.count < 2 ? null : (
         <span className="level-moves">
           <MoveButton {...moveButton} direction="up" isAtEnd={position.index === 0} />
           <MoveButton {...moveButton} direction="down" isAtEnd={position.index === position.count - 1} />
         </span>
       )}
-      <button type="button" id={renameButtonIdOf(level.id)} className="text-button" aria-label={interpolate(text.map.edit.renameLevel.name, { code: level.code })} onClick={() => onRename(level.id)}>
-        {text.map.edit.renameLevel.shown}
-      </button>
-    </li>
+      <RenameLevelButton level={level} onRename={actions.onRename} />
+      <RemoveLevelButton level={level} removal={actions.removal} />
+    </>
   );
 }
 
-interface MoveButtonProps extends Omit<LevelRowProps, 'position' | 'onRename'> {
+interface MoveButtonProps extends Omit<LevelRowProps, 'position' | 'actions' | 'levels'> {
   readonly direction: MoveDirection;
   readonly isAtEnd: boolean;
 }

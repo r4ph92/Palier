@@ -1,6 +1,7 @@
 // The sessions list and the session page's text, kept apart so each dictionary file stays short.
 export const frSessions = {
   title: 'Sessions',
+  noPlate: 'Visiteur sans compte',
   titleInLot: 'Sessions — %{lot}',
   unavailableTitle: 'Sessions indisponibles',
   back: 'Retour au stationnement',

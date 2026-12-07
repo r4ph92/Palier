@@ -6,6 +6,7 @@ import { FakeDeviceLocationClient } from './fakeDeviceLocationClient';
 import { ENTREE_DEMO_QR, FakeEntryClient } from './fakeEntryClient';
 import { MemoryLocationExplanationStore } from './fakeLocationExplanationStore';
 import { FakeParkingSessionClient, julieAtParkingDemo } from './fakeParkingSessionClient';
+import { FakeSpotNotifications } from './fakeSpotNotifications';
 import { renderPalierApp, signedInJulie } from './renderPalierApp';
 import { visibleText } from './visibleText';
 import { acceptShownTariff } from './acceptShownTariff';
@@ -50,26 +51,35 @@ export interface Harness {
   readonly homeLocation?: FakeDeviceLocationClient;
   readonly language?: SupportedLanguage;
   readonly testSignInEnabled?: boolean;
+  readonly notifications?: FakeSpotNotifications;
 }
 
 export async function signInAndOpenScanner(harness: Harness = {}) {
-  const location = harness.location ?? new FakeBackgroundLocationClient();
-  const store = harness.store ?? new MemoryLocationExplanationStore(false);
-  const parkingSession = harness.parkingSession ?? new FakeParkingSessionClient(null);
-  const homeLocation = harness.homeLocation ?? new FakeDeviceLocationClient();
-  const entry = new FakeEntryClient();
+  const clients = harnessClients(harness);
+  const { location, store, parkingSession, homeLocation, entry, notifications } = clients;
   await renderPalierApp({
     ...signedInJulie(),
     ...(harness.testSignInEnabled ? {} : { testSignIn: null }),
     language: harness.language ?? 'fr',
-    clients: () => ({ backgroundLocation: location, locationExplanation: store, parkingSession, location: homeLocation, entry }),
+    clients: () => ({ backgroundLocation: location, locationExplanation: store, parkingSession, location: homeLocation, entry, notifications }),
   });
   const user = userEvent.setup();
   // A session already underway opens its tab by itself.
   if (parkingSession.session === null) {
     await user.press(await screen.findByRole('tab', { name: harness.language === 'en' ? 'Scan' : 'Scanner' }));
   }
-  return { user, location, store, parkingSession, homeLocation, entry };
+  return { user, ...clients };
+}
+
+function harnessClients(harness: Harness) {
+  return {
+    location: harness.location ?? new FakeBackgroundLocationClient(),
+    store: harness.store ?? new MemoryLocationExplanationStore(false),
+    parkingSession: harness.parkingSession ?? new FakeParkingSessionClient(null),
+    homeLocation: harness.homeLocation ?? new FakeDeviceLocationClient(),
+    entry: new FakeEntryClient(),
+    notifications: harness.notifications ?? new FakeSpotNotifications(),
+  };
 }
 
 export async function scanEntreeDemoAndOpenSession(user: ReturnType<typeof userEvent.setup>, parkingSession: FakeParkingSessionClient) {

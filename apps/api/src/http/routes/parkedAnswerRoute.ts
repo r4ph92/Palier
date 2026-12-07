@@ -6,8 +6,9 @@ import { consentedDriverGuards } from '../requireConsent.ts';
 import { signedInDriver } from '../requireDriver.ts';
 import { entrySessionParametersSchema, type EntrySessionParameters } from '../schemas/entrySchemas.ts';
 import { parkedSpotAnswerRequestSchema, parkedSpotAnswerResponseSchema } from '../schemas/parkingSessionSchemas.ts';
-import { isBlankSpotNumber, LOT_BUSY_BODY, refusalSender, replyBlankSpotNumber, SESSION_CLOSED_BODY, TOO_MANY_PARKED_ANSWERS_BODY } from '../parkedRefusals.ts';
-import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
+import { isBlankSpotNumber, LOT_BUSY_BODY, PARKED_RETRY_AFTER_SECONDS, refusalSender, replyBlankSpotNumber, SESSION_CLOSED_BODY, TOO_MANY_PARKED_ANSWERS_BODY } from '../parkedRefusals.ts';
+import { reportLimitReached, type DriverLimiter } from '../reportLimitReached.ts';
+import { createSetupLimiter } from '../SetupLimiter.ts';
 import { PARKED_ANSWER_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS } from '../../domain/parkingSessions/parkedAttemptLimits.ts';
 import { SESSION_NOT_FOUND_BODY } from '../sessionNotFound.ts';
 
@@ -36,19 +37,23 @@ const sendRefusal = refusalSender<ParkedAnswerRefusal, ParkedSpotAnswerRefusalCo
 export function registerParkedAnswerRoute(server: FastifyInstance, driverAccess: DriverAccess, answers: ParkedAnswerRepository): void {
   const onRequest = consentedDriverGuards(driverAccess);
   const schema = { params: entrySessionParametersSchema, body: parkedSpotAnswerRequestSchema, response: { 200: parkedSpotAnswerResponseSchema } };
-  const limiter = createSetupLimiter(PARKED_ANSWER_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS);
+  const limiter = reportLimitReached(createSetupLimiter(PARKED_ANSWER_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS), {
+    name: 'parked-answers',
+    windowMilliseconds: PARKED_ATTEMPT_WINDOW_MILLISECONDS,
+    log: server.log,
+  });
   server.post<AnswerRoute>('/v1/entries/:sessionId/spot', { onRequest, schema }, (request, reply) => answer({ answers, limiter }, request, reply));
 }
 
 interface AnswerContext {
   readonly answers: ParkedAnswerRepository;
-  readonly limiter: SetupLimiter;
+  readonly limiter: DriverLimiter;
 }
 
 async function answer({ answers, limiter }: AnswerContext, request: FastifyRequest<AnswerRoute>, reply: FastifyReply): Promise<ParkedSpotAnswerResponse | FastifyReply> {
   const driver = signedInDriver(request);
   if (!limiter.allow(driver.id)) {
-    return reply.status(TOO_MANY_PARKED_ANSWERS_BODY.statusCode).send(TOO_MANY_PARKED_ANSWERS_BODY);
+    return reply.status(TOO_MANY_PARKED_ANSWERS_BODY.statusCode).header('Retry-After', PARKED_RETRY_AFTER_SECONDS).send(TOO_MANY_PARKED_ANSWERS_BODY);
   }
   const spotNumber = request.body.spotNumber.trim();
   if (isBlankSpotNumber(spotNumber)) {
