@@ -393,6 +393,13 @@
       "when": 1796598641972,
       "tag": "0055_aisle_retired_at",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796603315207,
+      "tag": "0056_web_session_identity",
+      "breakpoints": true
     }
   ]
 }

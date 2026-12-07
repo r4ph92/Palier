@@ -41,6 +41,8 @@ export const parkingSessionState = pgEnum('parking_session_state', ENTRY_SESSION
 export const exitIdentification = pgEnum('exit_identification', ['APP', 'PLATE', 'TRANSPONDER', 'BEACON', 'STAFF']);
 export const parkingSessionPresumption = pgEnum('parking_session_presumption', PRESUMPTION_EVIDENCES);
 export const gateCommandKind = pgEnum('gate_command_kind', ['OPEN']);
+// ACCOUNT: a driver of the app; WEB: a visitor who paid on the entry page, without an account (Q44, decision 054).
+export const sessionIdentityKind = pgEnum('session_identity_kind', ['ACCOUNT', 'WEB']);
 
 interface SpotColumns {
   readonly assignedSpotId: AnyPgColumn;
@@ -69,15 +71,23 @@ function lotReadIndexes(table: SpotColumns & { readonly entryScanAt: ExtraConfig
   return [...spotHistoryIndexes(table), sessionListIndex(table), staleFlaggedIndex(table)];
 }
 
+// An app session names its driver and plate; a web session names none, and carries its token, its Stripe customer and its hold from the insert.
+const IDENTITY_COMPLETE = sql`(identity_kind = 'ACCOUNT' and user_id is not null and plate is not null and web_token_hash is null)
+  or (identity_kind = 'WEB' and user_id is null and vehicle_id is null and plate is null
+    and web_token_hash is not null and stripe_customer_id is not null and payment_intent_id is not null)`;
+
 export const parkingSession = pgTable(
   'parking_session',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => appUser.id),
+    identityKind: sessionIdentityKind('identity_kind').notNull().default('ACCOUNT'),
+    // Null for a WEB session: the visitor has no account, no vehicle and no plate.
+    userId: uuid('user_id').references(() => appUser.id),
     vehicleId: uuid('vehicle_id').references(() => vehicle.id, { onDelete: 'set null' }),
-    plate: text('plate').notNull(),
+    plate: text('plate'),
+    // WEB only: the hash of the session token kept in the visitor's cookie, and the customer Stripe created for the wallet's card.
+    webTokenHash: text('web_token_hash'),
+    stripeCustomerId: text('stripe_customer_id'),
     // The vehicle's needs at entry, the ones the spot was chosen with: a later change to the vehicle never changes them (story #219).
     isElectric: boolean('is_electric').notNull().default(false),
     hasAccessiblePermit: boolean('has_accessible_permit').notNull().default(false),
@@ -148,6 +158,9 @@ export const parkingSession = pgTable(
       'parking_session_pricing_positive',
       sql`${table.pricingIncrementCents} > 0 and ${table.pricingIncrementMinutes} > 0 and ${table.pricingDailyCapCents} > 0`,
     ),
+    check('parking_session_identity_complete', IDENTITY_COMPLETE),
+    uniqueIndex('parking_session_web_payment_intent_index').on(table.paymentIntentId).where(sql`${table.identityKind} = 'WEB'`),
+    uniqueIndex('parking_session_web_token_hash_index').on(table.webTokenHash),
     uniqueIndex('parking_session_one_active_per_user_index').on(table.userId).where(ACTIVE_SESSION),
     uniqueIndex('parking_session_one_active_per_spot_index').on(table.assignedSpotId).where(ACTIVE_SESSION),
     uniqueIndex('parking_session_one_active_per_confirmed_spot_index').on(table.confirmedSpotId).where(ACTIVE_SESSION),
