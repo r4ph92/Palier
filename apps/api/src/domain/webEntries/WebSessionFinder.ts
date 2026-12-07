@@ -4,12 +4,16 @@ import type { PricingPolicy } from '../pricing/PricingPolicy.ts';
 
 // A WEB session as its visitor's cookie finds it. spot is the one the visitor parked in once known, the assigned one before.
 export interface WebSessionRecord {
+  // Internal: the exit closes the session by it (#57), the page never sees it.
+  readonly id: string;
   readonly lotId: string;
   readonly lotName: string;
   readonly state: EntrySessionState;
   readonly spot: AssignedSpot;
   readonly enteredAt: Date;
   readonly pricing: PricingPolicy;
+  readonly paymentIntentId: string | null;
+  readonly authorizedCents: number;
   // CLOSED_PAID only.
   readonly paidExit: PaidExit | null;
   readonly cardLast4: string | null;

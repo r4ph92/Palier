@@ -29,8 +29,8 @@ export async function checkEntryGate(sources: EntryGateSources, { qrContent, now
   return { gate, pricing };
 }
 
-// A malformed token, an unknown gate and a wrong signature get the same refusal, so a QR reveals nothing.
-async function recognizedGate(gates: EntryGateRepository, qrContent: string): Promise<EntryGate> {
+// A malformed token, an unknown gate and a wrong signature get the same refusal, so a QR reveals nothing. The web exit reads it too (#57).
+export async function recognizedGate(gates: EntryGateRepository, qrContent: string): Promise<EntryGate> {
   const token = readGateToken(qrContent);
   const gate = token === null ? null : await gates.findGate(token.gateId);
   if (token === null || gate === null || !isSignedWith(token, gate.qrSecret)) {

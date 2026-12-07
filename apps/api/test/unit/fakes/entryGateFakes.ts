@@ -5,6 +5,7 @@ import { entreeDemo, sortieDemo } from './gateFixtures.ts';
 export const ENTREE_DEMO_SECRET = 'uC_Nt1LDTNCeYZC9i6ENFZifPf953v6Hz2vMWeBf2a4';
 export const SORTIE_DEMO_SECRET = 'pW-gxvykdybxjEOP6ebx6mGn6K21E1Iu9biLvAvAicQ';
 export const ENTREE_ROY_SECRET = 'Qw34Ic7nOubM0aZdCa0HXmkLJ2kxp2hHq8HBd6unq14';
+export const SORTIE_ROY_SECRET = 'Zk3mL0pQ9rS2tU5vW8xY1aB4cD7eF0gH3iJ6kL9mN2o';
 export const LAVOIE_ACCOUNT = 'acct_1Lavoie';
 
 // Outside demo mode: a lot whose operator has no Stripe account takes no entry and no hold.
@@ -56,10 +57,13 @@ export const entreeRoyGate: EntryGate = {
   },
 };
 
+// Another lot's exit: its QR is genuine, but never for a session parked in Parking Démo (#57).
+export const sortieRoyGate: EntryGate = { ...entreeRoyGate, id: '00000000-0000-4000-8000-000000000799', kind: 'EXIT', qrSecret: SORTIE_ROY_SECRET };
+
 export class FakeEntryGateRepository implements EntryGateRepository {
   readonly #gates: Map<string, EntryGate>;
 
-  constructor(gates: readonly EntryGate[] = [entreeDemoGate, sortieDemoGate, entreeRoyGate]) {
+  constructor(gates: readonly EntryGate[] = [entreeDemoGate, sortieDemoGate, entreeRoyGate, sortieRoyGate]) {
     this.#gates = new Map(gates.map((gate) => [gate.id, gate]));
   }
 

@@ -69,9 +69,11 @@ const STRIPE_WEBHOOK_ROUTES = ['POST /v1/stripe/webhook'];
 const WEB_ENTRY_ROUTES = ['POST /v1/web/entries/quote', 'POST /v1/web/entries/payment', 'POST /v1/web/entries'];
 // #56: the visitor's cookie is the only credential; it finds that browser's own session and nothing else.
 const WEB_SESSION_ROUTES = ['GET /v1/web/session'];
+// #57: the exit QR captures for the session its cookie names, never another; the QR and the cookie are its only credentials.
+const WEB_EXIT_ROUTES = ['POST /v1/web/exits'];
 const WEB_PAGE_ROUTES = Object.keys(WEB_PAGE_ASSETS).flatMap((fileName) => webPageAssetUrls(fileName).map((url) => `GET ${url}`));
 
-export const EXEMPT = [...DRIVER_EXEMPT, ...GATE_DEVICE_ROUTES, ...DEMO_CONSOLE_ROUTES, ...STRIPE_WEBHOOK_ROUTES, ...WEB_ENTRY_ROUTES, ...WEB_SESSION_ROUTES, ...WEB_PAGE_ROUTES];
+export const EXEMPT = [...DRIVER_EXEMPT, ...GATE_DEVICE_ROUTES, ...DEMO_CONSOLE_ROUTES, ...STRIPE_WEBHOOK_ROUTES, ...WEB_ENTRY_ROUTES, ...WEB_SESSION_ROUTES, ...WEB_EXIT_ROUTES, ...WEB_PAGE_ROUTES];
 
 // Dashboard routes read the dashboard cookie, never a driver token: consent does not apply, a dashboard session does.
 export const DASHBOARD_PROTECTED = [

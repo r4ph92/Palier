@@ -75,14 +75,41 @@ export interface WebSessionReceipt extends ExitReceipt {
   readonly cardLast4: string | null;
 }
 
-// Closed without a receipt to show: cancelled before the barrier, closed by staff, or a capture Stripe has not settled yet.
+// Closed without a receipt to show: cancelled before the barrier or closed by staff.
 export interface WebEndedSession {
   readonly kind: 'ended';
   readonly lotName: string;
 }
 
-export type WebSessionView = WebOpenSession | WebSessionReceipt | WebEndedSession;
+// #57: the visitor left but Stripe has not settled the capture yet; the receipt follows once the retry takes it (decision 026).
+export interface WebPendingReceipt {
+  readonly kind: 'receipt-pending';
+  readonly lotName: string;
+}
+
+export type WebSessionView = WebOpenSession | WebSessionReceipt | WebEndedSession | WebPendingReceipt;
 
 export interface WebSessionResponse {
   readonly session: WebSessionView;
+}
+
+// #57: what the exit page sends when the camera opened an exit terminal's QR; the cookie says whose session leaves.
+export type WebExitRequest = WebEntryQrRequest;
+
+export type WebExitRefusalCode =
+  | 'QR_NOT_RECOGNIZED'
+  | 'NOT_AN_EXIT_GATE'
+  | 'SESSION_NOT_FOUND'
+  | 'QR_NOT_THIS_LOT'
+  | 'ENTRY_NOT_CONFIRMED'
+  | 'SESSION_CLOSED'
+  | 'GATE_UNAVAILABLE'
+  | 'PAYMENTS_UNAVAILABLE'
+  | 'LOT_BUSY'
+  | 'TOO_MANY_EXITS';
+
+export interface WebExitRefusalBody {
+  readonly statusCode: number;
+  readonly error: WebExitRefusalCode;
+  readonly message: string;
 }

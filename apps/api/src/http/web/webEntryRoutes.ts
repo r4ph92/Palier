@@ -2,6 +2,7 @@ import fastifyCookie from '@fastify/cookie';
 import type { WebEntryQrRequest, WebEntryQuoteResponse, WebEntryRequest, WebPaymentResponse } from '@palier/shared-types';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { EntryGateSources } from '../../domain/entries/entryGateChecks.ts';
+import type { ExitSettlement } from '../../domain/exits/exitParking.ts';
 import type { Clock } from '../../domain/time/Clock.ts';
 import { findWebSession, isOpenWebSession } from '../../domain/webEntries/findWebSession.ts';
 import { checkWebEntry, requireFreeSpot, type WebEligibleEntry } from '../../domain/webEntries/checkWebEntry.ts';
@@ -25,6 +26,8 @@ export interface WebPayments {
 
 export interface WebEntryRouteDependencies {
   readonly gates: EntryGateSources;
+  // #57: the app's exit closings and card authorizer, for the visitor who leaves by the exit QR.
+  readonly exits: ExitSettlement;
   readonly payments: WebPayments | null;
   readonly sessions: WebSessionFinder;
   readonly clock: Clock;

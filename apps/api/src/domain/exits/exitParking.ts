@@ -20,27 +20,42 @@ export type ExitOutcome =
   | { readonly outcome: 'capture-pending' }
   | { readonly outcome: ExitRefusal };
 
-export interface ExitDependencies {
-  readonly exits: ExitRepository;
+// What closing a session with its payment needs: the web exit has no driver to find a session by, so it brings its own (#57).
+export type ExitClosings = Pick<ExitRepository, 'close' | 'closeWithPendingCapture'>;
+
+export interface ExitSettlement {
+  readonly exits: ExitClosings;
   // Null when the server has no Stripe key: the exit then stops before it takes anything.
   readonly payments: PaymentAuthorizer | null;
+}
+
+export interface ExitDependencies extends ExitSettlement {
+  readonly exits: ExitRepository;
 }
 
 // Capture, then close and open (docs/03, sequence C). When Stripe cannot take the capture, or cannot say whether it took the surplus, the
 // barrier opens anyway: the session closes with the payment pending and the retry takes the same amounts later (decisions 026 and 027).
 export async function exitParking(dependencies: ExitDependencies, request: ExitRequest): Promise<ExitOutcome> {
   const session = await dependencies.exits.findForExit(request.sessionId, request.driverId);
+  if (session === null) {
+    return { outcome: 'not-found' };
+  }
+  return leaveSession(dependencies, session, { clock: request.clock, identification: 'APP', exitGateId: session.exitGateId });
+}
+
+// A session already paid answers its receipt and one already pending says so again: a repeated exit never captures twice.
+export function leaveSession(dependencies: ExitSettlement, session: ExitableSession, settings: ExitSettings): Promise<ExitOutcome> {
   const refusal = refusalFor(session);
-  if (session === null || refusal !== null) {
-    return { outcome: refusal ?? 'not-found' };
+  if (refusal !== null) {
+    return Promise.resolve({ outcome: refusal });
   }
   if (session.paidExit !== null) {
-    return { outcome: 'already', receipt: receiptOf(session, session.paidExit) };
+    return Promise.resolve({ outcome: 'already', receipt: receiptOf(session, session.paidExit) });
   }
   if (session.state === 'CLOSED_CAPTURE_PENDING') {
-    return { outcome: 'capture-pending' };
+    return Promise.resolve({ outcome: 'capture-pending' });
   }
-  return payAndClose(dependencies, session, { clock: request.clock, identification: 'APP', exitGateId: session.exitGateId });
+  return payAndClose(dependencies, session, settings);
 }
 
 // Where and how the exit happens: the tap uses the lot's exit gate, a reader the gate that read the vehicle. The clock is read once for
@@ -51,7 +66,7 @@ export interface ExitSettings {
   readonly exitGateId: string | null;
 }
 
-export async function payAndClose({ exits, payments }: ExitDependencies, session: ExitableSession, { clock, identification, exitGateId }: ExitSettings): Promise<ExitOutcome> {
+export async function payAndClose({ exits, payments }: ExitSettlement, session: ExitableSession, { clock, identification, exitGateId }: ExitSettings): Promise<ExitOutcome> {
   if (exitGateId === null) {
     return { outcome: 'gate-unavailable' };
   }
@@ -78,7 +93,7 @@ interface PaidLeave {
   readonly exit: PaidExit;
 }
 
-async function closePaid(exits: ExitRepository, session: ExitableSession, leave: PaidLeave): Promise<ExitOutcome> {
+async function closePaid(exits: ExitClosings, session: ExitableSession, leave: PaidLeave): Promise<ExitOutcome> {
   const closed = await exits.close({ sessionId: session.id, lotId: session.lotId, ...leave });
   if (closed.outcome === 'lot-busy') {
     return closed;
@@ -99,15 +114,12 @@ interface PendingLeave {
 }
 
 // Funds are already held at entry (Q38): the driver is not kept inside for Stripe's outage.
-async function leaveWithCapturePending(exits: ExitRepository, session: ExitableSession, leave: PendingLeave): Promise<ExitOutcome> {
+async function leaveWithCapturePending(exits: ExitClosings, session: ExitableSession, leave: PendingLeave): Promise<ExitOutcome> {
   const closed = await exits.closeWithPendingCapture({ sessionId: session.id, lotId: session.lotId, ...leave });
   return closed.outcome === 'lot-busy' ? { outcome: 'lot-busy' } : { outcome: 'capture-pending' };
 }
 
-function refusalFor(session: ExitableSession | null): ExitRefusal | null {
-  if (session === null) {
-    return 'not-found';
-  }
+function refusalFor(session: ExitableSession): ExitRefusal | null {
   if (session.state === 'CREATED') {
     return 'entry-not-confirmed';
   }
