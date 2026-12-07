@@ -58,7 +58,7 @@ describe('Stripe wallet payments', () => {
   it('saves the visitor card on a new customer for off-session use, holding 25,00 $ for Stationnements Lavoie', async () => {
     const { stripe, wallet } = walletWith();
 
-    const prepared = await wallet.prepare(hold);
+    const prepared = await wallet.prepare(hold, 'fr');
 
     expect(prepared).toEqual({ paymentIntentId: 'pi_visitor', clientSecret: 'pi_visitor_secret_1' });
     expect(stripe.createdCustomers).toEqual([{ metadata: { kind: 'web-entry' } }]);
@@ -70,16 +70,43 @@ describe('Stripe wallet payments', () => {
         allowed_payment_method_types: ['card'],
         capture_method: 'manual',
         setup_future_usage: 'off_session',
-        metadata: { kind: 'web-entry', gateId: entreeDemo.id },
+        metadata: { kind: 'web-entry', gateId: entreeDemo.id, language: 'fr' },
         transfer_data: { destination: LAVOIE_ACCOUNT },
       },
     ]);
   });
 
+  // #58: the language the emails are written in rides with the payment, beside the address Stripe keeps.
+  it('keeps the page language on the intent', async () => {
+    const { stripe, wallet } = walletWith();
+
+    await wallet.prepare(hold, 'en');
+
+    expect(stripe.createdIntents[0]?.metadata).toEqual({ kind: 'web-entry', gateId: entreeDemo.id, language: 'en' });
+  });
+
+  it('reads the address the wallet shared and the page language back from Stripe', async () => {
+    const { stripe, wallet } = walletWith();
+    stripe.intent = { ...authorizedIntent, payment_method: { billing_details: { email: 'visiteur@exemple.test' } }, metadata: { ...authorizedIntent.metadata, language: 'en' } };
+
+    expect(await wallet.contactOf('pi_visitor')).toEqual({ email: 'visiteur@exemple.test', language: 'en' });
+  });
+
+  it.each([
+    ['no address was shared', { ...authorizedIntent, payment_method: { billing_details: { email: null } } }],
+    ['the address is blank', { ...authorizedIntent, payment_method: { billing_details: { email: '' } } }],
+    ['the intent is not a web entry', { ...authorizedIntent, payment_method: { billing_details: { email: 'visiteur@exemple.test' } }, metadata: {} }],
+  ])('answers no address when %s', async (_case, intent: WalletIntent) => {
+    const { stripe, wallet } = walletWith();
+    stripe.intent = intent;
+
+    expect(await wallet.contactOf('pi_visitor')).toBeNull();
+  });
+
   it('keeps the hold on the platform in demo mode when the operator has no account', async () => {
     const { stripe, wallet } = walletWith();
 
-    await wallet.prepare({ ...hold, destinationAccountId: null });
+    await wallet.prepare({ ...hold, destinationAccountId: null }, 'fr');
 
     expect(stripe.createdIntents[0]).not.toHaveProperty('transfer_data');
   });
@@ -88,7 +115,7 @@ describe('Stripe wallet payments', () => {
     const { stripe, wallet } = walletWith();
     stripe.createFails = true;
 
-    await expect(wallet.prepare(hold)).rejects.toMatchObject({ reason: 'PAYMENTS_UNAVAILABLE' });
+    await expect(wallet.prepare(hold, 'fr')).rejects.toMatchObject({ reason: 'PAYMENTS_UNAVAILABLE' });
   });
 
   it('answers the customer and the card of an intent the visitor authorized', async () => {

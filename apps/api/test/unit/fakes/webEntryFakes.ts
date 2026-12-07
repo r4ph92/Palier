@@ -8,6 +8,9 @@ import type { WebEntryRouteDependencies } from '../../../src/http/web/webEntryRo
 import { FakeGateCommander, FakePaymentAuthorizer } from './entryFakes.ts';
 import { FakeEntryGateRepository, STRICT_POLICY } from './entryGateFakes.ts';
 import type { AuthorizedWalletHold, PreparedWalletHold, WalletHoldRequest, WalletPayments } from '../../../src/domain/webEntries/WalletPayments.ts';
+import type { SessionLinkLanguage } from '../../../src/domain/webEntries/sessionLinkText.ts';
+import type { VisitorContact } from '../../../src/domain/webEntries/VisitorContacts.ts';
+import { VisitorEmails } from '../../../src/domain/webEntries/VisitorEmails.ts';
 import { WebEntryRefusedError } from '../../../src/domain/webEntries/WebEntryRefusedError.ts';
 import type { WebSessionFinder, WebSessionRecord } from '../../../src/domain/webEntries/WebSessionFinder.ts';
 import type { WebSessionMessaging } from '../../../src/domain/webEntries/WebSessionMessaging.ts';
@@ -19,22 +22,29 @@ const PARKING_DEMO_SPOTS = ['A-1', 'A-2', 'A-3'];
 
 // The intent id the fake wallet prepares first; any other id is one Stripe never authorized for this entry.
 export const VISITOR_INTENT = 'pi_visitor_1';
+// The address the fake wallet says the visitor shared (#58).
+export const VISITOR_EMAIL = 'visiteur@exemple.test';
 
 export class FakeWalletPayments implements WalletPayments {
   readonly checkout: WebCheckout = { kind: 'stripe', publishableKey: 'pk_test_palier' };
   readonly prepared: WalletHoldRequest[] = [];
   readonly #authorized = new Map<string, WalletHoldRequest>();
   readonly #journal: Journal;
+  readonly languages = new Map<string, SessionLinkLanguage>();
   // Set to stand in for a visitor who closed the wallet sheet: the intent exists, nothing is authorized.
   authorizes = true;
+  // Null stands in for a visitor who shared no address; an error for Stripe failing to answer.
+  sharedEmail: string | null = VISITOR_EMAIL;
+  contactFailure: Error | null = null;
 
   constructor(journal: Journal = []) {
     this.#journal = journal;
   }
 
-  prepare(request: WalletHoldRequest): Promise<PreparedWalletHold> {
+  prepare(request: WalletHoldRequest, language: SessionLinkLanguage): Promise<PreparedWalletHold> {
     this.#journal.push('prepare-hold');
     const paymentIntentId = `pi_visitor_${this.prepared.push(request)}`;
+    this.languages.set(paymentIntentId, language);
     if (this.authorizes) {
       this.#authorized.set(paymentIntentId, request);
     }
@@ -46,6 +56,15 @@ export class FakeWalletPayments implements WalletPayments {
     const authorized = this.#authorized.get(paymentIntentId);
     const matches = authorized?.gateId === expected.gateId && authorized.amountCents === expected.amountCents;
     return Promise.resolve(matches ? { customerId: 'cus_visitor', cardLast4: '4242' } : null);
+  }
+
+  contactOf(paymentIntentId: string): Promise<VisitorContact | null> {
+    if (this.contactFailure !== null) {
+      return Promise.reject(this.contactFailure);
+    }
+    const language = this.languages.get(paymentIntentId);
+    const contact = language === undefined || this.sharedEmail === null ? null : { email: this.sharedEmail, language };
+    return Promise.resolve(contact);
   }
 }
 
@@ -133,6 +152,11 @@ export class FakeWebSessionRepository implements WebSessionRepository, WebSessio
     return Promise.resolve(session === undefined ? null : recordOf(session));
   }
 
+  findById(sessionId: string): Promise<WebSessionRecord | null> {
+    const session = [...this.#byIntent.values()].find(({ id }) => id === sessionId);
+    return Promise.resolve(session === undefined ? null : recordOf(session));
+  }
+
   #session(sessionId: string): FakeWebSession {
     const session = [...this.#byIntent.values()].find(({ id }) => id === sessionId);
     if (session === undefined) {
@@ -165,6 +189,8 @@ export function fakeWebEntries({ gates = new FakeEntryGateRepository(), policy =
   const admission = new WebEntryAdmission({ wallet, holds, sessions, gateCommander });
   const exitClosings = new FakeWebExitClosings(sessions);
   const exits = { exits: exitClosings, payments: holds };
-  const dependencies: WebEntryRouteDependencies = { gates: { gates, policy }, payments: hasPayments ? { wallet, admission } : null, exits, sessions, clock, secureCookies: true, messaging };
+  const visitorEmails = hasPayments && messaging !== null ? new VisitorEmails({ contacts: wallet, emails: messaging.emails, webOrigin: messaging.webOrigin }) : null;
+  const payments = hasPayments ? { wallet, admission } : null;
+  const dependencies: WebEntryRouteDependencies = { gates: { gates, policy }, payments, exits, sessions, clock, secureCookies: true, messaging, visitorEmails };
   return { journal, wallet, holds, sessions, gateCommander, exitClosings, dependencies };
 }

@@ -22,10 +22,10 @@ class FakePendingCaptures implements PendingCaptureRepository {
     return Promise.resolve(this.#pending);
   }
 
-  markPaid(sessionId: string, payment: SettledPayment): Promise<void> {
+  markPaid(sessionId: string, payment: SettledPayment): Promise<boolean> {
     this.paid.push({ sessionId, ...payment });
     this.#pending = this.#pending.filter((capture) => capture.sessionId !== sessionId);
-    return Promise.resolve();
+    return Promise.resolve(true);
   }
 }
 

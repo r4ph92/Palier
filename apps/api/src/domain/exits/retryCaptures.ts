@@ -10,8 +10,13 @@ export interface PendingCaptureRepository {
   // Oldest exit first, so a long outage drains in the order the drivers left.
   listPending(limit: number): Promise<PendingCapture[]>;
   // CLOSED_CAPTURE_PENDING to CLOSED_PAID with what Stripe really took, and its event dated by capturedAt; a session no longer pending
-  // is left as it is and logs nothing.
-  markPaid(sessionId: string, payment: SettledPayment): Promise<void>;
+  // is left as it is, logs nothing and answers false.
+  markPaid(sessionId: string, payment: SettledPayment): Promise<boolean>;
+}
+
+// #58: told once of each session this run paid, so a web visitor gets the receipt then. Never throws.
+export interface PaidCaptureListener {
+  paid(sessionId: string, log: JobLog): Promise<void>;
 }
 
 export interface CaptureRetryJob {
@@ -19,6 +24,7 @@ export interface CaptureRetryJob {
   readonly payments: PaymentAuthorizer;
   // Read for each session when Stripe confirms its capture, not once per run.
   readonly clock: Clock;
+  readonly paidCaptures?: PaidCaptureListener;
 }
 
 const BATCH_SIZE = 50;
@@ -41,13 +47,16 @@ export async function retryCaptures(job: CaptureRetryJob, log: JobLog): Promise<
   }
 }
 
-async function retryCapture({ pending, payments, clock }: CaptureRetryJob, capture: PendingCapture, log: JobLog): Promise<void> {
+async function retryCapture({ pending, payments, clock, paidCaptures }: CaptureRetryJob, capture: PendingCapture, log: JobLog): Promise<void> {
   const { sessionId } = capture;
   const taken = await takePayment(payments, clock, capture);
   if (taken.outcome !== 'paid') {
     log.warn({ sessionId }, STILL_PENDING_MESSAGES[taken.outcome]);
     return;
   }
-  await pending.markPaid(sessionId, taken.payment);
+  const markedPaid = await pending.markPaid(sessionId, taken.payment);
   log.info({ sessionId }, 'pending capture taken');
+  if (markedPaid) {
+    await paidCaptures?.paid(sessionId, log);
+  }
 }

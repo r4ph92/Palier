@@ -17,7 +17,8 @@ describe('web session link by text', () => {
     server = visit.server;
     const cookie = await visit.enter();
     visit.webEntries.sessions.confirmEntry(fakeSessionId(1));
-    const capturedMessages = async () => (await server.inject({ method: 'GET', url: '/demo/messages' })).json<{ messages: { channel: string; to: string; body: string }[] }>().messages;
+    const capturedMessages = async () =>
+      (await server.inject({ method: 'GET', url: '/demo/messages' })).json<{ messages: { channel: string; to: string; body: string }[] }>().messages.filter(({ channel }) => channel === 'text');
     return { ...visit, cookie, token: tokenOf(cookie), capturedMessages };
   }
 

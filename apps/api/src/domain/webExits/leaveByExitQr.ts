@@ -4,6 +4,7 @@ import { recognizedGate } from '../entries/entryGateChecks.ts';
 import { leaveSession, type ExitOutcome, type ExitRefusal, type ExitSettlement } from '../exits/exitParking.ts';
 import type { Clock } from '../time/Clock.ts';
 import { findWebSession, webReceiptViewOf } from '../webEntries/findWebSession.ts';
+import { receiptEmailOf, type ReceiptEmail } from '../webEntries/VisitorEmails.ts';
 import type { WebSessionFinder, WebSessionRecord } from '../webEntries/WebSessionFinder.ts';
 import { WebExitRefusedError } from './WebExitRefusedError.ts';
 
@@ -19,6 +20,12 @@ export interface WebExitScan {
   readonly clock: Clock;
 }
 
+export interface WebExit {
+  readonly view: WebSessionView;
+  // #58: the receipt to email when this scan took the payment; null on a repeated scan or a pending capture.
+  readonly paidNow: ReceiptEmail | null;
+}
+
 const REFUSAL_CODES: Record<ExitRefusal, WebExitRefusalCode> = {
   'not-found': 'SESSION_NOT_FOUND',
   'entry-not-confirmed': 'ENTRY_NOT_CONFIRMED',
@@ -30,7 +37,7 @@ const REFUSAL_CODES: Record<ExitRefusal, WebExitRefusalCode> = {
 
 // #57: the app's exit (capture, close, open) for the session this browser's cookie names, at the exit gate whose QR was scanned.
 // The QR is checked before the cookie, and the lot before any money moves: a wrong QR or a missing cookie captures and opens nothing.
-export async function leaveByExitQr(dependencies: WebExitDependencies, { qrContent, token, clock }: WebExitScan): Promise<WebSessionView> {
+export async function leaveByExitQr(dependencies: WebExitDependencies, { qrContent, token, clock }: WebExitScan): Promise<WebExit> {
   const gate = await recognizedExitGate(dependencies.gates, qrContent);
   const record = await findWebSession(dependencies.sessions, { token, now: clock() });
   if (record === null) {
@@ -41,7 +48,8 @@ export async function leaveByExitQr(dependencies: WebExitDependencies, { qrConte
   }
   // The visitor is at the gate they scanned: it opens, whichever exit gate the lot lists first.
   const left = await leaveSession(dependencies, { ...record, exitGateId: gate.id }, { clock, identification: 'APP', exitGateId: gate.id });
-  return viewAfter(record, left);
+  const view = viewAfter(record, left);
+  return { view, paidNow: left.outcome === 'left' ? receiptEmailOf(record, view) : null };
 }
 
 async function recognizedExitGate(gates: EntryGateRepository, qrContent: string): Promise<EntryGate> {

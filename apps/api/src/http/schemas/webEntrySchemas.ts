@@ -1,4 +1,4 @@
-import type { WebEntryQrRequest, WebEntryQuoteResponse, WebEntryRequest, WebEntryResponse, WebPaymentResponse, WebSessionResponse } from '@palier/shared-types';
+import type { WebEntryQrRequest, WebEntryQuoteResponse, WebEntryRequest, WebEntryResponse, WebPaymentRequest, WebPaymentResponse, WebSessionResponse } from '@palier/shared-types';
 import type { FromSchema } from 'json-schema-to-ts';
 import { assignedSpotSchema, QR_CONTENT_MAX_LENGTH, tariffSchema } from './entrySchemas.ts';
 import { exitReceiptProperties, exitReceiptRequired } from './receiptSchemas.ts';
@@ -13,6 +13,13 @@ export const webEntryQrRequestSchema = {
   required: ['qrContent'],
   additionalProperties: false,
   properties: { qrContent: qrContentSchema },
+} as const;
+
+export const webPaymentRequestSchema = {
+  type: 'object',
+  required: ['qrContent'],
+  additionalProperties: false,
+  properties: { qrContent: qrContentSchema, language: { type: 'string', enum: ['fr', 'en'] } },
 } as const;
 
 export const webEntryRequestSchema = {
@@ -115,6 +122,7 @@ export const webSessionResponseSchema = {
 } as const;
 
 export type RequestSchemaMatchesWebEntryQrRequest = AssertTrue<MutuallyAssignable<FromSchema<typeof webEntryQrRequestSchema>, WebEntryQrRequest>>;
+export type RequestSchemaMatchesWebPaymentRequest = AssertTrue<MutuallyAssignable<FromSchema<typeof webPaymentRequestSchema>, WebPaymentRequest>>;
 export type RequestSchemaMatchesWebEntryRequest = AssertTrue<MutuallyAssignable<FromSchema<typeof webEntryRequestSchema>, WebEntryRequest>>;
 export type ResponseSchemaMatchesWebEntryQuote = AssertTrue<MutuallyAssignable<FromSchema<typeof webEntryQuoteResponseSchema>, WebEntryQuoteResponse>>;
 export type ResponseSchemaMatchesWebPayment = AssertTrue<MutuallyAssignable<FromSchema<typeof webPaymentResponseSchema>, WebPaymentResponse>>;

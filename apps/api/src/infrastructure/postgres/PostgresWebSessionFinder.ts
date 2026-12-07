@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import type { EntrySessionState } from '@palier/shared-types';
 import type { PaidExit } from '../../domain/exits/ExitRepository.ts';
 import type { WebSessionFinder, WebSessionRecord } from '../../domain/webEntries/WebSessionFinder.ts';
@@ -33,7 +33,15 @@ export class PostgresWebSessionFinder implements WebSessionFinder {
     this.#database = database;
   }
 
-  async findByTokenHash(tokenHash: string, enteredSince: Date): Promise<WebSessionRecord | null> {
+  findByTokenHash(tokenHash: string, enteredSince: Date): Promise<WebSessionRecord | null> {
+    return this.#findWhere(sql`ps.web_token_hash = ${tokenHash} and ps.entry_scan_at >= ${enteredSince.toISOString()}::timestamptz`);
+  }
+
+  findById(sessionId: string): Promise<WebSessionRecord | null> {
+    return this.#findWhere(sql`ps.id = ${sessionId}`);
+  }
+
+  async #findWhere(condition: SQL): Promise<WebSessionRecord | null> {
     const rows = await this.#database.execute<WebSessionRow>(sql`
       select ps.id, ps.lot_id, lot.name as lot_name, ps.state, spot.number, aisle.code as aisle_code, level.code as level_code, ps.entry_scan_at,
         ps.pricing_increment_cents, ps.pricing_increment_minutes, ps.pricing_daily_cap_cents, ps.payment_intent_id, ps.authorized_cents,
@@ -43,7 +51,7 @@ export class PostgresWebSessionFinder implements WebSessionFinder {
       join spot on spot.id = coalesce(ps.confirmed_spot_id, ps.assigned_spot_id)
       join aisle on aisle.id = spot.aisle_id
       join level on level.id = aisle.level_id
-      where ps.web_token_hash = ${tokenHash} and ps.identity_kind = 'WEB' and ps.entry_scan_at >= ${enteredSince.toISOString()}::timestamptz`);
+      where ${condition} and ps.identity_kind = 'WEB'`);
     const row = rows[0];
     return row === undefined ? null : webSessionOf(row);
   }

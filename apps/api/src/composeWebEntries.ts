@@ -6,6 +6,9 @@ import type { Clock } from './domain/time/Clock.ts';
 import type { WalletPayments } from './domain/webEntries/WalletPayments.ts';
 import type { WebSessionMessaging } from './domain/webEntries/WebSessionMessaging.ts';
 import { WebEntryAdmission } from './domain/webEntries/WebEntryAdmission.ts';
+import { VisitorEmails } from './domain/webEntries/VisitorEmails.ts';
+import { WebReceiptOnPaidCapture } from './domain/webEntries/WebReceiptOnPaidCapture.ts';
+import type { PaidCaptureListener } from './domain/exits/retryCaptures.ts';
 import type { WebEntryRouteDependencies, WebPayments } from './http/web/webEntryRoutes.ts';
 import type { Database } from './infrastructure/postgres/database.ts';
 import { PostgresEntryGateRepository } from './infrastructure/postgres/PostgresEntryGateRepository.ts';
@@ -35,16 +38,26 @@ export interface WebEntryComposition {
 
 export function composeWebEntries(composition: WebEntryComposition): WebEntryRouteDependencies {
   const { database, demoMode, clock, secureCookies, messaging } = composition;
+  const payments = webPaymentsOf(composition);
   return {
     gates: { gates: new PostgresEntryGateRepository(database), policy: entryPolicyFor(demoMode) },
-    payments: webPaymentsOf(composition),
+    payments,
     // Captured even when the wallet is off: a visitor already inside still leaves, and an unreachable Stripe leaves the capture pending.
     exits: { exits: new PostgresExitRepository(database), payments: composition.holds },
     sessions: new PostgresWebSessionFinder(database),
     clock,
     secureCookies,
     messaging,
+    visitorEmails: visitorEmailsOf(payments, messaging),
   };
+}
+
+// Exported for the capture retry and the tests. Stripe holds the address, so without payments there is nothing to send to.
+export function visitorEmailsOf(payments: WebPayments | null, messaging: WebSessionMessaging | null): VisitorEmails | null {
+  if (payments === null || messaging === null) {
+    return null;
+  }
+  return new VisitorEmails({ contacts: payments.wallet, emails: messaging.emails, webOrigin: messaging.webOrigin });
 }
 
 function webPaymentsOf({ database, stripeKeys, paymentsSimulation, holds, clock }: WebEntryComposition): WebPayments | null {
@@ -68,4 +81,9 @@ export function walletPayments(keys: StripeKeys, simulation: PaymentsSimulation)
     return null;
   }
   return new StripeWalletPayments(new Stripe(keys.secret), keys.publishable);
+}
+
+// #58: the capture retry's hook, so a web visitor paid late still gets the receipt.
+export function webReceiptListener({ sessions, visitorEmails, clock }: WebEntryRouteDependencies): PaidCaptureListener | undefined {
+  return visitorEmails === null ? undefined : new WebReceiptOnPaidCapture({ sessions, visitorEmails, clock });
 }

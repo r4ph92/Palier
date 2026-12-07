@@ -22,4 +22,6 @@ export interface WebSessionRecord {
 export interface WebSessionFinder {
   // Null for an unknown hash and for a session entered before enteredSince.
   findByTokenHash(tokenHash: string, enteredSince: Date): Promise<WebSessionRecord | null>;
+  // #58: the capture retry's receipt. Null for an app session.
+  findById(sessionId: string): Promise<WebSessionRecord | null>;
 }
