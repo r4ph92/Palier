@@ -1,5 +1,5 @@
 import { DEMO_ASSETS, demoAssetUrl } from '../../src/http/demo/demoAssets.ts';
-import { WEB_PAGE_ASSETS, webPageAssetUrl } from '../../src/http/web/webPageAssets.ts';
+import { WEB_PAGE_ASSETS, webPageAssetUrls } from '../../src/http/web/webPageAssets.ts';
 
 // Gated routes refuse a driver who has not accepted the current notice. Exempt routes never check consent.
 // The server must register exactly these routes, so a new route fails until it is listed here or in DASHBOARD_ROUTES.
@@ -67,9 +67,11 @@ const STRIPE_WEBHOOK_ROUTES = ['POST /v1/stripe/webhook'];
 
 // The visitor without the app has no account, so no driver token and no consent: the signed QR is the only credential (decision 054).
 const WEB_ENTRY_ROUTES = ['POST /v1/web/entries/quote', 'POST /v1/web/entries/payment', 'POST /v1/web/entries'];
-const WEB_PAGE_ROUTES = Object.keys(WEB_PAGE_ASSETS).map((fileName) => `GET ${webPageAssetUrl(fileName)}`);
+// #56: the visitor's cookie is the only credential; it finds that browser's own session and nothing else.
+const WEB_SESSION_ROUTES = ['GET /v1/web/session'];
+const WEB_PAGE_ROUTES = Object.keys(WEB_PAGE_ASSETS).flatMap((fileName) => webPageAssetUrls(fileName).map((url) => `GET ${url}`));
 
-export const EXEMPT = [...DRIVER_EXEMPT, ...GATE_DEVICE_ROUTES, ...DEMO_CONSOLE_ROUTES, ...STRIPE_WEBHOOK_ROUTES, ...WEB_ENTRY_ROUTES, ...WEB_PAGE_ROUTES];
+export const EXEMPT = [...DRIVER_EXEMPT, ...GATE_DEVICE_ROUTES, ...DEMO_CONSOLE_ROUTES, ...STRIPE_WEBHOOK_ROUTES, ...WEB_ENTRY_ROUTES, ...WEB_SESSION_ROUTES, ...WEB_PAGE_ROUTES];
 
 // Dashboard routes read the dashboard cookie, never a driver token: consent does not apply, a dashboard session does.
 export const DASHBOARD_PROTECTED = [

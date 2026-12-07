@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../../src/http/buildServer.ts';
 import { gateQrLink } from '../../src/domain/entries/gateToken.ts';
-import { WEB_PAGE_ASSETS, webPageAssetUrl } from '../../src/http/web/webPageAssets.ts';
+import { WEB_PAGE_ASSETS, webPageAssetUrls } from '../../src/http/web/webPageAssets.ts';
 import { WEB_PAGE_SECURITY_HEADERS } from '../../src/http/web/webPageRoutes.ts';
 import { QR_LINK_PREFIX } from '@palier/shared-types/entryLink';
 import { configureServer } from './configureServer.ts';
@@ -12,7 +12,9 @@ import { serverDependencies } from './fakes/serverDependencies.ts';
 
 const PAGE_FOLDER = new URL('../../src/http/web/page/', import.meta.url);
 const entreeDemoPath = `/q/${gateQrLink(entreeDemoGate.id, ENTREE_DEMO_SECRET).slice(QR_LINK_PREFIX.length)}`;
-const PAGE_FILES = Object.entries(WEB_PAGE_ASSETS).map(([fileName, asset]) => [webPageAssetUrl(fileName).replace(':token', 'token'), asset.contentType] as const);
+const PAGE_FILES = Object.entries(WEB_PAGE_ASSETS).flatMap(([fileName, asset]) =>
+  webPageAssetUrls(fileName).map((url) => [url.replace(':token', 'token').replace(':ignored', 'A-1'), asset.contentType] as const),
+);
 
 describe('web entry page', () => {
   let server: FastifyInstance | undefined;
@@ -58,6 +60,18 @@ describe('web entry page', () => {
     expect(policy).toContain("connect-src 'self' https://api.stripe.com;");
     expect(policy).toContain("frame-ancestors 'none'");
     expect(policy).not.toContain('unsafe');
+  });
+
+  it('opens the session page at /session, and the same page when a spot number follows it', async () => {
+    server = configureServer().server;
+
+    for (const url of ['/session', '/session/A-1', '/session?spot=A-1']) {
+      const response = await server.inject({ method: 'GET', url });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.body).toContain('<script type="module" src="/web/sessionPage.js"></script>');
+      expect(response.body).not.toContain('A-1');
+    }
   });
 
   it('does not exist on a server built without the web entry', async () => {

@@ -46,10 +46,18 @@ export function findEntryPage(document) {
  * @param {Language} language
  */
 export function applyLanguage(document, language) {
+  applyTexts(document, language, (key) => translate(language, /** @type {import('./entryText.js').TextKey} */ (key)));
+}
+
+/**
+ * @param {Document} document
+ * @param {Language} language
+ * @param {(key: string) => string} textOf
+ */
+export function applyTexts(document, language, textOf) {
   document.documentElement.lang = language;
   for (const element of document.querySelectorAll('[data-text]')) {
-    const key = /** @type {import('./entryText.js').TextKey} */ (element.getAttribute('data-text'));
-    element.textContent = translate(language, key);
+    element.textContent = textOf(element.getAttribute('data-text') ?? '');
   }
 }
 

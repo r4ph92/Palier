@@ -4,7 +4,7 @@
 /** @typedef {import('./entryRender.js').EntryPage} EntryPage */
 /** @typedef {import('./entryText.js').Language} Language */
 import { createEntryApi, UNREACHABLE } from './entryApi.js';
-import { payAndEnter } from './entryFlow.js';
+import { openSessionInstead, payAndEnter } from './entryFlow.js';
 import { applyLanguage, findEntryPage, renderNoEntry, renderQuote } from './entryRender.js';
 import { loadStripe, mountStripeCheckout } from './stripeCheckout.js';
 import { pickLanguage, refusalText, translate } from './entryText.js';
@@ -28,6 +28,9 @@ async function start() {
     return;
   }
   const quote = /** @type {WebEntryQuoteResponse} */ (/** @type {unknown} */ (quoted.body));
+  if (openSessionInstead(quote, (path) => window.location.replace(path))) {
+    return;
+  }
   renderQuote(page, language, quote);
   if (quote.freeSpotCount > 0) {
     await offerPayment(quote);

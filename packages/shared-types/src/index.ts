@@ -124,5 +124,10 @@ export type {
   WebEntryRefusalCode,
   WebEntryRequest,
   WebEntryResponse,
+  WebEndedSession,
+  WebOpenSession,
+  WebSessionReceipt,
+  WebSessionResponse,
+  WebSessionView,
   WebPaymentResponse,
 } from './webEntries.ts';

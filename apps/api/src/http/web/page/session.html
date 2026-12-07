@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="robots" content="noindex">
+    <title data-text="pageTitle">Ma session — Palier</title>
+    <link rel="stylesheet" href="/web/entry.css">
+    <script type="module" src="/web/sessionPage.js"></script>
+  </head>
+  <body>
+    <main id="content">
+      <p class="eyebrow" data-text="eyebrow">Palier · ma session</p>
+      <h1 id="heading" data-text="loading">Chargement…</h1>
+      <p id="hint" class="hint" hidden></p>
+
+      <section id="open" class="block" aria-labelledby="heading" hidden>
+        <p id="spot-line" class="spot-sign"></p>
+        <dl class="figures">
+          <div><dt data-text="enteredAt">Entrée</dt><dd id="entered-at"></dd></div>
+          <div><dt data-text="elapsed">Durée</dt><dd id="elapsed"></dd></div>
+          <div><dt data-text="amountSoFar">Montant à ce jour</dt><dd id="amount" class="amount"></dd></div>
+        </dl>
+        <p id="daily-cap" class="hint"></p>
+      </section>
+
+      <section id="receipt" class="block" aria-labelledby="receipt-heading" hidden>
+        <h2 id="receipt-heading" class="eyebrow" data-text="receiptHeading">Reçu</h2>
+        <dl class="figures">
+          <div><dt data-text="enteredAt">Entrée</dt><dd id="receipt-entered-at"></dd></div>
+          <div><dt data-text="exitedAt">Sortie</dt><dd id="receipt-exited-at"></dd></div>
+          <div><dt data-text="elapsed">Durée</dt><dd id="receipt-duration"></dd></div>
+          <div><dt data-text="totalPaid">Total payé</dt><dd id="receipt-total" class="amount"></dd></div>
+          <div id="receipt-card-row"><dt data-text="card">Carte</dt><dd id="receipt-card"></dd></div>
+        </dl>
+        <p id="receipt-unpaid" class="status is-refusal" hidden></p>
+      </section>
+    </main>
+  </body>
+</html>

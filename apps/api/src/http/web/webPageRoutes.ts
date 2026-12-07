@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { FastifyInstance } from 'fastify';
 import type { StaticAsset } from '../staticAssets.ts';
-import { WEB_PAGE_ASSETS, webPageAssetUrl } from './webPageAssets.ts';
+import { WEB_PAGE_ASSETS, webPageAssetUrls } from './webPageAssets.ts';
 
 // Stripe.js and its frames come from Stripe (its documented CSP); everything else from this server. The page is never framed.
 export const WEB_PAGE_SECURITY_HEADERS = {
@@ -28,9 +28,9 @@ export const WEB_PAGE_SECURITY_HEADERS = {
 export function registerWebPageRoutes(server: FastifyInstance): void {
   for (const [fileName, asset] of Object.entries(WEB_PAGE_ASSETS)) {
     const content = onceRead(asset);
-    server.get(webPageAssetUrl(fileName), async (_request, reply) =>
-      reply.headers(WEB_PAGE_SECURITY_HEADERS).type(asset.contentType).send(await content()),
-    );
+    for (const url of webPageAssetUrls(fileName)) {
+      server.get(url, async (_request, reply) => reply.headers(WEB_PAGE_SECURITY_HEADERS).type(asset.contentType).send(await content()));
+    }
   }
 }
 

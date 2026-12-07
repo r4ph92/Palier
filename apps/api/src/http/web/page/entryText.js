@@ -26,6 +26,7 @@ export const translations = {
     payWithCard: 'Autoriser et entrer',
     paySimulated: 'Payer (simulation de test)',
     barrierOpen: 'Barrière ouverte',
+    seeSession: 'Voir ma session',
     freeSpotsOne: '{count} place libre',
     freeSpotsOther: '{count} places libres',
     full: 'Complet',
@@ -65,6 +66,7 @@ export const translations = {
     payWithCard: 'Authorize and enter',
     paySimulated: 'Pay (test simulation)',
     barrierOpen: 'Gate open',
+    seeSession: 'See my session',
     freeSpotsOne: '{count} free spot',
     freeSpotsOther: '{count} free spots',
     full: 'Full',
@@ -90,7 +92,7 @@ export const translations = {
 
 /** @typedef {keyof typeof translations.fr} TextKey */
 
-const LOCALES = { fr: 'fr-CA', en: 'en-CA' };
+export const LOCALES = { fr: 'fr-CA', en: 'en-CA' };
 
 /**
  * The browser's first language decides; anything but English reads French, the product's first language.
@@ -109,7 +111,16 @@ export function pickLanguage(browserLanguages) {
  * @returns {string}
  */
 export function translate(language, key, values = {}) {
-  return translations[language][key].replace(/\{(\w+)\}/g, (placeholder, name) => String(values[name] ?? placeholder));
+  return fillTemplate(translations[language][key], values);
+}
+
+/**
+ * @param {string} template
+ * @param {Readonly<Record<string, string | number>>} values
+ * @returns {string}
+ */
+export function fillTemplate(template, values) {
+  return template.replace(/\{(\w+)\}/g, (placeholder, name) => String(values[name] ?? placeholder));
 }
 
 /**

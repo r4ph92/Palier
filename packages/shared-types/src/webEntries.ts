@@ -1,5 +1,6 @@
 import type { AssignedSpot } from './entries.ts';
 import type { TariffPolicy } from './lotPricing.ts';
+import type { ExitReceipt } from './parkingSessions.ts';
 
 // How the entry page takes the payment: Stripe.js with the publishable key, or the test simulation's single button (decision 054).
 export type WebCheckout = { readonly kind: 'stripe'; readonly publishableKey: string } | { readonly kind: 'simulated' };
@@ -17,6 +18,8 @@ export interface WebEntryQuoteResponse {
   // What the card will hold until exit: the daily cap (Q19).
   readonly holdCents: number;
   readonly checkout: WebCheckout;
+  // This browser's cookie names a session still open in this lot: the page shows it instead of a second entry (#56).
+  readonly openSessionHere: boolean;
 }
 
 // The intent the page confirms with Apple Pay, Google Pay or the card form; clientSecret is null in the simulation.
@@ -52,4 +55,34 @@ export interface WebEntryRefusalBody {
   readonly message: string;
   // LOT_FULL after the payment only: whether Stripe confirmed the authorization was cancelled.
   readonly holdReleased?: boolean;
+}
+
+// #56: what the visitor's cookie finds, and nothing about any other session. No id: the page needs none.
+export interface WebOpenSession {
+  readonly kind: 'open';
+  readonly lotName: string;
+  readonly spot: AssignedSpot;
+  readonly enteredAt: string;
+  readonly elapsedMinutes: number;
+  readonly amountCents: number;
+  readonly dailyCapCents: number;
+}
+
+export interface WebSessionReceipt extends ExitReceipt {
+  readonly kind: 'receipt';
+  readonly lotName: string;
+  readonly enteredAt: string;
+  readonly cardLast4: string | null;
+}
+
+// Closed without a receipt to show: cancelled before the barrier, closed by staff, or a capture Stripe has not settled yet.
+export interface WebEndedSession {
+  readonly kind: 'ended';
+  readonly lotName: string;
+}
+
+export type WebSessionView = WebOpenSession | WebSessionReceipt | WebEndedSession;
+
+export interface WebSessionResponse {
+  readonly session: WebSessionView;
 }
