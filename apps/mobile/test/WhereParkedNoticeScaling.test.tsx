@@ -7,7 +7,7 @@ import { typography } from '../src/theme/typography';
 
 async function renderWithNoneFreeNotice() {
   const session = julieAtParkingDemo({ state: 'PARKED_UNCONFIRMED', question: { aisleCode: 'B', freeSpotNumbers: [] } });
-  const framing = { title: 'Où êtes-vous garé ?', numberLabel: 'Numéro de place', offline: null, notice: i18n.t('session.spotTaken.noneFree') };
+  const framing = { title: 'Où êtes-vous garé ?', numberLabel: 'Numéro de place', offline: null, notice: i18n.t('session.spotTaken.noneFree', { number: 'B-1' }) };
   await render(<WhereParkedScreen client={new FakeParkingSessionClient(session)} session={session} framing={framing} onAnswered={jest.fn()} />);
 }
 
@@ -15,7 +15,7 @@ describe('none-free notice text scaling (#221)', () => {
   it('caps the notice at the body text ceiling so it never breaks inside a word', async () => {
     await renderWithNoneFreeNotice();
 
-    const notice = screen.getByText(i18n.t('session.spotTaken.noneFree'));
+    const notice = screen.getByText(i18n.t('session.spotTaken.noneFree', { number: 'B-1' }));
     expect(notice.props.maxFontSizeMultiplier).toBe(BODY_TEXT_MAX_FONT_SCALE);
   });
 

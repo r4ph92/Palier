@@ -22,7 +22,7 @@ export function answeringSessionRow(overrides: AnsweringSessionRow = {}): Answer
   };
 }
 
-// Every column lock-answered-spot reads: the free B-3, without a reserved flag and held by nobody else.
+// Every column lock-answered-spot reads: the free B-3, without a reserved flag, held by nobody else and never reported by the session.
 export function answeredSpotRow(overrides: AnsweredSpotRow = {}): AnsweredSpotRow {
   return {
     id: ANSWER_SPOT_B3_ID,
@@ -35,6 +35,7 @@ export function answeredSpotRow(overrides: AnsweredSpotRow = {}): AnsweredSpotRo
     is_accessible: false,
     is_oversize: false,
     held_by_other_session: false,
+    reported_by_this_session: false,
     ...overrides,
   };
 }

@@ -8,6 +8,7 @@ import { formatElapsed } from '../i18n/formatElapsed';
 import { formatMoney } from '../i18n/formatMoney';
 import { currentLanguage, i18n } from '../i18n/i18n';
 import type { CurrentParkingSessionReading, ReadProgress } from '../parkingSessions/useCurrentParkingSession';
+import { unbrokenSpotNumber } from '../spots/spotNumber';
 import { useColors } from '../theme/useColors';
 import { spacing } from '../theme/tokens';
 import { typography } from '../theme/typography';
@@ -78,9 +79,10 @@ function SessionBody(props: SessionDetailsProps) {
 }
 
 // A correction has no free spot list nor amount, so the offline notice of either would speak of something not shown.
-function framingOf(view: Exclude<SessionView, 'details'>, { offline, correction, noneFree }: SessionDetailsProps): WhereParkedFraming {
+// The notice names the reported spot, still the session's own: the only answer left when no other spot fits (decision 022).
+function framingOf(view: Exclude<SessionView, 'details'>, { reading, offline, correction, noneFree }: SessionDetailsProps): WhereParkedFraming {
   if (view === 'question') {
-    const notice = noneFree.isShown ? i18n.t('session.spotTaken.noneFree') : undefined;
+    const notice = noneFree.isShown ? i18n.t('session.spotTaken.noneFree', { number: unbrokenSpotNumber(reading.session.spot) }) : undefined;
     return { title: i18n.t('session.whereParked.question'), numberLabel: i18n.t('session.whereParked.numberLabel'), offline, notice };
   }
   return {
