@@ -5,6 +5,7 @@ import type { DriverRepository } from '../../domain/drivers/DriverRepository.ts'
 import type { DriverAccess } from '../../domain/drivers/driverSessions.ts';
 import type { CardGateway } from '../../domain/payments/CardGateway.ts';
 import { detachReplacedCard } from '../../domain/payments/detachReplacedCard.ts';
+import { MILLISECONDS_PER_MINUTE } from '../../domain/time/durations.ts';
 import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { consentedDriverGuards } from '../requireConsent.ts';
 import { signedInDriver } from '../requireDriver.ts';
@@ -20,7 +21,8 @@ const SERVICE_UNAVAILABLE = 503;
 const TOO_MANY_REQUESTS = 429;
 // A driver may start at most five card setups in ten minutes, which bounds the Stripe calls one token can cause.
 const SETUP_LIMIT = 5;
-const SETUP_WINDOW_MILLISECONDS = 10 * 60 * 1000;
+const SETUP_WINDOW_MINUTES = 10;
+const SETUP_WINDOW_MILLISECONDS = SETUP_WINDOW_MINUTES * MILLISECONDS_PER_MINUTE;
 
 interface SavePaymentMethodRoute {
   readonly Body: SavePaymentMethodRequest;
