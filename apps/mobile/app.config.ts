@@ -45,6 +45,8 @@ const config: ExpoConfig = {
     ['expo-camera', { cameraPermission: CAMERA_REASON_FR, recordAudioAndroid: false }],
     ['expo-secure-store', { faceIDPermission: FACE_ID_REASON_FR }],
     ['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }],
+    // Local notifications only (decision 056): no APNs entitlement, so no push capability on the App ID.
+    ['expo-notifications', { enableRemoteNotifications: false }],
     // Stripe's iOS SDK comes through Swift Package Manager, which needs dynamic frameworks.
     ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
     [
