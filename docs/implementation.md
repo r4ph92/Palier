@@ -350,3 +350,10 @@ Sans limite : les routes de barrière (`/v1/gates`, décision 031 ; la clé d'ap
 - API : `domain/webEntries/findWebSession.ts` (format du jeton, 30 jours, vues `open`, `receipt`, `ended`), port `WebSessionFinder`, dépôt `PostgresWebSessionFinder`, route `http/web/webSessionRoutes.ts` (`GET /v1/web/session`) ; le devis porte `openSessionHere`.
 - Page : `http/web/page/session.html`, `sessionPage.js`, `sessionRender.js`, `sessionText.js`, servie à `/session`. Tests : `webSessionRoutes.test.ts`, `webSessionPage.test.ts` sous jsdom.
 - Pour essayer : entrer par `/q/<jeton>` avec `PAYMENTS_SIMULATION=success`, toucher « Voir ma session », puis rouvrir le lien du QR : la page de session revient.
+
+## Sortie sans l'app par le QR de sortie (#57)
+
+- Règles et choix : `docs/decisions/058`. Aucune migration.
+- API : `domain/webExits/leaveByExitQr.ts` (QR de sortie, témoin, même stationnement) sur `leaveSession` de `domain/exits/exitParking.ts`, partagé avec la sortie de l'app ; route `http/web/webExitRoutes.ts` (`POST /v1/web/exits`). La vue `receipt-pending` s'ajoute à celles de 057.
+- Page : `entryFlow.js` (`leaveInstead`) envoie vers `/session` ; `session.html` montre l'offre de l'app sous le reçu. Tests : `webExitRoutes.test.ts`, `webExitPage.test.ts` sous jsdom.
+- Pour essayer : entrer par `/q/<jeton d'Entrée Démo>` avec `PAYMENTS_SIMULATION=success`, confirmer l'entrée à la console, puis ouvrir `/q/<jeton de Sortie Démo>` dans le même navigateur. Avec `PAYMENTS_SIMULATION=capture-unreachable`, la page dit « Barrière ouverte — votre reçu suivra ».
