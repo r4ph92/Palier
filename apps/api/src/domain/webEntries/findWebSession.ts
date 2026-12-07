@@ -29,8 +29,8 @@ export function isOpenWebSession(record: WebSessionRecord): boolean {
   return ACTIVE_STATES.includes(record.state);
 }
 
-// #59: a link is worth a text only once the barrier opened and while the visitor is still inside.
-export function isTextableWebSession(record: WebSessionRecord): boolean {
+// #59, #60: a link is worth a text or a Wallet pass only once the barrier opened and while the visitor is still inside.
+export function isEnteredOpenWebSession(record: WebSessionRecord): boolean {
   return record.state !== 'CREATED' && isOpenWebSession(record);
 }
 

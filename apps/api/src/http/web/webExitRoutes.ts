@@ -50,5 +50,5 @@ async function leave(request: FastifyRequest<ExitRoute>, reply: FastifyReply, { 
   const session = await leaveByExitQr({ ...exits, gates: gates.gates, sessions }, { qrContent: request.body.qrContent, token: readWebSessionToken(request), clock });
   void reply.header('cache-control', 'no-store');
   // A session that just left has no link worth texting (#59).
-  return { session, textLink: false };
+  return { session, textLink: false, walletPass: 'none' };
 }
