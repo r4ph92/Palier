@@ -1,6 +1,7 @@
 {
   "platforms": ["apple"],
   "apple": {
-    "modules": ["PalierBeaconDiagnosticModule"]
+    "modules": ["PalierBeaconDiagnosticModule"],
+    "appDelegateSubscribers": ["PalierBeaconDiagnosticAppDelegate"]
   }
 }
