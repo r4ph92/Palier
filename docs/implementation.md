@@ -288,10 +288,10 @@ curl -X DELETE localhost:3000/v1/test/clock
 
 Liste de référence : toute limite de l'API est ici ; les sections des routes en donnent le détail.
 
-- Un seul limiteur, `createSlidingWindowLimiter` (`apps/api/src/http/slidingWindowLimiter.ts`) : fenêtre glissante par clé (conducteur, membre ou adresse), un compteur par route. Une limite n'en consomme jamais une autre : 5 préparations de carte ne refusent pas une entrée.
+- Un seul limiteur, `createSlidingWindowLimiter` (`apps/api/src/http/slidingWindowLimiter.ts`) : fenêtre glissante par clé (conducteur, membre ou adresse), un compteur par limite. Une limite n'en consomme jamais une autre : 5 préparations de carte ne refusent pas une entrée.
 - Les comptes vivent en mémoire, **par processus serveur** : deux processus doublent la limite réelle, et redémarrer l'API remet tous les comptes à zéro.
 - Ils suivent l'heure réelle (`Date.now()`) : l'horloge de test (`PUT /v1/test/clock`) ne les fait pas avancer.
-- Côté conducteur, un 429 s'affiche « Trop de tentatives, réessayez dans quelques minutes » (EN « Too many attempts, try again in a few minutes »). Les limites des réponses, des signaux et de « Place prise » passent par le preHandler `driverLimit` (`apps/api/src/http/driverLimit.ts`), après les gardes du conducteur et le schéma.
+- Côté conducteur, un 429 de l'entrée, du tarif avant l'entrée, de la garantie, de la réponse ou de « Place prise » s'affiche « Trop de tentatives, réessayez dans quelques minutes » (EN « Too many attempts, try again in a few minutes »). Un 429 du signal de marche ne montre rien (le signal reste en file) ; `TOO_MANY_SETUPS` n'a pas de texte propre et montre l'erreur générique de la carte. Les limites des réponses, des signaux et de « Place prise » passent par le preHandler `driverLimit` (`apps/api/src/http/driverLimit.ts`), après les gardes du conducteur et le schéma.
 
 | Requête | Limite | Clé | Refus | Pourquoi |
 |---|---|---|---|---|
@@ -305,12 +305,12 @@ Liste de référence : toute limite de l'API est ici ; les sections des routes e
 | Réponse « Où êtes-vous garé ? » (`POST …/spot`) | 10 en 10 min | conducteur | `TOO_MANY_PARKED_ANSWERS` | Comptée avant le verrou du parking ; borne la lecture de l'état des places. |
 | Signal de marche (`POST …/parked`) | 20 en 10 min | conducteur | `TOO_MANY_PARKED_SIGNALS` | Plus haute que les réponses : l'app peut renvoyer un signal (répétition, rejeu hors ligne). |
 | « Place prise » (`POST …/spot-taken`) | 10 en 10 min | conducteur | `TOO_MANY_SPOT_REPORTS`, `Retry-After: 600` | Chaque signalement, même refusé, prend le verrou du parking (#226). Un numéro vide ne compte pas. |
-| Création de stationnement | 10 par heure | membre | `TOO_MANY_LOTS`, `Retry-After: 3600` | Chaque parking prend pour de bon un major de balise sur 65 535. |
-| Tarif d'un stationnement | 30 en 10 min | membre | `TOO_MANY_PRICING_CHANGES`, `Retry-After: 600` | Chaque enregistrement prend le verrou du parking sur un pool de 5 connexions. |
-| Clé d'une borne | 10 en 10 min | membre | `TOO_MANY_KEY_REGENERATIONS`, `Retry-After: 600` | Chaque régénération coupe la clé en service de la borne. |
-| Service d'une place | 30 en 10 min | membre | `TOO_MANY_SPOT_SERVICE_CHANGES`, `Retry-After: 600` | Une rafale fait clignoter le nombre de places libres des conducteurs. |
-| Minor d'une allée | 30 en 10 min | membre | `TOO_MANY_MINOR_CHANGES`, `Retry-After: 600` | Chaque changement prend le verrou du parking que les entrées attendent. |
-| Retrait d'une allée | 30 en 10 min | membre | `TOO_MANY_AISLE_REMOVALS`, `Retry-After: 600` | Même verrou ; avec les ajouts, une rafale ferait tourner le plan du parking. |
+| Création de stationnement (`POST /v1/dashboard/lots`) | 10 par heure | membre | `TOO_MANY_LOTS`, `Retry-After: 3600` | Chaque parking prend pour de bon un major de balise sur 65 535. |
+| Tarif d'un stationnement (`PUT /v1/dashboard/lots/:id/pricing`) | 30 en 10 min | membre | `TOO_MANY_PRICING_CHANGES`, `Retry-After: 600` | Chaque enregistrement prend le verrou du parking sur un pool de 5 connexions. |
+| Clé d'une borne (`POST …/gates/:gateId/device-key`) | 10 en 10 min | membre | `TOO_MANY_KEY_REGENERATIONS`, `Retry-After: 600` | Chaque régénération coupe la clé en service de la borne. |
+| Service d'une place (`PUT …/spots/:spotId/service`) | 30 en 10 min | membre | `TOO_MANY_SPOT_SERVICE_CHANGES`, `Retry-After: 600` | Une rafale fait clignoter le nombre de places libres des conducteurs. |
+| Minor d'une allée (`PUT …/aisles/:aisleId/beacon-minor`) | 30 en 10 min | membre | `TOO_MANY_MINOR_CHANGES`, `Retry-After: 600` | Chaque changement prend le verrou du parking que les entrées attendent. |
+| Retrait d'une allée (`DELETE …/aisles/:aisleId`) | 30 en 10 min | membre | `TOO_MANY_AISLE_REMOVALS`, `Retry-After: 600` | Même verrou ; avec les ajouts, une rafale ferait tourner le plan du parking. |
 
 Sans limite : les routes de barrière (`/v1/gates`, décision 031 ; la clé d'appareil reste le seul frein) et la libération d'une garantie (aucun verrou sur ses chemins de refus).
 
