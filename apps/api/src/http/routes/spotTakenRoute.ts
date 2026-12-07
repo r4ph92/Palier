@@ -15,7 +15,7 @@ import {
   SESSION_CLOSED_BODY,
   TOO_MANY_SPOT_REPORTS_BODY,
 } from '../parkedRefusals.ts';
-import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
+import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { PARKED_ATTEMPT_WINDOW_MILLISECONDS, SPOT_REPORT_ATTEMPT_LIMIT } from '../../domain/parkingSessions/parkedAttemptLimits.ts';
 import { SESSION_NOT_FOUND_BODY } from '../sessionNotFound.ts';
 
@@ -43,13 +43,13 @@ const sendRefusal = refusalSender<SpotTakenRefusal, SpotTakenRefusalCode>(
 export function registerSpotTakenRoute(server: FastifyInstance, driverAccess: DriverAccess, reports: SpotTakenReportRepository): void {
   const onRequest = consentedDriverGuards(driverAccess);
   const schema = { params: entrySessionParametersSchema, body: spotTakenRequestSchema, response: { 200: spotTakenResponseSchema } };
-  const limiter = createSetupLimiter(SPOT_REPORT_ATTEMPT_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS);
+  const limiter = createSlidingWindowLimiter(SPOT_REPORT_ATTEMPT_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS);
   server.post<SpotTakenRoute>('/v1/entries/:sessionId/spot-taken', { onRequest, schema }, (request, reply) => report({ reports, limiter }, request, reply));
 }
 
 interface ReportContext {
   readonly reports: SpotTakenReportRepository;
-  readonly limiter: SetupLimiter;
+  readonly limiter: SlidingWindowLimiter;
 }
 
 // A blank number is refused before the count; every other report counts, accepted or refused, before the lot lock is taken.

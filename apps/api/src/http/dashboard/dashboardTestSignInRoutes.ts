@@ -2,7 +2,7 @@ import type { DashboardSignInResponse, DashboardTestSignInRequest, DashboardTest
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { signInDashboardUser } from '../../domain/dashboard/dashboardSessions.ts';
 import { DASHBOARD_TEST_USER_IDS } from '../../config/testPersonas.ts';
-import type { SetupLimiter } from '../SetupLimiter.ts';
+import type { SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { dashboardSignInResponseSchema, dashboardTestSignInBodySchema, dashboardTestUserListSchema } from '../schemas/dashboardSchemas.ts';
 import { createSignInLimiter, refuseTooManySignIns } from '../signInLimit.ts';
 import type { DashboardRouteDependencies } from './DashboardRouteDependencies.ts';
@@ -16,7 +16,7 @@ interface TestSignInRoute {
 
 interface SignInContext {
   readonly dependencies: DashboardRouteDependencies;
-  readonly limiter: SetupLimiter;
+  readonly limiter: SlidingWindowLimiter;
 }
 
 // Registered only when test sign-in is enabled; otherwise these paths answer 404 like any unknown route.

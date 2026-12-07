@@ -10,7 +10,7 @@ import {
 import { SpotHoldEligibility } from './domain/spotHolds/SpotHoldEligibility.ts';
 import type { SpotHoldRepository } from './domain/spotHolds/SpotHoldRepository.ts';
 import type { SpotHoldServices } from './http/routes/spotHoldRoutes.ts';
-import { createSetupLimiter } from './http/SetupLimiter.ts';
+import { createSlidingWindowLimiter } from './http/slidingWindowLimiter.ts';
 import type { Database } from './infrastructure/postgres/database.ts';
 import { PostgresSpotHoldRepository } from './infrastructure/postgres/PostgresSpotHoldRepository.ts';
 
@@ -44,7 +44,7 @@ export function spotHoldServicesOf({ repository, prerequisites, sessions, policy
 
 function spotHoldLimiters(): Pick<SpotHoldServices, 'attempts' | 'bursts'> {
   return {
-    attempts: createSetupLimiter(SPOT_HOLD_ATTEMPT_LIMIT, SPOT_HOLD_ATTEMPT_WINDOW_MILLISECONDS),
-    bursts: createSetupLimiter(SPOT_HOLD_BURST_LIMIT, SPOT_HOLD_BURST_WINDOW_MILLISECONDS),
+    attempts: createSlidingWindowLimiter(SPOT_HOLD_ATTEMPT_LIMIT, SPOT_HOLD_ATTEMPT_WINDOW_MILLISECONDS),
+    bursts: createSlidingWindowLimiter(SPOT_HOLD_BURST_LIMIT, SPOT_HOLD_BURST_WINDOW_MILLISECONDS),
   };
 }

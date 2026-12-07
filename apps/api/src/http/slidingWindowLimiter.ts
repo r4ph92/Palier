@@ -1,4 +1,4 @@
-export interface SetupLimiter {
+export interface SlidingWindowLimiter {
   allow(key: string): boolean;
   // Gives back the key's latest allowed attempt, for a request that turned out to cost nothing.
   refund(key: string): void;
@@ -6,7 +6,7 @@ export interface SetupLimiter {
 }
 
 // Counts attempts per key in a sliding window. It lives in memory, so each server process has its own count.
-export function createSetupLimiter(limit: number, windowMilliseconds: number): SetupLimiter {
+export function createSlidingWindowLimiter(limit: number, windowMilliseconds: number): SlidingWindowLimiter {
   const attempts = new Map<string, number[]>();
   const sweep = idleKeySweeper(attempts, windowMilliseconds);
   return {

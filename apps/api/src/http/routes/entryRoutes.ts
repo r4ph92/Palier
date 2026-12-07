@@ -7,7 +7,7 @@ import type { EligibleEntry, EntryEligibility } from '../../domain/entries/Entry
 import { EntryRefusedError } from '../../domain/entries/EntryRefusedError.ts';
 import { requireAcceptedTariff } from '../../domain/entries/acceptedTariff.ts';
 import { handleEntryError } from '../entries/handleEntryError.ts';
-import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
+import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { consentedDriverGuards } from '../requireConsent.ts';
 import { signedInDriver } from '../requireDriver.ts';
 import { ENTRY_LIMIT, ENTRY_WINDOW_MILLISECONDS } from '../../domain/entries/entryLimit.ts';
@@ -36,8 +36,8 @@ interface QuoteRoute {
 // Refusals get their own error handler in this scope, so the server-wide handler never sees them.
 export function registerEntryRoutes(server: FastifyInstance, driverAccess: DriverAccess, entries: EntryRouteDependencies | undefined): void {
   const guards = consentedDriverGuards(driverAccess);
-  const limiter = createSetupLimiter(ENTRY_LIMIT, ENTRY_WINDOW_MILLISECONDS);
-  const quoteLimiter = createSetupLimiter(ENTRY_LIMIT, ENTRY_WINDOW_MILLISECONDS);
+  const limiter = createSlidingWindowLimiter(ENTRY_LIMIT, ENTRY_WINDOW_MILLISECONDS);
+  const quoteLimiter = createSlidingWindowLimiter(ENTRY_LIMIT, ENTRY_WINDOW_MILLISECONDS);
   registerEntryStatusRoute(server, driverAccess, entries?.sessions);
   void server.register(async (scope) => {
     scope.setErrorHandler(handleEntryError);
@@ -56,7 +56,7 @@ export function registerEntryRoutes(server: FastifyInstance, driverAccess: Drive
 
 interface EnterContext {
   readonly entries: EntryRouteDependencies | undefined;
-  readonly limiter: SetupLimiter;
+  readonly limiter: SlidingWindowLimiter;
 }
 
 // The entry's own checks, read only: the driver sees the lot's tariff and the hold, and nothing is held, assigned or opened (#151).

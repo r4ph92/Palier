@@ -7,7 +7,7 @@ import { signedInDriver } from '../requireDriver.ts';
 import { entrySessionParametersSchema, type EntrySessionParameters } from '../schemas/entrySchemas.ts';
 import { parkedSpotAnswerRequestSchema, parkedSpotAnswerResponseSchema } from '../schemas/parkingSessionSchemas.ts';
 import { isBlankSpotNumber, LOT_BUSY_BODY, refusalSender, replyBlankSpotNumber, SESSION_CLOSED_BODY, TOO_MANY_PARKED_ANSWERS_BODY } from '../parkedRefusals.ts';
-import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
+import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { PARKED_ANSWER_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS } from '../../domain/parkingSessions/parkedAttemptLimits.ts';
 import { SESSION_NOT_FOUND_BODY } from '../sessionNotFound.ts';
 
@@ -36,13 +36,13 @@ const sendRefusal = refusalSender<ParkedAnswerRefusal, ParkedSpotAnswerRefusalCo
 export function registerParkedAnswerRoute(server: FastifyInstance, driverAccess: DriverAccess, answers: ParkedAnswerRepository): void {
   const onRequest = consentedDriverGuards(driverAccess);
   const schema = { params: entrySessionParametersSchema, body: parkedSpotAnswerRequestSchema, response: { 200: parkedSpotAnswerResponseSchema } };
-  const limiter = createSetupLimiter(PARKED_ANSWER_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS);
+  const limiter = createSlidingWindowLimiter(PARKED_ANSWER_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS);
   server.post<AnswerRoute>('/v1/entries/:sessionId/spot', { onRequest, schema }, (request, reply) => answer({ answers, limiter }, request, reply));
 }
 
 interface AnswerContext {
   readonly answers: ParkedAnswerRepository;
-  readonly limiter: SetupLimiter;
+  readonly limiter: SlidingWindowLimiter;
 }
 
 async function answer({ answers, limiter }: AnswerContext, request: FastifyRequest<AnswerRoute>, reply: FastifyReply): Promise<ParkedSpotAnswerResponse | FastifyReply> {

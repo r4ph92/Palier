@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest, onRequestAsyncHookHandler } from 'fastify';
 import { qrLinkOfMember, replaceDeviceKeyOfMember, replaceQrSecretOfMember, type GateSecretSources } from '../../domain/dashboard/gateSecrets.ts';
-import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
+import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { gateDeviceKeySchema, gateQrLinkSchema, lotGateParametersSchema } from '../schemas/lotGateSchemas.ts';
 import type { DashboardRouteDependencies } from './DashboardRouteDependencies.ts';
 import { keptNowhere, memberGateOf, type GateParams } from './gateRequest.ts';
@@ -25,12 +25,12 @@ const GATE_ROUTE = '/v1/dashboard/lots/:id/gates/:gateId';
 // No route ever answers a stored secret: a new device key once, and the QR's signed link.
 export function registerDashboardGateSecretRoutes(scope: FastifyInstance, { access, operators, gateSecrets }: DashboardRouteDependencies): void {
   const context: SecretRoutesContext = { scope, sources: { operators, secrets: gateSecrets }, onRequest: requireDashboardUser(access.sessions) };
-  registerReplaceDeviceKeyRoute(context, createSetupLimiter(KEY_REGENERATION_LIMIT, KEY_REGENERATION_WINDOW_SECONDS * 1000));
+  registerReplaceDeviceKeyRoute(context, createSlidingWindowLimiter(KEY_REGENERATION_LIMIT, KEY_REGENERATION_WINDOW_SECONDS * 1000));
   registerReplaceQrSecretRoute(context);
   registerQrLinkRoute(context);
 }
 
-function registerReplaceDeviceKeyRoute({ scope, sources, onRequest }: SecretRoutesContext, limiter: SetupLimiter): void {
+function registerReplaceDeviceKeyRoute({ scope, sources, onRequest }: SecretRoutesContext, limiter: SlidingWindowLimiter): void {
   const schema = { params: lotGateParametersSchema, response: { 200: gateDeviceKeySchema } };
   scope.post<{ readonly Params: GateParams }>(`${GATE_ROUTE}/device-key`, { onRequest, attachValidation: true, schema }, async (request: GateRequest, reply: FastifyReply) => {
     refuseMalformedRequest(request);

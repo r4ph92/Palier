@@ -5,7 +5,7 @@ import type { DriverRepository } from '../../domain/drivers/DriverRepository.ts'
 import type { DriverAccess } from '../../domain/drivers/driverSessions.ts';
 import type { CardGateway } from '../../domain/payments/CardGateway.ts';
 import { detachReplacedCard } from '../../domain/payments/detachReplacedCard.ts';
-import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
+import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { consentedDriverGuards } from '../requireConsent.ts';
 import { signedInDriver } from '../requireDriver.ts';
 import {
@@ -42,7 +42,7 @@ export function registerPaymentMethodRoutes(server: FastifyInstance, driverAcces
     guards: consentedDriverGuards(driverAccess),
   };
   registerReadCardRoute(context);
-  registerSetupIntentRoute(context, createSetupLimiter(SETUP_LIMIT, SETUP_WINDOW_MILLISECONDS));
+  registerSetupIntentRoute(context, createSlidingWindowLimiter(SETUP_LIMIT, SETUP_WINDOW_MILLISECONDS));
   registerSaveCardRoute(context);
 }
 
@@ -54,7 +54,7 @@ function registerReadCardRoute({ server, repository, guards }: CardRoutesContext
 
 function registerSetupIntentRoute(
   { server, repository, cardGateway, guards }: CardRoutesContext,
-  limiter: SetupLimiter,
+  limiter: SlidingWindowLimiter,
 ): void {
   server.post('/v1/me/setup-intent', { onRequest: guards, schema: { response: { 200: setupIntentResponseSchema } } }, async (request, reply) => {
     if (cardGateway === undefined) {
