@@ -59,11 +59,7 @@ export function configureServer({ testSignInEnabled = false, demoMode = false, m
   const testClock = createTestClock();
   const operatorRepository = new FakeOperatorRepository();
   const spotHolds = new FakeSpotHoldRepository();
-  const webEntries = fakeWebEntries({
-    hasPayments: webPayments,
-    ...(entryGates === undefined ? {} : { gates: entryGates }),
-    ...(entryClock === undefined ? {} : { clock: entryClock }),
-  });
+  const webEntries = webEntriesOf({ webPayments, entryGates, entryClock });
   const server: FastifyInstance = buildServer({
     gates: { ...fakeGateDependencies(), ...(deviceKeys === undefined ? {} : { deviceKeys }) },
     repositories: { ...fakeRepositories({ lotAvailabilityRepository: noLots, driverRepository, vehicleRepository, operatorRepository, parkingSessions, parkedPresumptions, parkedAnswers, spotTakenReports }), receipts },
@@ -77,6 +73,14 @@ export function configureServer({ testSignInEnabled = false, demoMode = false, m
     settings: { testSignInEnabled, demoMode, minimumAppVersion, ...(logStream === undefined ? {} : { logsRequests: true, logStream }) },
   });
   return { server, driverRepository, vehicleRepository, entries, webEntries, spotHolds, parkingSessions, parkedPresumptions, parkedAnswers, spotTakenReports, exits, receipts, testClock };
+}
+
+function webEntriesOf({ webPayments, entryGates, entryClock }: Pick<ServerOptions, 'webPayments' | 'entryGates' | 'entryClock'>) {
+  return fakeWebEntries({
+    hasPayments: webPayments ?? true,
+    ...(entryGates === undefined ? {} : { gates: entryGates }),
+    ...(entryClock === undefined ? {} : { clock: entryClock }),
+  });
 }
 
 // Every route the server registers, as "METHOD /path" with the :params kept, read from Fastify's route tree.
