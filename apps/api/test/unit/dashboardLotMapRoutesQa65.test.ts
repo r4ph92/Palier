@@ -94,12 +94,13 @@ describe('dashboard lot map routes under attack (QA #65)', () => {
     expect(response.json()).toMatchObject({ error: 'LEVEL_CODE_TAKEN' });
   });
 
-  it('stores codes with markup or SQL as plain text, exactly as typed', async () => {
+  it.each(['<b>P</b>', "'; drop--", '🅿️3', 'Р1'])('refuses the level code %s with LEVEL_CODE_INVALID, storing nothing', async (code) => {
     const cookies = await signInPierre();
 
-    const map = await garageRoyWith(cookies, ['<b>P</b>', "'; drop--", '🅿️3']);
+    const response = await addLevel(cookies, code);
 
-    expect(codesOf(map)).toEqual(['<b>P</b>', "'; drop--", '🅿️3']);
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({ error: 'LEVEL_CODE_INVALID' });
   });
 
   it.each([

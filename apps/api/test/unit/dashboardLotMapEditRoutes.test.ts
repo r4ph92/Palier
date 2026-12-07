@@ -76,6 +76,7 @@ describe('renaming a level and editing an aisle of Parking Démo', () => {
 
       expect((await routes.renameLevel(cookies, demoLevel(p1), ' P1 ')).statusCode).toBe(200);
       expect((await routes.renameLevel(cookies, demoLevel(p1), '  ')).json()).toMatchObject({ statusCode: 400, error: 'LEVEL_CODE_INVALID' });
+      expect((await routes.renameLevel(cookies, demoLevel(p1), 'Р1')).json()).toMatchObject({ statusCode: 400, error: 'LEVEL_CODE_INVALID' });
     });
   });
 
@@ -103,6 +104,7 @@ describe('renaming a level and editing an aisle of Parking Démo', () => {
     it.each([
       ['Sortie', { ...aisleA1, code: 'Sortie' }, 'AISLE_CODE_RESERVED'],
       ['an empty code', { ...aisleA1, code: ' ' }, 'AISLE_CODE_INVALID'],
+      ['a Cyrillic code', { ...aisleA1, code: 'А' }, 'AISLE_CODE_INVALID'],
       ['a width of 0', { ...aisleA1, rectangle: { ...aisleA1.rectangle, width: 0 } }, 'AISLE_RECTANGLE_INVALID'],
     ])('refuses %s as a new aisle would, and changes nothing', async (_case, payload, error) => {
       const cookies = await signIn(sophie);
