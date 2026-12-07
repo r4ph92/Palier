@@ -2,7 +2,7 @@ import type { DashboardLotMap } from '@palier/shared-types';
 import type { FastifyInstance } from 'fastify';
 import { removeLevelOfMember, type LevelRemovalSources } from '../../domain/dashboard/levelRemoval.ts';
 import { dashboardLotMapSchema, lotLevelParametersSchema } from '../schemas/lotMapSchemas.ts';
-import { createSetupLimiter } from '../SetupLimiter.ts';
+import { createSlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import type { DashboardRouteDependencies } from './DashboardRouteDependencies.ts';
 import { DashboardHttpRefusal } from './DashboardHttpRefusal.ts';
 import { memberLotOf, refuseMalformedRequest, type LevelParams } from './memberRequest.ts';
@@ -16,7 +16,7 @@ const REMOVAL_WINDOW_SECONDS = 10 * 60;
 // A malformed level id answers the lot's 404 too, and onRequest refuses a visitor without a session before anything is read.
 export function registerDashboardLevelRemovalRoutes(scope: FastifyInstance, { access, operators, maps, levelRemovals, clock }: DashboardRouteDependencies): void {
   const sources: LevelRemovalSources = { operators, maps, levelRemovals, clock };
-  const limiter = createSetupLimiter(REMOVAL_LIMIT, REMOVAL_WINDOW_SECONDS * 1000);
+  const limiter = createSlidingWindowLimiter(REMOVAL_LIMIT, REMOVAL_WINDOW_SECONDS * 1000);
   const schema = { params: lotLevelParametersSchema, response: { 200: dashboardLotMapSchema } };
   const onRequest = requireDashboardUser(access.sessions);
   scope.delete<{ readonly Params: LevelParams }>(LEVEL_ROUTE, { onRequest, attachValidation: true, schema }, (request, reply): Promise<DashboardLotMap> => {

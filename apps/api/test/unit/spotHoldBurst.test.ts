@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { createSetupLimiter } from '../../src/http/SetupLimiter.ts';
+import { createSlidingWindowLimiter } from '../../src/http/slidingWindowLimiter.ts';
 import { requestSpotHold, type SpotHoldRequestDependencies } from '../../src/domain/spotHolds/requestSpotHold.ts';
 import { SpotHoldRefusedError } from '../../src/domain/spotHolds/SpotHoldRefusedError.ts';
 import { PARKING_DEMO_ID } from '../../src/seed/fixtures/parkingDemo.ts';
@@ -26,8 +26,8 @@ function alreadyInside(burstLimit: number) {
       },
     },
     spotHolds: new FakeSpotHoldRepository(),
-    attempts: createSetupLimiter(10, 600_000),
-    bursts: createSetupLimiter(burstLimit, 60_000),
+    attempts: createSlidingWindowLimiter(10, 600_000),
+    bursts: createSlidingWindowLimiter(burstLimit, 60_000),
     clock: () => new Date(),
   };
   return { dependencies, reads };

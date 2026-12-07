@@ -285,12 +285,47 @@ curl -X DELETE localhost:3000/v1/test/clock
 - Le texte d'erreur `SPOT_TAKEN` ne change pas : même clé pour toute place prise.
 - Pour essayer : `npm run seed:spot-state --workspace @palier/api -- --lot "Parking Démo" --spot A-1 --state AVAILABLE --force-active-session` sur une place tenue par une session active, puis `GET /v1/me/session` et `POST /v1/entries/:sessionId/spot` pour un autre conducteur.
 
+## Limites de débit (#99)
+
+Liste de référence : toute limite de l'API est ici ; les sections des routes en donnent le détail.
+
+- Un seul limiteur, `createSlidingWindowLimiter` (`apps/api/src/http/slidingWindowLimiter.ts`) : fenêtre glissante par clé (conducteur, membre ou adresse), un compteur par limite. Une limite n'en consomme jamais une autre : 5 préparations de carte ne refusent pas une entrée.
+- Les comptes vivent en mémoire, **par processus serveur** : deux processus doublent la limite réelle, et redémarrer l'API remet tous les comptes à zéro.
+- Ils suivent l'heure réelle (`Date.now()`) : l'horloge de test (`PUT /v1/test/clock`) ne les fait pas avancer.
+- Côté conducteur, un 429 de l'entrée, du tarif avant l'entrée, de la garantie, de la réponse ou de « Place prise » s'affiche « Trop de tentatives, réessayez dans quelques minutes » (EN « Too many attempts, try again in a few minutes »). Un 429 du signal de marche ne montre rien (le signal reste en file) ; `TOO_MANY_SETUPS` n'a pas de texte propre et montre l'erreur générique de la carte. Les limites des réponses, des signaux et de « Place prise » passent par le preHandler `driverLimit` (`apps/api/src/http/driverLimit.ts`), après les gardes du conducteur et le schéma.
+- Les sept limites par conducteur autres que la carte (entrées, tarif, garanties et rafales, réponses, signaux, « Place prise ») écrivent une ligne `driver reached a request limit` au premier refus de chaque fenêtre (`http/reportLimitReached.ts`) : voir « Limite atteinte au journal (#228) ».
+
+| Requête | Limite | Clé | Refus | Pourquoi |
+|---|---|---|---|---|
+| Entrée (`POST /v1/entries`) | 5 en 10 min | conducteur | `TOO_MANY_ENTRIES`, `Retry-After: 600` | Chaque entrée admissible pré-autorise une carte chez Stripe. Comptée après les contrôles ; un rejeu est rendu. |
+| Tarif avant l'entrée (`POST /v1/entries/quote`) | 5 en 10 min | conducteur | `TOO_MANY_ENTRIES`, `Retry-After: 600` | Mêmes contrôles que l'entrée, compteur à part. |
+| Préparation de carte (`POST /v1/me/setup-intent`) | 5 en 10 min | conducteur | `TOO_MANY_SETUPS` | Borne les appels Stripe (client, SetupIntent) qu'un jeton peut causer. |
+| Entrée sans l'app, page (`POST /v1/web/entries/quote`) | 30 en 10 min | adresse IP | `TOO_MANY_ENTRIES`, sans `Retry-After` | Route ouverte, sans compte (décision 054) ; ouvrir la page ne fait que lire, d'où la limite plus haute. |
+| Entrée sans l'app, paiement (`POST /v1/web/entries/payment`) | 5 en 10 min | adresse IP | `TOO_MANY_ENTRIES`, sans `Retry-After` | Chaque appel crée un client et une intention chez Stripe. |
+| Entrée sans l'app (`POST /v1/web/entries`) | 5 en 10 min | adresse IP | `TOO_MANY_ENTRIES`, sans `Retry-After` | Ouvre une session de stationnement ; un rejeu rend son crédit. |
+| Connexion de test (`POST /v1/test/sign-in`, `POST /v1/dashboard/test/sign-in`) | 10 par minute | adresse IP | `Too Many Requests`, `Retry-After: 60` | Routes ouvertes, sans mot de passe, dont chaque appel ouvre une session. Un compteur par route ; absentes hors `development` et `test`. |
+| Connexion Apple ou Google (`POST /v1/sign-in/apple`, `/google`) | 10 par minute | adresse IP | `Too Many Requests`, `Retry-After: 60` | Routes ouvertes : chaque essai fait vérifier un jeton signé. Un seul compteur pour les deux fournisseurs, pour que changer de fournisseur ne double pas les essais. |
+| Garantie de place (`POST /v1/lots/:id/holds`) | 10 en 10 min | conducteur | `TOO_MANY_HOLD_ATTEMPTS`, `Retry-After: 600` | Chaque demande admissible prend le verrou du parking. |
+| Rafale de garanties | 20 par minute | conducteur | `TOO_MANY_HOLD_ATTEMPTS`, `Retry-After: 600` | Les refus d'admissibilité, comptés avant toute lecture, ne doivent pas saturer le pool de 5 connexions (#204). |
+| Réponse « Où êtes-vous garé ? » (`POST …/spot`) | 10 en 10 min | conducteur | `TOO_MANY_PARKED_ANSWERS`, `Retry-After: 600` | Comptée avant le verrou du parking ; borne la lecture de l'état des places. |
+| Signal de marche (`POST …/parked`) | 20 en 10 min | conducteur | `TOO_MANY_PARKED_SIGNALS`, `Retry-After: 600` | Plus haute que les réponses : l'app peut renvoyer un signal (répétition, rejeu hors ligne). |
+| « Place prise » (`POST …/spot-taken`) | 10 en 10 min | conducteur | `TOO_MANY_SPOT_REPORTS`, `Retry-After: 600` | Chaque signalement, même refusé, prend le verrou du parking (#226). Un numéro vide ne compte pas. |
+| Création de stationnement (`POST /v1/dashboard/lots`) | 10 par heure | membre | `TOO_MANY_LOTS`, `Retry-After: 3600` | Chaque parking prend pour de bon un major de balise sur 65 535. |
+| Tarif d'un stationnement (`PUT /v1/dashboard/lots/:id/pricing`) | 30 en 10 min | membre | `TOO_MANY_PRICING_CHANGES`, `Retry-After: 600` | Chaque enregistrement prend le verrou du parking sur un pool de 5 connexions. |
+| Clé d'une borne (`POST …/gates/:gateId/device-key`) | 10 en 10 min | membre | `TOO_MANY_KEY_REGENERATIONS`, `Retry-After: 600` | Chaque régénération coupe la clé en service de la borne. |
+| Service d'une place (`PUT …/spots/:spotId/service`) | 30 en 10 min | membre | `TOO_MANY_SPOT_SERVICE_CHANGES`, `Retry-After: 600` | Une rafale fait clignoter le nombre de places libres des conducteurs. |
+| Minor d'une allée (`PUT …/aisles/:aisleId/beacon-minor`) | 30 en 10 min | membre | `TOO_MANY_MINOR_CHANGES`, `Retry-After: 600` | Chaque changement prend le verrou du parking que les entrées attendent. |
+| Retrait d'une allée (`DELETE …/aisles/:aisleId`) | 30 en 10 min | membre | `TOO_MANY_AISLE_REMOVALS`, `Retry-After: 600` | Même verrou ; avec les ajouts, une rafale ferait tourner le plan du parking. |
+| Retrait d'un niveau (`DELETE …/levels/:levelId`) | 30 en 10 min | membre | `TOO_MANY_LEVEL_REMOVALS`, `Retry-After: 600` | Même verrou que le retrait d'une allée, même budget. |
+
+Sans limite : les routes de barrière (`/v1/gates`, décision 031 ; la clé d'appareil reste le seul frein) et la libération d'une garantie (aucun verrou sur ses chemins de refus).
+
 ## Limites de débit du tableau de bord (#154)
 
-- Enregistrement du tarif (`PUT /v1/dashboard/lots/:id/pricing`) : 30 par membre en 10 minutes, par processus serveur (429 `TOO_MANY_PRICING_CHANGES`, `Retry-After: 600`), compté avant tout accès à la base pour protéger le pool de 5 connexions. Même limiteur que la création de stationnement (`SetupLimiter`). Une requête rejetée par le schéma ne compte pas ; un refus du domaine compte, car il a déjà pris la base.
+- Enregistrement du tarif (`PUT /v1/dashboard/lots/:id/pricing`) : 30 par membre en 10 minutes, par processus serveur (429 `TOO_MANY_PRICING_CHANGES`, `Retry-After: 600`), compté avant tout accès à la base pour protéger le pool de 5 connexions. Même limiteur que la création de stationnement (`createSlidingWindowLimiter`). Une requête rejetée par le schéma ne compte pas ; un refus du domaine compte, car il a déjà pris la base.
 - Lien QR sans verrou (#181) : `PostgresGateSecretRepository.usableQrSecret` lit d'abord le secret de la borne, hors transaction et sans verrou, en nommant l'opérateur dans la requête ; un secret utilisable est rendu tel quel. Une borne sans secret, ou d'un autre opérateur, passe par le chemin verrouillé d'avant (secret de remplacement stocké, ou introuvable). La régénération du secret garde son verrou. Pourquoi : imprimer un QR attendait une écriture longue sur le parking sans rien écrire.
-- Régénération de la clé d'une borne (`POST /v1/dashboard/lots/:id/gates/:gateId/device-key`, #178) : 10 par membre en 10 minutes, par processus serveur (429 `TOO_MANY_KEY_REGENERATIONS`, `Retry-After: 600`), compté avant tout accès à la base, avec le même limiteur que le tarif (`SetupLimiter`). Une requête rejetée par le schéma ne compte pas. Un refus laisse la clé courante valide. Hors périmètre : le secret du QR et un limiteur partagé entre processus.
-- Changement de service d'une place (`PUT /v1/dashboard/lots/:id/spots/:spotId/service`, #183) : 30 par membre en 10 minutes, par processus serveur (429 `TOO_MANY_SPOT_SERVICE_CHANGES`, `Retry-After: 600`), compté avant tout accès à la base, avec le même limiteur que le tarif (`SetupLimiter`). La mise hors service et la remise en service comptent ensemble. Une requête rejetée par le schéma ne compte pas. Un refus laisse la place et le nombre de places libres inchangés. Hors périmètre : un limiteur partagé entre processus et les autres écritures du tableau de bord.
+- Régénération de la clé d'une borne (`POST /v1/dashboard/lots/:id/gates/:gateId/device-key`, #178) : 10 par membre en 10 minutes, par processus serveur (429 `TOO_MANY_KEY_REGENERATIONS`, `Retry-After: 600`), compté avant tout accès à la base, avec le même limiteur que le tarif (`createSlidingWindowLimiter`). Une requête rejetée par le schéma ne compte pas. Un refus laisse la clé courante valide. Hors périmètre : le secret du QR et un limiteur partagé entre processus.
+- Changement de service d'une place (`PUT /v1/dashboard/lots/:id/spots/:spotId/service`, #183) : 30 par membre en 10 minutes, par processus serveur (429 `TOO_MANY_SPOT_SERVICE_CHANGES`, `Retry-After: 600`), compté avant tout accès à la base, avec le même limiteur que le tarif (`createSlidingWindowLimiter`). La mise hors service et la remise en service comptent ensemble. Une requête rejetée par le schéma ne compte pas. Un refus laisse la place et le nombre de places libres inchangés. Hors périmètre : un limiteur partagé entre processus et les autres écritures du tableau de bord.
 
 ## Retrait d'une allée (#161)
 

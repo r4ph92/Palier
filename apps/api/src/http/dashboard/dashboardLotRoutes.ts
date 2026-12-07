@@ -4,7 +4,7 @@ import type { LotPricingChange, LotPricingRequest } from '@palier/shared-types/l
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import { DashboardRefusedError } from '../../domain/dashboard/DashboardRefusedError.ts';
 import { createLotOfMember, findLotDetailsOfMember, findPricingHistoryOfMember, setLotPricingOfMember, type LotSetupSources } from '../../domain/dashboard/lotSetup.ts';
-import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
+import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { lotIdParametersSchema } from '../schemas/dashboardSchemas.ts';
 import { dashboardLotDetailsSchema, lotDraftBodySchema, lotPricingBodySchema, lotPricingHistorySchema } from '../schemas/lotSetupSchemas.ts';
 import { DashboardHttpRefusal } from './DashboardHttpRefusal.ts';
@@ -30,7 +30,7 @@ interface PricingRoute extends LotRoute {
 
 interface LotCreation {
   readonly sources: LotSetupSources;
-  readonly limiter: SetupLimiter;
+  readonly limiter: SlidingWindowLimiter;
 }
 
 interface LotRoutesContext {
@@ -42,13 +42,13 @@ interface LotRoutesContext {
 
 export function registerDashboardLotRoutes(scope: FastifyInstance, { access, operators, lots }: DashboardRouteDependencies): void {
   const context: LotRoutesContext = { scope, sources: { operators, lots }, onRequest: requireDashboardUser(access.sessions) };
-  registerCreateLotRoute(context, createSetupLimiter(LOT_CREATION_LIMIT, LOT_CREATION_WINDOW_SECONDS * 1000));
+  registerCreateLotRoute(context, createSlidingWindowLimiter(LOT_CREATION_LIMIT, LOT_CREATION_WINDOW_SECONDS * 1000));
   registerLotDetailsRoute(context);
-  registerLotPricingRoute(context, createSetupLimiter(PRICING_SAVE_LIMIT, PRICING_SAVE_WINDOW_SECONDS * 1000));
+  registerLotPricingRoute(context, createSlidingWindowLimiter(PRICING_SAVE_LIMIT, PRICING_SAVE_WINDOW_SECONDS * 1000));
   registerLotPricingHistoryRoute(context);
 }
 
-function registerCreateLotRoute({ scope, sources, onRequest }: LotRoutesContext, limiter: SetupLimiter): void {
+function registerCreateLotRoute({ scope, sources, onRequest }: LotRoutesContext, limiter: SlidingWindowLimiter): void {
   const schema = { body: lotDraftBodySchema, response: { [CREATED]: dashboardLotDetailsSchema } };
   scope.post<{ readonly Body: LotDraft }>('/v1/dashboard/lots', { onRequest, schema }, async (request, reply) => {
     const userId = signedInDashboardUser(request).id;
@@ -83,7 +83,7 @@ function registerLotDetailsRoute({ scope, sources, onRequest }: LotRoutesContext
 
 // A malformed id answers 404 like the read; a malformed body is the caller's mistake and answers 400.
 // Malformed requests never reach the database, so they are refused before the count and do not use the allowance.
-function registerLotPricingRoute({ scope, sources, onRequest }: LotRoutesContext, limiter: SetupLimiter): void {
+function registerLotPricingRoute({ scope, sources, onRequest }: LotRoutesContext, limiter: SlidingWindowLimiter): void {
   const schema = { params: lotIdParametersSchema, body: lotPricingBodySchema, response: { 200: dashboardLotDetailsSchema } };
   scope.put<PricingRoute>('/v1/dashboard/lots/:id/pricing', { onRequest, attachValidation: true, schema }, (request, reply): Promise<DashboardLotDetails> => {
     refuseMalformedLotId(request);

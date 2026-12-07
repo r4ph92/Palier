@@ -3,7 +3,7 @@ import type { AddSpotsRequest, SpotAttributes } from '@palier/shared-types/spotD
 import type { FastifyInstance, FastifyReply, FastifyRequest, onRequestAsyncHookHandler } from 'fastify';
 import { addSpotsOfMember, changeSpotOfMember, readAisleSpotsOfMember, putSpotBackInServiceOfMember, removeSpotOfMember, takeSpotOutOfServiceOfMember, type LotSpotSources, type MemberAisle } from '../../domain/dashboard/lotSpots.ts';
 import { addSpotsBodySchema, dashboardAisleSpotsSchema, lotAisleParametersSchema, lotSpotParametersSchema, spotAttributesBodySchema, spotServiceBodySchema } from '../schemas/lotSpotSchemas.ts';
-import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
+import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import type { DashboardRouteDependencies } from './DashboardRouteDependencies.ts';
 import { memberLotOf, memberSpotOf, refuseMalformedRequest, SPOT_ROUTE, type AisleParams, type SpotParams } from './memberRequest.ts';
 import { DashboardHttpRefusal } from './DashboardHttpRefusal.ts';
@@ -29,7 +29,7 @@ export function registerDashboardLotSpotRoutes(scope: FastifyInstance, { access,
   registerAddSpotsRoute(context);
   registerChangeSpotRoute(context);
   registerRemoveSpotRoute(context);
-  registerSpotServiceRoute(context, createSetupLimiter(SERVICE_CHANGE_LIMIT, SERVICE_CHANGE_WINDOW_SECONDS * 1000));
+  registerSpotServiceRoute(context, createSlidingWindowLimiter(SERVICE_CHANGE_LIMIT, SERVICE_CHANGE_WINDOW_SECONDS * 1000));
 }
 
 // A malformed aisle or spot id answers the lot's 404 too: the answer never tells which id was wrong.
@@ -66,7 +66,7 @@ function registerRemoveSpotRoute({ scope, sources, onRequest }: SpotRoutesContex
   });
 }
 
-function registerSpotServiceRoute({ scope, sources, onRequest }: SpotRoutesContext, limiter: SetupLimiter): void {
+function registerSpotServiceRoute({ scope, sources, onRequest }: SpotRoutesContext, limiter: SlidingWindowLimiter): void {
   const schema = { params: lotSpotParametersSchema, body: spotServiceBodySchema, response: { 200: dashboardAisleSpotsSchema } };
   scope.put<{ readonly Params: SpotParams; readonly Body: { readonly outOfService: boolean } }>(SPOT_SERVICE_ROUTE, { onRequest, attachValidation: true, schema }, (request, reply): Promise<DashboardAisleSpots> => {
     refuseMalformedRequest(request);

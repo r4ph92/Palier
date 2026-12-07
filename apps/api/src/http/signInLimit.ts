@@ -1,5 +1,5 @@
 import type { FastifyReply } from 'fastify';
-import { createSetupLimiter, type SetupLimiter } from './SetupLimiter.ts';
+import { createSlidingWindowLimiter, type SlidingWindowLimiter } from './slidingWindowLimiter.ts';
 
 const TOO_MANY_REQUESTS = 429;
 // One address may sign in ten times a minute. Retry-After is the whole window, which is always enough to clear it.
@@ -7,8 +7,8 @@ const SIGN_IN_LIMIT = 10;
 const SIGN_IN_WINDOW_MILLISECONDS = 60 * 1000;
 const RETRY_AFTER_SECONDS = 60;
 
-export function createSignInLimiter(): SetupLimiter {
-  return createSetupLimiter(SIGN_IN_LIMIT, SIGN_IN_WINDOW_MILLISECONDS);
+export function createSignInLimiter(): SlidingWindowLimiter {
+  return createSlidingWindowLimiter(SIGN_IN_LIMIT, SIGN_IN_WINDOW_MILLISECONDS);
 }
 
 export function refuseTooManySignIns(reply: FastifyReply): FastifyReply {

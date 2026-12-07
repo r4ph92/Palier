@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SpotHoldRefusalCode } from '@palier/shared-types';
-import { createSetupLimiter } from '../../src/http/SetupLimiter.ts';
+import { createSlidingWindowLimiter } from '../../src/http/slidingWindowLimiter.ts';
 import { requestSpotHold, type SpotHoldRequestDependencies } from '../../src/domain/spotHolds/requestSpotHold.ts';
 import type { SpotHoldAttempt } from '../../src/domain/spotHolds/SpotHoldEligibility.ts';
 import { SpotHoldRefusedError } from '../../src/domain/spotHolds/SpotHoldRefusedError.ts';
@@ -19,8 +19,8 @@ function requestWith({ refusal = null, attemptLimit = 10 }: { refusal?: SpotHold
   const dependencies: SpotHoldRequestDependencies = {
     eligibility: { check: (checked) => Promise.resolve({ ...checked, needs: standardNeeds }) },
     spotHolds,
-    attempts: createSetupLimiter(attemptLimit, 60_000),
-    bursts: createSetupLimiter(100, 60_000),
+    attempts: createSlidingWindowLimiter(attemptLimit, 60_000),
+    bursts: createSlidingWindowLimiter(100, 60_000),
     clock: () => {
       clockReadings += 1;
       return new Date(AT_14_02.getTime() + clockReadings - 1);

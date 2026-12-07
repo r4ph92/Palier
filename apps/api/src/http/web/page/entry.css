@@ -132,6 +132,35 @@ h1::after {
   color: var(--muted);
 }
 
+.notice {
+  margin: 8px 0 16px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.notice p,
+.notice ul {
+  margin: 8px 0 0;
+}
+
+.notice ul {
+  padding-left: 20px;
+}
+
+.notice summary {
+  display: inline-block;
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notice summary:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
 #wallet:not(:empty) {
   margin-top: 8px;
 }

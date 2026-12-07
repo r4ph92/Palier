@@ -10,7 +10,7 @@ import type { WebEntryAdmission } from '../../domain/webEntries/WebEntryAdmissio
 import type { WebSessionFinder } from '../../domain/webEntries/WebSessionFinder.ts';
 import { WebEntryRefusedError } from '../../domain/webEntries/WebEntryRefusedError.ts';
 import { WEB_ENTRY_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS, WEB_PAYMENT_LIMIT, WEB_QUOTE_LIMIT } from '../../domain/webEntries/webEntryLimits.ts';
-import { createSetupLimiter, type SetupLimiter } from '../SetupLimiter.ts';
+import { createSlidingWindowLimiter, type SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { webEntryQrRequestSchema, webEntryQuoteResponseSchema, webEntryRequestSchema, webEntryResponseSchema, webPaymentResponseSchema } from '../schemas/webEntrySchemas.ts';
 import { handleWebEntryError } from './handleWebEntryError.ts';
 import { readWebSessionToken, setWebSessionCookie } from './webSessionCookie.ts';
@@ -40,17 +40,17 @@ interface EnterRoute {
 }
 
 interface WebEntryLimiters {
-  readonly quote: SetupLimiter;
-  readonly payment: SetupLimiter;
-  readonly entry: SetupLimiter;
+  readonly quote: SlidingWindowLimiter;
+  readonly payment: SlidingWindowLimiter;
+  readonly entry: SlidingWindowLimiter;
 }
 
 // No driver token and no consent: the visitor has no account (decision 054). The address is the only key the limits can count by.
 export function registerWebEntryRoutes(server: FastifyInstance, dependencies: WebEntryRouteDependencies): void {
   const limiters: WebEntryLimiters = {
-    quote: createSetupLimiter(WEB_QUOTE_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS),
-    payment: createSetupLimiter(WEB_PAYMENT_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS),
-    entry: createSetupLimiter(WEB_ENTRY_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS),
+    quote: createSlidingWindowLimiter(WEB_QUOTE_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS),
+    payment: createSlidingWindowLimiter(WEB_PAYMENT_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS),
+    entry: createSlidingWindowLimiter(WEB_ENTRY_LIMIT, WEB_ENTRY_WINDOW_MILLISECONDS),
   };
   void server.register(async (scope) => {
     await scope.register(fastifyCookie);
@@ -68,7 +68,7 @@ export function registerWebEntryRoutes(server: FastifyInstance, dependencies: We
 }
 
 // Read only: a full lot answers with no free spot, so the page can name the lot and say « Complet ».
-async function quote(request: FastifyRequest<QrRoute>, dependencies: WebEntryRouteDependencies, limiter: SetupLimiter): Promise<WebEntryQuoteResponse> {
+async function quote(request: FastifyRequest<QrRoute>, dependencies: WebEntryRouteDependencies, limiter: SlidingWindowLimiter): Promise<WebEntryQuoteResponse> {
   requireAllowed(limiter, request.ip);
   const entry = await checkedEntry(request.body.qrContent, dependencies);
   const { wallet } = paymentsOf(dependencies);
@@ -83,7 +83,7 @@ async function hasOpenSessionIn(lotId: string, request: FastifyRequest, { sessio
 }
 
 // Only a payment that passed every check counts against the limit: a wrong QR or a full lot never reaches Stripe.
-async function prepare(request: FastifyRequest<QrRoute>, dependencies: WebEntryRouteDependencies, limiter: SetupLimiter): Promise<WebPaymentResponse> {
+async function prepare(request: FastifyRequest<QrRoute>, dependencies: WebEntryRouteDependencies, limiter: SlidingWindowLimiter): Promise<WebPaymentResponse> {
   const entry = await checkedEntry(request.body.qrContent, dependencies);
   requireFreeSpot(entry);
   const { wallet } = paymentsOf(dependencies);
@@ -96,7 +96,7 @@ interface EnterExchange {
   readonly reply: FastifyReply;
 }
 
-async function enter({ request, reply }: EnterExchange, dependencies: WebEntryRouteDependencies, limiter: SetupLimiter): Promise<FastifyReply> {
+async function enter({ request, reply }: EnterExchange, dependencies: WebEntryRouteDependencies, limiter: SlidingWindowLimiter): Promise<FastifyReply> {
   const entry = await checkedEntry(request.body.qrContent, dependencies);
   const { admission } = paymentsOf(dependencies);
   requireAllowed(limiter, request.ip);
@@ -121,7 +121,7 @@ function paymentsOf({ payments }: WebEntryRouteDependencies): WebPayments {
   return payments;
 }
 
-function requireAllowed(limiter: SetupLimiter, address: string): void {
+function requireAllowed(limiter: SlidingWindowLimiter, address: string): void {
   if (!limiter.allow(address)) {
     throw new WebEntryRefusedError('TOO_MANY_ENTRIES');
   }

@@ -4,7 +4,7 @@ import { DRIVER_PERSONA_IDS } from '../../config/testPersonas.ts';
 import { signInTestDriver } from '../../domain/drivers/driverSessions.ts';
 import type { SessionAccess } from '../../domain/sessions/sessionTokens.ts';
 import { signInResponseSchema, testDriverListSchema, testSignInBodySchema } from '../schemas/driverSchemas.ts';
-import type { SetupLimiter } from '../SetupLimiter.ts';
+import type { SlidingWindowLimiter } from '../slidingWindowLimiter.ts';
 import { createSignInLimiter, refuseTooManySignIns } from '../signInLimit.ts';
 
 const NOT_FOUND = 404;
@@ -31,7 +31,7 @@ export function registerTestSignInRoutes(server: FastifyInstance, access: Sessio
 
 interface SignInDependencies {
   readonly access: SessionAccess;
-  readonly limiter: SetupLimiter;
+  readonly limiter: SlidingWindowLimiter;
 }
 
 async function signInAsTestDriver(

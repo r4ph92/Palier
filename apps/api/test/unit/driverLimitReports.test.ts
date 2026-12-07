@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { gateQrLink } from '../../src/domain/entries/gateToken.ts';
-import { PARKED_ANSWER_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS, PARKED_SIGNAL_LIMIT } from '../../src/domain/parkingSessions/parkedAttemptLimits.ts';
+import { PARKED_ANSWER_LIMIT, PARKED_ATTEMPT_WINDOW_MILLISECONDS, PARKED_SIGNAL_LIMIT, SPOT_REPORT_ATTEMPT_LIMIT } from '../../src/domain/parkingSessions/parkedAttemptLimits.ts';
 import { PARKING_DEMO_ID } from '../../src/seed/fixtures/parkingDemo.ts';
 import { configureServer } from './configureServer.ts';
 import { acceptNoticeAs, authorizationFor, julie, marc } from './fakeDriverRepository.ts';
@@ -147,6 +147,33 @@ describe('the Retry-After and the log line of the per-driver limits (story #228)
     expect(refused.statusCode).toBe(429);
     expect(refused.headers['retry-after']).toBe('600');
     expect(limitLines()).toEqual([expect.objectContaining({ driverId: julie.id, limit: 'parked-signals' })]);
+  });
+
+  // #99 runs the blank-number check before the limit: a blank report is neither counted nor logged.
+  it('logs spot-reports once for the 11th report, and blank numbers before it count nothing (#99)', async () => {
+    const { spotTakenReports, driverRepository } = await start();
+    spotTakenReports.add(JULIE_SESSION_ID, { driverId: julie.id, state: 'ENTRY_CONFIRMED', assignedSpotNumber: 'A-1', parkedAisleCode: null });
+    spotTakenReports.setSpot('A-1', { state: 'OCCUPIED', needsCheck: false });
+    await acceptNoticeAs(driverRepository, julie);
+    const headers = await authorizationFor(driverRepository, julie);
+    const report = (spotNumber: string) => server.inject({ method: 'POST', url: `/v1/entries/${JULIE_SESSION_ID}/spot-taken`, headers, payload: { spotNumber } });
+    const blanks = [];
+    for (let attempt = 0; attempt < SPOT_REPORT_ATTEMPT_LIMIT + 3; attempt += 1) {
+      blanks.push((await report(' - ')).statusCode);
+    }
+    const counted = [];
+    for (let attempt = 0; attempt < SPOT_REPORT_ATTEMPT_LIMIT; attempt += 1) {
+      counted.push((await report('A-1')).statusCode);
+    }
+
+    const refused = await report('A-1');
+    await report('A-1');
+
+    expect(new Set(blanks)).toEqual(new Set([400]));
+    expect(counted).not.toContain(429);
+    expect(refused.statusCode).toBe(429);
+    expect(refused.headers['retry-after']).toBe('600');
+    expect(limitLines()).toEqual([expect.objectContaining({ driverId: julie.id, limit: 'spot-reports' })]);
   });
 
   it('logs one line per limit for Marc: hold-attempts, then parked-answers', async () => {
