@@ -72,9 +72,12 @@ function lotReadIndexes(table: SpotColumns & { readonly entryScanAt: ExtraConfig
 }
 
 // An app session names its driver and plate; a web session names none, and carries its token, its Stripe customer and its hold from the insert.
-const IDENTITY_COMPLETE = sql`(identity_kind = 'ACCOUNT' and user_id is not null and plate is not null and web_token_hash is null)
-  or (identity_kind = 'WEB' and user_id is null and vehicle_id is null and plate is null
-    and web_token_hash is not null and stripe_customer_id is not null and payment_intent_id is not null)`;
+// An anonymized session, of either kind, names nothing that leads back to a person or a card (decision 059).
+const IDENTITY_COMPLETE = sql`(anonymized_at is null and identity_kind = 'ACCOUNT' and user_id is not null and plate is not null and web_token_hash is null)
+  or (anonymized_at is null and identity_kind = 'WEB' and user_id is null and vehicle_id is null and plate is null
+    and web_token_hash is not null and stripe_customer_id is not null and payment_intent_id is not null)
+  or (anonymized_at is not null and user_id is null and vehicle_id is null and plate is null and web_token_hash is null
+    and stripe_customer_id is null and payment_intent_id is null and card_last4 is null and consumed_spot_hold_id is null)`;
 
 type AmountColumns = 'surplusPaidCents' | 'unpaidCents' | 'pendingSurplusCents' | 'pricingIncrementCents' | 'pricingIncrementMinutes' | 'pricingDailyCapCents';
 
@@ -96,6 +99,13 @@ function identityRules(table: { readonly paymentIntentId: ExtraConfigColumn; rea
     uniqueIndex('parking_session_web_payment_intent_index').on(table.paymentIntentId).where(sql`${table.identityKind} = 'WEB'`),
     uniqueIndex('parking_session_web_token_hash_index').on(table.webTokenHash),
   ];
+}
+
+// The daily purge's search: the closed sessions not yet anonymized, by the instant they closed.
+function awaitingAnonymizationIndex(table: { readonly exitAt: ExtraConfigColumn; readonly cancelledAt: ExtraConfigColumn; readonly anonymizedAt: ExtraConfigColumn }) {
+  return index('parking_session_awaiting_anonymization_index')
+    .on(sql`coalesce(${table.exitAt}, ${table.cancelledAt})`)
+    .where(sql`${table.anonymizedAt} is null`);
 }
 
 export const parkingSession = pgTable(
@@ -166,6 +176,8 @@ export const parkingSession = pgTable(
     // Set with the cancellation when a card hold exists; cleared once Stripe confirms the release, so a failed release is retried.
     holdReleasePending: boolean('hold_release_pending').notNull().default(false),
     holdReleaseAttemptedAt: timestamp('hold_release_attempted_at', { withTimezone: true }),
+    // Set by the daily purge 90 days after the session closed, with every identifying column cleared (decision 059).
+    anonymizedAt: timestamp('anonymized_at', { withTimezone: true }),
   },
   (table) => [
     unique('parking_session_id_lot_id_unique').on(table.id, table.lotId),
@@ -176,6 +188,7 @@ export const parkingSession = pgTable(
     ...stateChecks(table),
     ...amountChecks(table),
     ...identityRules(table),
+    awaitingAnonymizationIndex(table),
     uniqueIndex('parking_session_one_active_per_user_index').on(table.userId).where(ACTIVE_SESSION),
     uniqueIndex('parking_session_one_active_per_spot_index').on(table.assignedSpotId).where(ACTIVE_SESSION),
     uniqueIndex('parking_session_one_active_per_confirmed_spot_index').on(table.confirmedSpotId).where(ACTIVE_SESSION),
