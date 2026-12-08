@@ -1,6 +1,8 @@
 import type { AssignedSpot, CurrentParkingSession, PlanAisle } from '@palier/shared-types';
 import { StyleSheet, Text, View } from 'react-native';
+import { PrimaryButton } from '../components/PrimaryButton';
 import { SpotNumberText } from '../components/SpotNumberText';
+import { TextButton } from '../components/TextButton';
 import { useAnnouncement } from '../components/useAnnouncement';
 import { i18n } from '../i18n/i18n';
 import { aisleSentence } from '../parkingSessions/parkingGuidance';
@@ -10,20 +12,47 @@ import { spacing } from '../theme/tokens';
 import { typography } from '../theme/typography';
 import { LevelPlanDrawing } from './LevelPlanDrawing';
 
+export interface ArrivalAnswers {
+  readonly onYes: () => void;
+  readonly onNo: () => void;
+}
+
 interface ParkingGuidanceProps {
   readonly session: CurrentParkingSession;
   readonly currentAisle: PlanAisle | null;
+  // Null once the driver answered the arrival question for this session.
+  readonly arrival?: ArrivalAnswers | null;
 }
 
 // The sentence guides without the drawing, so it shows even for a level the operator has not drawn.
-export function ParkingGuidance({ session, currentAisle }: ParkingGuidanceProps) {
+export function ParkingGuidance({ session, currentAisle, arrival = null }: ParkingGuidanceProps) {
   const sentence = currentAisle === null ? null : aisleSentence(session.spot, currentAisle);
   useAnnouncement(sentence);
   const geometry = planGeometryOf(session.levelPlan?.aisles ?? []);
+  const isInAssignedAisle = currentAisle !== null && currentAisle.code === session.spot.aisleCode;
   return (
     <View style={styles.group}>
       <GuidanceSentence spot={session.spot} currentAisle={currentAisle} sentence={sentence} />
       {geometry === null ? null : <LevelPlanDrawing geometry={geometry} spot={session.spot} currentAisle={currentAisle} />}
+      {isInAssignedAisle && arrival !== null ? <ArrivalQuestion spot={session.spot} answers={arrival} /> : null}
+    </View>
+  );
+}
+
+// Asked once a beacon places the driver in the assigned aisle; « Oui » sends the parked signal, « Non » only closes it.
+function ArrivalQuestion({ spot, answers }: { readonly spot: AssignedSpot; readonly answers: ArrivalAnswers }) {
+  const colors = useColors();
+  return (
+    <View style={styles.group}>
+      <SpotNumberText
+        spot={spot}
+        lead={i18n.t('session.plan.arrivalLead')}
+        trail={i18n.t('session.plan.arrivalTrail')}
+        style={[typography.bodyStrong, { color: colors.ink }]}
+        numberStyle={typography.figureStrong}
+      />
+      <PrimaryButton label={i18n.t('session.plan.arrivalYes')} onPress={answers.onYes} />
+      <TextButton label={i18n.t('session.plan.arrivalNo')} align="start" onPress={answers.onNo} />
     </View>
   );
 }
