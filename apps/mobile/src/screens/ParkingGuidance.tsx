@@ -35,13 +35,13 @@ export function ParkingGuidance({ session, currentAisle, arrival = null }: Parki
   return (
     <View style={styles.group}>
       <GuidanceSentence spot={session.spot} currentAisle={currentAisle} sentence={sentence} />
-      {geometry === null ? null : <LevelPlanDrawing geometry={geometry} spot={session.spot} currentAisle={currentAisle} />}
       {isAsking ? <ArrivalQuestion spot={session.spot} answers={arrival} /> : null}
+      {geometry === null ? null : <LevelPlanDrawing geometry={geometry} spot={session.spot} currentAisle={currentAisle} />}
     </View>
   );
 }
 
-// Asked once a beacon places the driver in the assigned aisle; « Oui » sends the parked signal, « Non » only closes it.
+// Asked above the plan, which would push it below the screen, once a beacon places the driver in the assigned aisle; « Oui » sends the parked signal, « Non » only closes it.
 // Queued after the guidance sentence, which appears with it.
 function ArrivalQuestion({ spot, answers }: { readonly spot: AssignedSpot; readonly answers: ArrivalAnswers }) {
   const colors = useColors();
