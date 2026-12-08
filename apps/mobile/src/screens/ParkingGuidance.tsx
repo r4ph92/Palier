@@ -17,25 +17,42 @@ interface ParkingGuidanceProps {
 
 // The sentence guides without the drawing, so it shows even for a level the operator has not drawn.
 export function ParkingGuidance({ session, currentAisle }: ParkingGuidanceProps) {
-  const colors = useColors();
   const sentence = currentAisle === null ? null : aisleSentence(session.spot, currentAisle);
   useAnnouncement(sentence);
   const geometry = planGeometryOf(session.levelPlan?.aisles ?? []);
   return (
     <View style={styles.group}>
-      {sentence === null ? <GoToSpot spot={session.spot} /> : <Text style={[typography.bodyStrong, { color: colors.ink }]}>{sentence}</Text>}
+      <GuidanceSentence spot={session.spot} currentAisle={currentAisle} sentence={sentence} />
       {geometry === null ? null : <LevelPlanDrawing geometry={geometry} spot={session.spot} currentAisle={currentAisle} />}
     </View>
   );
 }
 
+interface GuidanceSentenceProps {
+  readonly spot: AssignedSpot;
+  readonly currentAisle: PlanAisle | null;
+  readonly sentence: string | null;
+}
+
+// Shows what aisleSentence announces, split so the spot number can be set in mono.
+function GuidanceSentence({ spot, currentAisle, sentence }: GuidanceSentenceProps) {
+  const colors = useColors();
+  if (currentAisle === null) {
+    return <SpotSentence spot={spot} lead={i18n.t('session.plan.goToLead', { aisle: spot.aisleCode })} />;
+  }
+  if (currentAisle.code === spot.aisleCode) {
+    return <SpotSentence spot={spot} lead={i18n.t('session.plan.rightAisleLead')} />;
+  }
+  return <Text style={[typography.bodyStrong, { color: colors.ink }]}>{sentence}</Text>;
+}
+
 // The spot number is a figure inside the sentence, in mono (docs/design.md, gesture 3).
-function GoToSpot({ spot }: { readonly spot: AssignedSpot }) {
+function SpotSentence({ spot, lead }: { readonly spot: AssignedSpot; readonly lead: string }) {
   const colors = useColors();
   return (
     <SpotNumberText
       spot={spot}
-      lead={i18n.t('session.plan.goToLead', { aisle: spot.aisleCode })}
+      lead={lead}
       style={[typography.bodyStrong, { color: colors.ink }]}
       numberStyle={typography.figureStrong}
     />

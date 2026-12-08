@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { i18n } from '../i18n/i18n';
 import { useColors } from '../theme/useColors';
-import { AccessibilityInfo, Animated, Pressable, Text, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from '../theme/useReducedMotion';
+import { Animated, Pressable, Text, StyleSheet, View } from 'react-native';
 import type { SignedInClients } from '../api/SignedInClients';
 import { rememberingAnswer } from '../deviceLocation/LocationExplanationStore';
 import { TabBar, type Tab } from '../components/TabBar';
@@ -62,19 +63,6 @@ export function SignedInTabs(props: SignedInTabsProps) {
       <TabBar selected={tabs.tab} onSelect={tabs.selectTab} labels={scanTabLabels(currentSession.state)} />
     </View>
   );
-}
-
-function useReducedMotion() {
-  const [reduceMotion, setReduceMotion] = useState(true);
-  useEffect(() => {
-    let active = true;
-    const change = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    void AccessibilityInfo.isReduceMotionEnabled().catch(() => true).then((enabled) => {
-      if (active) setReduceMotion(enabled);
-    });
-    return () => { active = false; change.remove(); };
-  }, []);
-  return reduceMotion;
 }
 
 function useTabTransition(tab: Tab) {

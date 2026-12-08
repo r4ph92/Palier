@@ -81,7 +81,7 @@ describe('walking away across sessions and aisles (story #18)', () => {
     await advance(SESSION_REFRESH_MILLISECONDS);
 
     expect(await screen.findByText('Rendez-vous allée B, place B-3', visibleText)).toBeOnTheScreen();
-    expect(announce.mock.calls.filter(([message]) => message === 'Vous êtes dans la bonne allée')).toHaveLength(0);
+    expect(announce.mock.calls.filter(([message]) => message.startsWith('Vous êtes dans la bonne allée'))).toHaveLength(0);
   });
 
   it('reports the walk of the next session once the presumed one has ended', async () => {

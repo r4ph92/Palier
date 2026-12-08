@@ -59,7 +59,7 @@ describe('reporting the assigned spot taken (story #23)', () => {
     await user.press(screen.getByRole('button', { name: REPORT_A1 }));
 
     expect(await screen.findByText(NEW_SPOT_A2, visibleText)).toBeOnTheScreen();
-    expect(screen.getByText('Vous êtes dans la bonne allée', visibleText)).toBeOnTheScreen();
+    expect(screen.getByText('Vous êtes dans la bonne allée : cherchez la place A-2', visibleText)).toBeOnTheScreen();
   });
 
   it('gives Julie the aisle-B spot Palier chose when aisle A has no other fitting spot', async () => {

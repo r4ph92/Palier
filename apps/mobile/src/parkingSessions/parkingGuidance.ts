@@ -3,7 +3,7 @@ import { i18n } from '../i18n/i18n';
 
 export function aisleSentence(spot: AssignedSpot, currentAisle: PlanAisle): string {
   if (currentAisle.code === spot.aisleCode) {
-    return i18n.t('session.plan.rightAisle');
+    return `${i18n.t('session.plan.rightAisleLead')}${spot.number}`;
   }
   return i18n.t('session.plan.wrongAisle', { current: currentAisle.code, assigned: spot.aisleCode });
 }
@@ -14,5 +14,7 @@ export function planImageLabel(spot: AssignedSpot, currentAisle: PlanAisle | nul
   const assigned = drawnAisleCodes.includes(spot.aisleCode) ? i18n.t('session.plan.imageAssigned', { aisle: spot.aisleCode, spot: spot.number }) : '';
   const isCurrentDrawn = currentAisle !== null && drawnAisleCodes.includes(currentAisle.code);
   const here = isCurrentDrawn ? i18n.t('session.plan.imageHere', { aisle: currentAisle.code }) : '';
-  return `${level}${assigned}${here}`;
+  const showsArrow = isCurrentDrawn && drawnAisleCodes.includes(spot.aisleCode) && currentAisle.code !== spot.aisleCode;
+  const toward = showsArrow ? i18n.t('session.plan.imageToward', { aisle: spot.aisleCode }) : '';
+  return `${level}${assigned}${here}${toward}`;
 }
