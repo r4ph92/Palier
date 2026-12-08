@@ -59,6 +59,11 @@ export class WalkAwayWatch {
     };
   }
 
+  // « Oui » to « Êtes-vous bien en A-8 ? » is a walk the driver tells: it goes the same way, queue and keep-alive included.
+  confirmParked(detectedAt: number): Promise<void> {
+    return this.#onWalk({ confidence: 'high', detectedAt });
+  }
+
   stop(): void {
     this.#isActive = false;
     this.#stopListening.forEach((stopListening) => stopListening());

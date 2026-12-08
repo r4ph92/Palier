@@ -134,9 +134,9 @@ function useSessionGuidance(
   const { state, refresh } = currentSession;
   const session = state.status === 'current' ? state.session : null;
   const aisles = useAisleFollower(device.positioning, session);
-  useParkedPresumption({ positioning: device.positioning, client: clients.parkingSession, aisles, queue: device.parkedSignals, notifications: clients.notifications }, session, refresh);
+  const confirmParked = useParkedPresumption({ positioning: device.positioning, client: clients.parkingSession, aisles, queue: device.parkedSignals, notifications: clients.notifications }, session, refresh);
   const banner = useParkedSignalBanner(device.parkedSignals, device.positioning.connectivity);
-  const guidance = useParkingGuidance(device.positioning, aisles, session);
+  const guidance = useParkingGuidance({ positioning: device.positioning, aisles, confirmParked }, session);
   const beaconExit = useExitByBeacon({ positioning: device.positioning, sessions: clients.parkingSession, receipts: clients.receipts }, currentSession);
   const correctionRequest = useNotificationCorrection(clients.notifications, openSession);
   return { guidance: <GuidanceWithNotice banner={banner} guidance={guidance} />, beaconExit, correctionRequest };
