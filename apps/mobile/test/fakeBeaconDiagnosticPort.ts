@@ -1,5 +1,5 @@
 import type { BeaconDiagnosticPort, RangingEvent, StatusEvent, Subscription } from '../src/dev/beaconDiagnostic/beaconDiagnosticPort';
-import type { RangedBeacon } from '../src/dev/beaconDiagnostic/nearestAisle';
+import type { RangedBeacon } from '../src/positioning/nearestAisle';
 
 type Listener = ((event: RangingEvent) => void) | ((event: StatusEvent) => void);
 

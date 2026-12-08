@@ -1,7 +1,7 @@
 import { PLATFORM_BEACON_UUID } from '@palier/shared-types/beacons';
 import type { BeaconDiagnosticPort, RangingEvent, StatusEvent, Subscription } from './beaconDiagnosticPort';
 import { describeBeacons, describeMinor, describeSurvival, describeWalks, formatLine, seconds } from './describeDiagnostic';
-import { nearestAisle } from './nearestAisle';
+import { nearestAisle } from '../../positioning/nearestAisle';
 import { survivalVerdict, type SurvivalVerdict } from './survivalVerdict';
 import { walksVerdict, type AisleReading, type Walk, type WalksVerdict } from './walkVerdict';
 

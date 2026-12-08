@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule } from 'expo';
-import type { RangedBeacon } from './nearestAisle';
+import type { RangedBeacon } from '../../positioning/nearestAisle';
 
 // One ranging callback of the native module; `at` is the device clock, in milliseconds since the epoch.
 export interface RangingEvent {

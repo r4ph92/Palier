@@ -1,5 +1,5 @@
 import { EXIT_LANE_MINOR } from '@palier/shared-types/beacons';
-import type { RangedBeacon } from './nearestAisle';
+import type { RangedBeacon } from '../../positioning/nearestAisle';
 import type { SurvivalVerdict } from './survivalVerdict';
 import type { WalksVerdict } from './walkVerdict';
 
