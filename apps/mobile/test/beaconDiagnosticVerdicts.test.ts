@@ -1,4 +1,4 @@
-import { nearestAisle, type RangedBeacon } from '../src/dev/beaconDiagnostic/nearestAisle';
+import { nearestAisle, type RangedBeacon } from '../src/positioning/nearestAisle';
 import { survivalVerdict } from '../src/dev/beaconDiagnostic/survivalVerdict';
 import { walkResult, walksVerdict, type AisleReading, type Walk } from '../src/dev/beaconDiagnostic/walkVerdict';
 
