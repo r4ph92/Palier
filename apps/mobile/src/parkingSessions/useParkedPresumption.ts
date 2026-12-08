@@ -1,5 +1,5 @@
 import type { CurrentParkingSession } from '@palier/shared-types';
-import { useEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import type { ParkingSessionClient } from '../api/ParkingSessionClient';
 import type { SpotNotifications } from '../notifications/SpotNotifications';
 import type { AisleFollower } from '../positioning/AisleFollower';
@@ -16,23 +16,35 @@ export interface ParkedPresumptionTools {
 }
 
 // The walk alone presumes the spot taken (Q36); only a walk in another aisle has Palier ask where the car is.
-export function useParkedPresumption(tools: ParkedPresumptionTools, session: CurrentParkingSession | null, refresh: () => void): void {
+// Returns what « Oui » to « Êtes-vous bien en A-8 ? » calls: the same signal as a walk, sent by the same watch.
+export function useParkedPresumption(tools: ParkedPresumptionTools, session: CurrentParkingSession | null, refresh: () => void): () => void {
   const latest = useRef<LatestSession>({ session, refresh });
   useEffect(() => {
     latest.current = { session, refresh };
   });
+  const watch = useRef<WalkAwayWatch | null>(null);
   const sessionId = session?.sessionId ?? null;
   const { positioning, client, aisles, queue, notifications } = tools;
   useEffect(() => {
-    return sessionId === null ? undefined : startWatch({ positioning, client, aisles, queue, notifications }, sessionId, latest);
+    if (sessionId === null) return undefined;
+    const started = startWatch({ positioning, client, aisles, queue, notifications }, sessionId, latest);
+    watch.current = started.watch;
+    return () => {
+      started.stop();
+      watch.current = null;
+    };
   }, [positioning, client, aisles, queue, notifications, sessionId]);
+  return useCallback(() => void watch.current?.confirmParked(Date.now()), []);
 }
 
-function startWatch(tools: ParkedPresumptionTools, sessionId: string, latest: RefObject<LatestSession>): () => void {
+function startWatch(tools: ParkedPresumptionTools, sessionId: string, latest: RefObject<LatestSession>): { readonly watch: WalkAwayWatch; readonly stop: () => void } {
   const watch = new WalkAwayWatch({ ...tools, sessionId, latest: () => latest.current, connectivity: tools.positioning.connectivity });
   const unsubscribe = tools.positioning.subscribe(watch.listener);
-  return () => {
-    watch.stop();
-    unsubscribe();
+  return {
+    watch,
+    stop: () => {
+      watch.stop();
+      unsubscribe();
+    },
   };
 }
