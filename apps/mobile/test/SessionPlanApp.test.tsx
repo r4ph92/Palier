@@ -66,7 +66,7 @@ describe('the level plan on the Session screen (story #17)', () => {
     expect(aisle('A').getByText('Vous êtes ici')).toBeOnTheScreen();
 
     await pressInPanel(user, 'Allée 2');
-    expect(await screen.findByText('Vous êtes dans la bonne allée')).toBeOnTheScreen();
+    expect(await screen.findByText('Vous êtes dans la bonne allée : cherchez la place B-3', visibleText)).toBeOnTheScreen();
     expect(aisle('B').getByText('Vous êtes ici')).toBeOnTheScreen();
     expect(aisle('A').queryByText('Vous êtes ici')).toBeNull();
   });
@@ -179,7 +179,7 @@ describe('the level plan across polls, sessions and signals (story #17)', () => 
 
     await advanceOnePoll();
 
-    expect(await screen.findByText('Vous êtes dans la bonne allée')).toBeOnTheScreen();
+    expect(await screen.findByText('Vous êtes dans la bonne allée : cherchez la place A-2', visibleText)).toBeOnTheScreen();
   });
 
   it('shows the sentence without a drawing and monitors nothing for a session read from an older API', async () => {
@@ -213,7 +213,7 @@ describe('the level plan across polls, sessions and signals (story #17)', () => 
     expect(within(screen.getByTestId('PlanAisle-A')).getByText('You are here')).toBeOnTheScreen();
 
     await enterAisle(2);
-    expect(screen.getByText('You are in the right aisle')).toBeOnTheScreen();
+    expect(screen.getByText('You are in the right aisle: look for spot B-3', visibleText)).toBeOnTheScreen();
   });
 
   it('shows a hostile aisle code literally', async () => {

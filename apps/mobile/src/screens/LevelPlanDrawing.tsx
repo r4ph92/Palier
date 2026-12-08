@@ -5,11 +5,12 @@ import { StateMark } from '../components/StateMark';
 import { i18n } from '../i18n/i18n';
 import { LIST_SEPARATOR } from '../i18n/spaces';
 import { planImageLabel } from '../parkingSessions/parkingGuidance';
-import type { AisleFrame, PlanGeometry } from '../parkingSessions/planGeometry';
+import { planArrowOf, type AisleFrame, type PlanGeometry } from '../parkingSessions/planGeometry';
 import { useColors } from '../theme/useColors';
 import { useIsLargeText } from '../theme/useIsLargeText';
 import { spacing } from '../theme/tokens';
 import { typography } from '../theme/typography';
+import { ArrivalRipple, PlanArrowMark } from './PlanMarks';
 
 // A level drawn tall and narrow must not push the amount several screens down.
 export const MAXIMUM_SCREEN_SHARE = 0.6;
@@ -40,10 +41,20 @@ export function LevelPlanDrawing({ geometry, spot, currentAisle }: LevelPlanDraw
         {geometry.frames.map((frame) => (
           <AisleRectangleView key={frame.aisle.code} frame={frame} marking={marking} showsMarkers={showsMarkers} />
         ))}
+        <GuidanceMark geometry={geometry} {...marking} />
       </View>
       {showsMarkers ? null : <PlanLegend {...marking} />}
     </View>
   );
+}
+
+// Away from the assigned aisle, an arrow points to it; in it, a ripple marks the arrival. Both stay drawn with large text.
+function GuidanceMark({ geometry, spot, currentAisle }: LevelPlanDrawingProps) {
+  if (currentAisle === null) return null;
+  const arrow = planArrowOf(geometry.frames.map(({ aisle }) => aisle), currentAisle.code, spot.aisleCode);
+  if (arrow !== null) return <PlanArrowMark arrow={arrow} />;
+  const arrived = geometry.frames.find(({ aisle }) => aisle.code === spot.aisleCode && aisle.code === currentAisle.code);
+  return arrived === undefined ? null : <ArrivalRipple frame={arrived} />;
 }
 
 interface DrawingFrame {
