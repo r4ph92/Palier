@@ -20,8 +20,9 @@ public class PalierPositioningModule: Module {
       }
       self.ranger?.stop()
       let constraint = CLBeaconIdentityConstraint(uuid: proximityUUID, major: beaconMajor)
-      let ranger = AisleRanger(constraint: constraint) { [weak self] body in
-        self?.sendEvent("onRanging", body)
+      weak let module = self
+      let ranger = AisleRanger(constraint: constraint) { body in
+        module?.sendEvent("onRanging", body)
       }
       self.ranger = ranger
       ranger.start()
@@ -68,6 +69,9 @@ final class AisleRanger: NSObject, CLLocationManagerDelegate {
 
   func start() {
     isRanging = true
+    if !CLLocationManager.isRangingAvailable() {
+      NSLog("Palier positioning: beacon ranging is not available on this device")
+    }
     if manager.authorizationStatus == .notDetermined {
       manager.requestWhenInUseAuthorization()
     }
@@ -100,6 +104,11 @@ final class AisleRanger: NSObject, CLLocationManagerDelegate {
         ] as [String: Any]
       },
     ])
+  }
+
+  // The app keeps its guidance sentence; the Xcode console says why no aisle shows (location denied, Bluetooth off).
+  func locationManager(_ manager: CLLocationManager, didFailRangingFor beaconConstraint: CLBeaconIdentityConstraint, error: Error) {
+    NSLog("Palier positioning: ranging failed: \(error.localizedDescription)")
   }
 
   private func proximityName(_ proximity: CLProximity) -> String {
