@@ -70,12 +70,24 @@ describe('BeaconPositioningModule ranging the lot (story #19)', () => {
     expect(listener.onAisleChanged).toHaveBeenCalledWith(1, 2000);
   });
 
-  it('does not report the same aisle again while the driver stays in it', () => {
+  it('does not report the same aisle again within 15 seconds while the driver stays in it', () => {
     const { port, listener } = createRig();
 
-    [1000, 2000, 3000, 4000].forEach((at) => port.range(at, 1));
+    [1000, 2000, 3000, 16_999].forEach((at) => port.range(at, 1));
 
     expect(listener.onAisleChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports the exit lane again every 15 seconds while the driver waits at the barrier, so the exit report stays fresh', () => {
+    const { port, listener } = createRig();
+
+    [1000, 2000, 10_000, 17_000, 25_000, 32_000].forEach((at) => port.range(at, 0));
+
+    expect(listener.onAisleChanged.mock.calls).toEqual([
+      [0, 2000],
+      [0, 17_000],
+      [0, 32_000],
+    ]);
   });
 
   it('ignores a single ranging where another beacon is nearer, then moves when the new aisle holds', () => {
@@ -121,6 +133,20 @@ describe('BeaconPositioningModule ranging the lot (story #19)', () => {
 
     expect(listener.onAisleChanged).toHaveBeenCalledTimes(1);
   });
+
+  it('needs two rangings in a row: a ranging that hears nothing between two sightings breaks the streak', () => {
+    const { port, listener } = createRig();
+    port.range(1000, 1);
+    port.range(2000, 1);
+
+    port.range(3000, 2, 1);
+    port.send({ at: 4000, beacons: [] });
+    port.range(5000, 2, 1);
+    expect(listener.onAisleChanged).toHaveBeenCalledTimes(1);
+    port.range(6000, 2, 1);
+
+    expect(listener.onAisleChanged).toHaveBeenLastCalledWith(2, 6000);
+  });
 });
 
 describe('BeaconPositioningModule stopping (story #19)', () => {
@@ -158,13 +184,21 @@ describe('BeaconPositioningModule stopping (story #19)', () => {
     expect(port.startRanging).toHaveBeenCalledTimes(2);
   });
 
-  it('swallows a ranging that cannot start, so the app keeps its guidance sentence', async () => {
+  it('swallows a ranging that cannot start, and still stops and starts again afterwards', async () => {
     const port = new FakeBeaconPort();
     port.startRanging.mockRejectedValueOnce(new Error('Invalid beacon UUID'));
+    const module = new BeaconPositioningModule(port);
+    const listener = spyListener();
+    module.setListener(listener);
 
-    new BeaconPositioningModule(port).startMonitoring('not-a-uuid', LOT_MAJOR);
-    await Promise.resolve();
+    module.startMonitoring('not-a-uuid', LOT_MAJOR);
+    await new Promise(process.nextTick);
+    module.stopMonitoring();
+    module.startMonitoring(PLATFORM_BEACON_UUID, LOT_MAJOR);
+    port.range(1000, 1);
+    port.range(2000, 1);
 
-    expect(port.startRanging).toHaveBeenCalledTimes(1);
+    expect(port.stopRanging).toHaveBeenCalledTimes(1);
+    expect(listener.onAisleChanged).toHaveBeenCalledWith(1, 2000);
   });
 });

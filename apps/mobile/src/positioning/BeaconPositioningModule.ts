@@ -5,10 +5,18 @@ import type { PositioningListener, PositioningModule } from './PositioningModule
 // iOS ranges about once a second: an aisle must be the nearest this many times in a row before the app moves the driver there,
 // so a single noisy reading between two beacons does not make « Vous êtes ici » jump.
 export const RANGINGS_TO_CHANGE_AISLE = 2;
+// The same aisle is sent again this often while the driver stays in it: the exit lane report lives 60 s on the server and
+// useExitByBeacon refreshes it every 15 s (decision 029), and a report lost to the network gets another chance.
+export const SAME_AISLE_AGAIN_MILLISECONDS = 15_000;
 
 interface Candidate {
   readonly minor: number | null;
   readonly count: number;
+}
+
+interface Report {
+  readonly minor: number;
+  readonly at: number;
 }
 
 const NO_CANDIDATE: Candidate = { minor: null, count: 0 };
@@ -21,7 +29,7 @@ export class BeaconPositioningModule implements PositioningModule {
   #subscription: RangingSubscription | null = null;
   #major = 0;
   #candidate = NO_CANDIDATE;
-  #reportedMinor: number | null = null;
+  #report: Report | null = null;
 
   constructor(port: BeaconPositioningPort) {
     this.#port = port;
@@ -42,7 +50,7 @@ export class BeaconPositioningModule implements PositioningModule {
     this.#subscription.remove();
     this.#subscription = null;
     this.#candidate = NO_CANDIDATE;
-    this.#reportedMinor = null;
+    this.#report = null;
     this.#port.stopRanging().catch(() => undefined);
   }
 
@@ -56,14 +64,20 @@ export class BeaconPositioningModule implements PositioningModule {
 
   #range({ at, beacons }: BeaconRanging): void {
     const minor = nearestAisle(beacons, this.#major);
+    // A ranging that hears no usable beacon breaks the streak, but keeps the aisle already reported.
     if (minor === null) {
+      this.#candidate = NO_CANDIDATE;
       return;
     }
     const count = minor === this.#candidate.minor ? this.#candidate.count + 1 : 1;
     this.#candidate = { minor, count };
-    if (count >= RANGINGS_TO_CHANGE_AISLE && minor !== this.#reportedMinor) {
-      this.#reportedMinor = minor;
+    if (count >= RANGINGS_TO_CHANGE_AISLE && this.#isNews(minor, at)) {
+      this.#report = { minor, at };
       this.#listener?.onAisleChanged(minor, at);
     }
+  }
+
+  #isNews(minor: number, at: number): boolean {
+    return this.#report === null || this.#report.minor !== minor || at - this.#report.at >= SAME_AISLE_AGAIN_MILLISECONDS;
   }
 }
