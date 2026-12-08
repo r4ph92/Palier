@@ -47,6 +47,18 @@ En build de développement (`__DEV__`, Expo Go), **Compte > Développeur > Signa
 
 Quand le conducteur s'éloigne de sa voiture réseau coupé, ou que l'API est injoignable, l'application garde le signal « Stationné » avec l'instant réel de la marche (`ParkedSignalQueue`, une entrée par session, conservée dans le trousseau d'iOS). Elle l'envoie avec cet instant, et non celui de l'envoi, au retour du réseau, au `flushOfflineQueue()` ou au prochain lancement ; la route `POST /v1/entries/:sessionId/parked` répond 200 à une répétition sans rien changer. L'écran de session affiche « Hors ligne — 1 signal en attente » puis, 5 secondes, « 1 signal envoyé ».
 
-Les builds de production exécutent `NullPositioningModule` tant que les modules natifs iOS et Android (#19, #20) n'existent pas.
+## Balises réelles (#19)
+
+Le module Swift `apps/mobile/modules/palier-positioning` (`PalierPositioning`) fait le ranging des balises du parking de la session (UUID de la plateforme, `major` du parking) tant que l'app tourne, écran allumé (décision 055) : ni localisation en arrière-plan, ni surveillance de région. Il envoie chaque rappel de ranging tel quel (`onRanging`) ; `BeaconPositioningModule` choisit l'allée côté TypeScript :
+
+- l'allée est la balise du parking à la plus petite distance estimée (`nearestAisle`) ; une balise d'un autre `major` ou sans distance ne compte pas ;
+- elle doit être la plus proche **2 rangings de suite** (`RANGINGS_TO_CHANGE_AISLE`, environ 2 s) avant `onAisleChanged`, et n'est pas renvoyée tant qu'elle ne change pas ; la voie de sortie (minor 0) passe comme une allée ;
+- `stopMonitoring` arrête le ranging et oublie l'allée : la session suivante la renvoie.
+
+`keepAlive` et `onParkedDetected` restent à #20 ; `onLotExit` n'est pas émis (sortie de région non fiable, 055). `flushOfflineQueue` ne fait rien côté natif : la file des passages à pied est celle de l'app (#26).
+
+Un build qui contient le module l'utilise. En build de développement, il est combiné au module simulé (`CombinedPositioningModule`) : les vraies balises et les boutons du panneau atteignent tous deux le cœur. Sans module natif (Expo Go, simulateur sans rebuild), l'app garde `NullPositioningModule` ou le module simulé. Le module natif s'ajoute au build : il faut refaire le build de développement, depuis un chemin sans accents (`docs/spikes/01-survie-et-ranging.md`).
+
+Les builds de production exécutent ce module dès qu'il est dans le binaire ; Android (#19, #20) n'existe pas encore.
 
 Le module simulé n'est chargé que par `loadDeveloperTools.ts`, derrière un ternaire `__DEV__` que Metro évalue à la compilation : le build de production ne contient ni le panneau ni le module. Vérification : `npx expo export --platform ios` puis chercher `SimulatedSignalsPanel` dans la sortie (0 occurrence).
