@@ -20,7 +20,9 @@ import { applyLanguage, deviceLanguage } from './i18n/i18n';
 import { developerTools } from './dev/loadDeveloperTools';
 import { ExpoSpotNotifications } from './notifications/ExpoSpotNotifications';
 import { PalierApp } from './PalierApp';
-import { NullPositioningModule } from './positioning/NullPositioningModule';
+import { BeaconPositioningModule } from './positioning/BeaconPositioningModule';
+import { loadBeaconPositioningPort } from './positioning/beaconPositioningPort';
+import { positioningModuleOf } from './positioning/CombinedPositioningModule';
 import { ParkedSignalQueue, secureQueueStorage } from './parkingSessions/ParkedSignalQueue';
 import { PositioningCore } from './positioning/PositioningCore';
 import { useAppFonts } from './theme/useAppFonts';
@@ -54,7 +56,9 @@ function createSignedInClients({ token, onUnauthorized, onConsentRequired }: Sig
   };
 }
 
-const positioningCore = new PositioningCore(developerTools?.module ?? new NullPositioningModule());
+const beaconPort = loadBeaconPositioningPort();
+const beaconModule = beaconPort === null ? null : new BeaconPositioningModule(beaconPort);
+const positioningCore = new PositioningCore(positioningModuleOf([beaconModule, developerTools?.module ?? null]));
 const parkedSignals = new ParkedSignalQueue(secureQueueStorage);
 const developerEntry = developerTools?.bind(positioningCore);
 
