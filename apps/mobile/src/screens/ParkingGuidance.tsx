@@ -4,6 +4,7 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { SpotNumberText } from '../components/SpotNumberText';
 import { TextButton } from '../components/TextButton';
 import { useAnnouncement } from '../components/useAnnouncement';
+import { unbrokenSpotNumber } from '../spots/spotNumber';
 import { i18n } from '../i18n/i18n';
 import { aisleSentence } from '../parkingSessions/parkingGuidance';
 import { planGeometryOf } from '../parkingSessions/planGeometry';
@@ -29,19 +30,22 @@ export function ParkingGuidance({ session, currentAisle, arrival = null }: Parki
   const sentence = currentAisle === null ? null : aisleSentence(session.spot, currentAisle);
   useAnnouncement(sentence);
   const geometry = planGeometryOf(session.levelPlan?.aisles ?? []);
-  const isInAssignedAisle = currentAisle !== null && currentAisle.code === session.spot.aisleCode;
+  // Palier refuses the parked signal before the loop confirmed the entry, so the question waits for it (decision 019).
+  const isAsking = arrival !== null && session.state === 'ENTRY_CONFIRMED' && currentAisle !== null && currentAisle.code === session.spot.aisleCode;
   return (
     <View style={styles.group}>
       <GuidanceSentence spot={session.spot} currentAisle={currentAisle} sentence={sentence} />
       {geometry === null ? null : <LevelPlanDrawing geometry={geometry} spot={session.spot} currentAisle={currentAisle} />}
-      {isInAssignedAisle && arrival !== null ? <ArrivalQuestion spot={session.spot} answers={arrival} /> : null}
+      {isAsking ? <ArrivalQuestion spot={session.spot} answers={arrival} /> : null}
     </View>
   );
 }
 
 // Asked once a beacon places the driver in the assigned aisle; « Oui » sends the parked signal, « Non » only closes it.
+// Queued after the guidance sentence, which appears with it.
 function ArrivalQuestion({ spot, answers }: { readonly spot: AssignedSpot; readonly answers: ArrivalAnswers }) {
   const colors = useColors();
+  useAnnouncement(i18n.t('session.plan.arrivalLead') + unbrokenSpotNumber(spot) + i18n.t('session.plan.arrivalTrail'), 0, { queued: true });
   return (
     <View style={styles.group}>
       <SpotNumberText
