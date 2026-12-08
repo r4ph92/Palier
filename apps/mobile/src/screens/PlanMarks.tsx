@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   arrow: { position: 'absolute', height: ARROW_THICKNESS, marginTop: -ARROW_THICKNESS / 2 },
   arrowHead: {
     position: 'absolute',
-    right: -ARROW_HEAD_LENGTH / 2,
+    right: 0,
     top: ARROW_THICKNESS / 2 - ARROW_HEAD_HALF_WIDTH,
     borderLeftWidth: ARROW_HEAD_LENGTH,
     borderTopWidth: ARROW_HEAD_HALF_WIDTH,

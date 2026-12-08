@@ -34,6 +34,7 @@ interface GuidanceSentenceProps {
   readonly sentence: string | null;
 }
 
+// Shows what aisleSentence announces, split so the spot number can be set in mono.
 function GuidanceSentence({ spot, currentAisle, sentence }: GuidanceSentenceProps) {
   const colors = useColors();
   if (currentAisle === null) {

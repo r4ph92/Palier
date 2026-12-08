@@ -54,6 +54,15 @@ describe('planArrowOf', () => {
     expect(planArrowOf([left, right], 'R', 'L')?.angle).toBe('180deg');
   });
 
+  it('keeps a diagonal at its true angle on a level twice as wide as it is deep', () => {
+    const corner = { code: 'L', beaconMinor: 1, rectangle: { x: 0, y: 0, width: 10, height: 10 } };
+    const farCorner = { code: 'R', beaconMinor: 2, rectangle: { x: 190, y: 90, width: 10, height: 10 } };
+
+    const angle = planArrowOf([corner, farCorner], 'L', 'R')?.angle ?? '';
+
+    expect(parseFloat(angle)).toBeCloseTo((Math.atan2(90, 190) * 180) / Math.PI);
+  });
+
   it('draws no arrow inside the assigned aisle', () => {
     expect(planArrowOf(parkingDemoP1Plan.aisles, 'B', 'B')).toBeNull();
   });
