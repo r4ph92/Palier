@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { purgeExpiredData, retentionCheckAt, type RetentionCheck, type RetentionRepository } from '../../src/domain/retention/purgeExpiredData.ts';
 import { MILLISECONDS_PER_DAY } from '../../src/domain/time/durations.ts';
 
 const NOW = new Date('2027-03-01T08:00:00Z');
-const SOURCE_DIRECTORY = new URL('../../src/', import.meta.url).pathname;
+const SOURCE_DIRECTORY = fileURLToPath(new URL('../../src/', import.meta.url));
 const migration = readFileSync(new URL('../../drizzle/0058_session_anonymization.sql', import.meta.url), 'utf8');
 
 function daysBefore(instant: Date, days: number): Date {
