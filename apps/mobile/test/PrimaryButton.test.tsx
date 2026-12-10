@@ -27,4 +27,11 @@ describe('PrimaryButton', () => {
     expect(screen.getByRole('button', { name: 'Ouvrir la barrière de sortie' })).toHaveStyle({ backgroundColor: '#006C70', borderRadius: 16 });
     expect(screen.getByText('Ouvrir la barrière de sortie')).toHaveStyle({ color: '#FFFFFF' });
   });
+
+  it('uses the same rounded shape on a light grey surface with an ink label in the neutral tone', async () => {
+    await render(<PrimaryButton label="Non" tone="neutral" onPress={() => undefined} />);
+
+    expect(screen.getByRole('button', { name: 'Non' })).toHaveStyle({ backgroundColor: '#DEE9E9', borderRadius: 16 });
+    expect(screen.getByText('Non')).toHaveStyle({ color: '#142D32' });
+  });
 });
