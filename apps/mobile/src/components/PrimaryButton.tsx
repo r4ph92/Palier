@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ColorTokens } from '../theme/tokens';
 import { useColors } from '../theme/useColors';
 import { MINIMUM_TOUCH_TARGET, spacing } from '../theme/tokens';
 import { typography } from '../theme/typography';
@@ -13,12 +14,16 @@ interface PrimaryButtonProps {
   // Shown while busy, like « Envoi… »; the button keeps the width of the longer label.
   readonly busyLabel?: string;
   readonly disabled?: boolean;
+  // Neutral sits beside the accent one for the other answer, like « Non » beside « Oui ».
+  readonly tone?: ButtonTone;
 }
+
+type ButtonTone = 'accent' | 'neutral';
 
 const PRESSED_OPACITY = 0.8;
 const DISABLED_OPACITY = 0.4;
 
-export function PrimaryButton({ label, onPress, busy = false, busyLabel = label, disabled = false }: PrimaryButtonProps) {
+export function PrimaryButton({ label, onPress, busy = false, busyLabel = label, disabled = false, tone = 'accent' }: PrimaryButtonProps) {
   const colors = useColors();
   const isInactive = busy || disabled;
   const shownLabel = busy ? busyLabel : label;
@@ -29,15 +34,14 @@ export function PrimaryButton({ label, onPress, busy = false, busyLabel = label,
       accessibilityState={{ busy, disabled: isInactive }}
       disabled={isInactive}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: colors.accent, opacity: buttonOpacity(pressed, disabled) }]}
+      style={({ pressed }) => [styles.button, { backgroundColor: toneColors(colors, tone).surface, opacity: buttonOpacity(pressed, disabled) }]}
     >
-      <ButtonLabel shown={shownLabel} longest={busyLabel.length > label.length ? busyLabel : label} />
+      <ButtonLabel shown={shownLabel} longest={busyLabel.length > label.length ? busyLabel : label} color={toneColors(colors, tone).label} />
     </Pressable>
   );
 }
 
-function ButtonLabel({ shown, longest }: { readonly shown: string; readonly longest: string }) {
-  const colors = useColors();
+function ButtonLabel({ shown, longest, color }: { readonly shown: string; readonly longest: string; readonly color: string }) {
   return (
     <View>
       <Text
@@ -48,11 +52,15 @@ function ButtonLabel({ shown, longest }: { readonly shown: string; readonly long
       >
         {longest}
       </Text>
-      <Text maxFontSizeMultiplier={BUTTON_LABEL_MAX_FONT_SCALE} style={[typography.button, styles.shownLabel, { color: colors.onAccent }]}>
+      <Text maxFontSizeMultiplier={BUTTON_LABEL_MAX_FONT_SCALE} style={[typography.button, styles.shownLabel, { color }]}>
         {shown}
       </Text>
     </View>
   );
+}
+
+function toneColors(colors: ColorTokens, tone: ButtonTone): { readonly surface: string; readonly label: string } {
+  return tone === 'accent' ? { surface: colors.accent, label: colors.onAccent } : { surface: colors.sunken, label: colors.ink };
 }
 
 function buttonOpacity(isPressed: boolean, isDisabled: boolean): number {
