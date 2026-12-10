@@ -1,4 +1,4 @@
-import { screen, userEvent, within } from '@testing-library/react-native';
+import { fireEvent, screen, userEvent, within } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { julieAtParkingDemo } from './fakeParkingSessionClient';
 import { asSeen, visibleText } from './visibleText';
@@ -8,6 +8,7 @@ const QUESTION = 'Êtes-vous bien en A-1 ?';
 const AISLE_A = 1;
 const AISLE_B = 2;
 const EXIT_LANE = 0;
+const POP_UP = 'arrival-question';
 
 function pressing() {
   return userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync });
@@ -24,15 +25,49 @@ describe('asking « Êtes-vous bien en A-1 ? » once Julie reaches her aisle', (
     expect(screen.queryByText(QUESTION, visibleText)).toBeNull();
   });
 
-  it('asks the question with the spot number in mono, and « Oui » and « Non », in her aisle', async () => {
+  it('asks the question in a pop-up over the screen, with the spot number in mono, and « Oui » and « Non », in her aisle', async () => {
     const { enterAisle } = await julieWith(julieAtParkingDemo());
 
     await enterAisle(AISLE_A);
 
-    const question = await screen.findByText(QUESTION, visibleText);
+    const popUp = await screen.findByTestId(POP_UP);
+    const question = within(popUp).getByText(QUESTION, visibleText);
     expect(within(question).getByText('A-1', visibleText)).toHaveStyle({ fontFamily: 'IBMPlexMono_600SemiBold' });
-    expect(screen.getByRole('button', { name: 'Oui' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Non' })).toBeOnTheScreen();
+    expect(within(popUp).getByRole('button', { name: 'Oui' })).toBeOnTheScreen();
+    expect(within(popUp).getByRole('button', { name: 'Non' })).toBeOnTheScreen();
+    expect(screen.getAllByText(QUESTION, visibleText)).toHaveLength(1);
+  });
+
+  it('keeps the pop-up open until she answers, even after she leaves her aisle', async () => {
+    const { enterAisle } = await julieWith(julieAtParkingDemo());
+    await enterAisle(AISLE_A);
+    await screen.findByTestId(POP_UP);
+
+    await enterAisle(AISLE_B);
+    await enterAisle(EXIT_LANE);
+
+    expect(within(screen.getByTestId(POP_UP)).getByText(QUESTION, visibleText)).toBeOnTheScreen();
+  });
+
+  it('opens the pop-up over another tab', async () => {
+    const { enterAisle } = await julieWith(julieAtParkingDemo());
+    await pressing().press(screen.getByRole('tab', { name: 'Compte' }));
+
+    await enterAisle(AISLE_A);
+
+    expect(within(await screen.findByTestId(POP_UP)).getByText(QUESTION, visibleText)).toBeOnTheScreen();
+  });
+
+  it('closes the pop-up with the system back gesture as « Non » does, without sending anything', async () => {
+    const { enterAisle, parkingSession } = await julieWith(julieAtParkingDemo());
+    await enterAisle(AISLE_A);
+
+    await fireEvent(await screen.findByTestId(POP_UP), 'requestClose');
+    await enterAisle(AISLE_B);
+    await enterAisle(AISLE_A);
+
+    expect(screen.queryByTestId(POP_UP)).toBeNull();
+    expect(parkingSession.parkedReports).toEqual([]);
   });
 
   it('asks nothing in the exit lane', async () => {
