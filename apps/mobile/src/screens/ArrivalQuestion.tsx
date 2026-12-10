@@ -2,7 +2,6 @@ import type { AssignedSpot } from '@palier/shared-types';
 import { Modal, StyleSheet, View } from 'react-native';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { SpotNumberText } from '../components/SpotNumberText';
-import { TextButton } from '../components/TextButton';
 import { useAnnouncement } from '../components/useAnnouncement';
 import { i18n } from '../i18n/i18n';
 import { unbrokenSpotNumber } from '../spots/spotNumber';
@@ -46,8 +45,21 @@ function QuestionCard({ spot, answers }: ArrivalQuestionProps) {
         style={[typography.bodyStrong, { color: colors.ink }]}
         numberStyle={typography.figureStrong}
       />
-      <PrimaryButton label={i18n.t('session.plan.arrivalYes')} onPress={answers.onYes} />
-      <TextButton label={i18n.t('session.plan.arrivalNo')} align="start" onPress={answers.onNo} />
+      <AnswerButtons answers={answers} />
+    </View>
+  );
+}
+
+// « Non » left and « Oui » right, as in iOS alerts.
+function AnswerButtons({ answers }: { readonly answers: ArrivalAnswers }) {
+  return (
+    <View style={styles.answers}>
+      <View style={styles.answer}>
+        <PrimaryButton tone="neutral" label={i18n.t('session.plan.arrivalNo')} onPress={answers.onNo} />
+      </View>
+      <View style={styles.answer}>
+        <PrimaryButton label={i18n.t('session.plan.arrivalYes')} onPress={answers.onYes} />
+      </View>
     </View>
   );
 }
@@ -55,5 +67,7 @@ function QuestionCard({ spot, answers }: ArrivalQuestionProps) {
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'center', padding: spacing.large },
   scrim: { ...StyleSheet.absoluteFill, opacity: 0.4 },
-  card: { padding: spacing.large, borderRadius: 20, gap: spacing.medium },
+  card: { padding: spacing.large, borderRadius: 20, gap: spacing.small },
+  answers: { flexDirection: 'row', gap: spacing.small },
+  answer: { flex: 1 },
 });

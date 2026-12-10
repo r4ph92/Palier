@@ -38,6 +38,16 @@ describe('asking « Êtes-vous bien en A-1 ? » once Julie reaches her aisle', (
     expect(screen.getAllByText(QUESTION, visibleText)).toHaveLength(1);
   });
 
+  it('shows « Oui » and « Non » as two buttons of the same shape in different colours', async () => {
+    const { enterAisle } = await julieWith(julieAtParkingDemo());
+
+    await enterAisle(AISLE_A);
+
+    const popUp = await screen.findByTestId(POP_UP);
+    expect(within(popUp).getByRole('button', { name: 'Oui' })).toHaveStyle({ backgroundColor: '#006C70', borderRadius: 16 });
+    expect(within(popUp).getByRole('button', { name: 'Non' })).toHaveStyle({ backgroundColor: '#DEE9E9', borderRadius: 16 });
+  });
+
   it('keeps the pop-up open until she answers, even after she leaves her aisle', async () => {
     const { enterAisle } = await julieWith(julieAtParkingDemo());
     await enterAisle(AISLE_A);
