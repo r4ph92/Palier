@@ -11,15 +11,16 @@ export const TITLE_MAX_FONT_SCALE = 1.4;
 export const BODY_TEXT_MAX_FONT_SCALE = 2;
 
 interface ScreenHeaderProps {
+  readonly compact?: boolean;
   readonly eyebrow?: string;
   readonly title: string;
   readonly action?: ReactNode;
 }
 
-export function ScreenHeader({ eyebrow, title, action }: ScreenHeaderProps) {
+export function ScreenHeader({ compact, eyebrow, title, action }: ScreenHeaderProps) {
   const colors = useColors();
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, compact && { paddingTop: 0, paddingBottom: 6, gap: 0 }]}>
       {eyebrow === undefined && action === undefined ? null : <EyebrowRow eyebrow={eyebrow} action={action} />}
       <Text
         accessibilityRole="header"

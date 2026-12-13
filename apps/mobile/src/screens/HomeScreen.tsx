@@ -3,6 +3,7 @@ import { AccessibilityInfo, FlatList, RefreshControl, StyleSheet, Text, View } f
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ReceiptClient } from '../api/ReceiptClient';
 import { RecentTransactions } from './RecentTransactions';
+import { MapPanel } from '../components/MapPanel';
 import { GarageMap } from './GarageMap';
 import type { LotsClient } from '../api/LotsClient';
 import { EmptyState } from '../components/EmptyState';
@@ -47,40 +48,52 @@ interface HomeHeaderProps {
   readonly onRelease: ReleaseCallbacks;
 }
 
+interface HomeListProps extends HomeHeaderProps {
+  readonly arePlaceholdersVisible: boolean;
+}
+
 // A new hold or a release refreshes the list, so the lot's count shows the spot gone or back.
 export function HomeScreen({ receipts, firstName, lotsClient, locationClient, spotHold }: HomeScreenProps) {
   const { controller, arePlaceholdersVisible } = useHomeLots(lotsClient, locationClient);
   const refreshByDriver = useHomeRefresh(controller, spotHold);
   const onRelease = useReleaseCallbacks(controller.refresh);
   const colors = useColors();
+  const list = <HomeList {...{ receipts, controller, firstName, spotHold, onRelease, arePlaceholdersVisible }} onRefresh={refreshByDriver} />;
+  const state = controller.state;
+  return <SafeAreaView edges={state.status === 'loaded' ? ['left', 'right'] : ['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.canvas }]}>
+    {state.status === 'loaded' ? <MapPanel map={<GarageMap state={state} spotHold={spotHold} refresh={controller.refresh} release={onRelease} />}>
+      {list}
+    </MapPanel> : list}
+  </SafeAreaView>;
+}
+
+function HomeList({ receipts, arePlaceholdersVisible, ...header }: HomeListProps) {
+  const { controller, spotHold, onRefresh } = header;
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.canvas }]}>
-      <FlatList
-        data={controller.state.status === 'loaded' ? controller.state.lots : NO_LOTS}
-        keyExtractor={({ lot }) => lot.id}
-        renderItem={({ item }) => <LotRow nearbyLot={item} action={<LotSpotHold lot={item.lot} spotHold={spotHold} onHeld={controller.refresh} />} />}
-        ListHeaderComponent={<HomeHeader receipts={receipts} controller={controller} firstName={firstName} spotHold={spotHold} onRefresh={refreshByDriver} onRelease={onRelease} />}
-        ListEmptyComponent={<HomeStateMessage controller={controller} arePlaceholdersVisible={arePlaceholdersVisible} />}
-        refreshControl={<RefreshControl refreshing={controller.isRefreshing} onRefresh={refreshByDriver} />}
-        contentContainerStyle={styles.content}
-        testID="lot-list"
-      />
-    </SafeAreaView>
+    <FlatList
+      data={controller.state.status === 'loaded' ? controller.state.lots : NO_LOTS}
+      keyExtractor={({ lot }) => lot.id}
+      renderItem={({ item }) => <LotRow nearbyLot={item} action={<LotSpotHold lot={item.lot} spotHold={spotHold} onHeld={controller.refresh} />} />}
+      ListHeaderComponent={<HomeHeader {...header} />}
+      ListFooterComponent={receipts ? <RecentTransactions client={receipts} /> : undefined}
+      ListEmptyComponent={<HomeStateMessage controller={controller} arePlaceholdersVisible={arePlaceholdersVisible} />}
+      refreshControl={<RefreshControl refreshing={controller.isRefreshing} onRefresh={onRefresh} />}
+      contentContainerStyle={styles.content}
+      testID="lot-list"
+    />
   );
 }
 
-function HomeHeader({ receipts, controller, firstName, spotHold, onRefresh, onRelease }: HomeHeaderProps) {
+function HomeHeader({ controller, firstName, spotHold, onRefresh, onRelease }: HomeHeaderProps) {
   const colors = useColors();
   return (
     <View>
-      <Text style={[typography.bodyStrong, styles.greeting, { color: colors.ink }]}>{i18n.t('home.greeting', { firstName })}</Text>
-      <ScreenHeader
+      <Text style={[typography.bodyStrong, { color: colors.ink }]}>{i18n.t('home.greeting', { firstName })}</Text>
+      <ScreenHeader compact
         eyebrow={freshnessStamp(controller.state)}
         title={i18n.t('home.title')}
         action={<TextButton label={i18n.t('home.refresh')} onPress={onRefresh} />}
       />
-      {controller.state.status === 'loaded' && <GarageMap state={controller.state} spotHold={spotHold} refresh={controller.refresh} release={onRelease} />}
-      {receipts && <RecentTransactions client={receipts} />}
       <HeldSpotSection spotHold={spotHold} onRelease={onRelease} />
       {controller.state.status === 'loaded' ? <LocationNotice location={controller.state.location} /> : null}
     </View>
@@ -149,6 +162,5 @@ function emptyMessage(location: DriverLocation): string {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: spacing.medium },
-  greeting: { paddingTop: spacing.small },
+  content: { flexGrow: 1, paddingHorizontal: spacing.screenEdge },
 });
