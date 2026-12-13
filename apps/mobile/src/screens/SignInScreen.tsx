@@ -11,7 +11,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { i18n } from '../i18n/i18n';
 import type { TestSignIn } from '../testSignIn/TestSignIn';
 import { spacing } from '../theme/tokens';
-import { useColors } from '../theme/useColors';
+import parking from '../../assets/sign-in/parking.jpg';
 import { useSingleFlight } from '../useSingleFlight';
 
 const CONFLICT = 409;
@@ -25,21 +25,12 @@ interface SignInScreenProps {
 export function SignInScreen({ testSignIn, onSignedIn, onContinueWith }: SignInScreenProps) {
   return (
     <ScreenFrame>
-      <Monogram />
+      <View style={styles.hero}><Image accessible={false} source={parking} style={{ width: '100%', height: '100%' }} /></View>
       <ScreenHeader eyebrow="Palier" title={i18n.t('signIn.title')} />
       <BiometricUnlock onSignedIn={(token, restored) => onSignedIn(token, restored)} />
       <ProviderButtons onContinueWith={onContinueWith} />
       {testSignIn === null ? null : <testSignIn.Section onSignedIn={onSignedIn} />}
     </ScreenFrame>
-  );
-}
-
-function Monogram() {
-  const colors = useColors();
-  return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.badge, { backgroundColor: colors.accent }]}>
-      <Text allowFontScaling={false} style={[styles.monogram, { color: colors.onAccent }]}>P</Text>
-    </View>
   );
 }
 
@@ -54,7 +45,7 @@ function ProviderButtons({ onContinueWith }: { readonly onContinueWith: SignInSc
         <AppleAuthenticationButton key={appleStyle} accessibilityRole="button" accessibilityLabel={i18n.t('signIn.apple')}
           accessibilityState={{ disabled: runningKey !== null, busy: runningKey === 'apple' }}
           buttonType={AppleAuthenticationButtonType.CONTINUE} buttonStyle={appleStyle}
-          cornerRadius={8} style={styles.providerButton} onPress={() => continueWith('apple')} />
+          cornerRadius={16} style={styles.providerButton} onPress={() => continueWith('apple')} />
         <GoogleButton disabled={runningKey !== null} busy={runningKey === 'google'} onPress={() => continueWith('google')} />
       </View>
       {runningKey && <ActivityIndicator accessibilityLabel={i18n.t('signIn.busy')} />}
@@ -94,14 +85,13 @@ function useContinueWith(onContinueWith: SignInScreenProps['onContinueWith']) {
 }
 
 const styles = StyleSheet.create({
-  providerButton: { width: '100%', height: 50 },
+  providerButton: { width: '100%', height: 54 },
   google: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingHorizontal: 12,
-    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#747775', borderRadius: 8 },
+    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5D6', borderRadius: 16 },
   googleMark: { width: 20, height: 20 },
   googleLabel: { flexShrink: 1, color: '#1F1F1F', fontSize: 20, fontWeight: '500' },
   pressed: { backgroundColor: '#F2F3F4' },
-  providersGroup: { gap: spacing.small },
+  providersGroup: { gap: 12 },
   providers: { gap: spacing.small, paddingBottom: spacing.large },
-  badge: { marginTop: spacing.extraLarge, width: 68, height: 68, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  monogram: { fontSize: 44, fontWeight: '700' },
+  hero: { width: '100%', aspectRatio: 1, overflow: 'hidden', borderRadius: 28, marginTop: 16 },
 });
