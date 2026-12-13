@@ -59,7 +59,7 @@ describe('VehiclesScreen', () => {
   it('says no vehicle is registered when Julie has none', async () => {
     await renderVehiclesScreen(new FakeVehicleClient());
 
-    expect(await screen.findByText('Aucun véhicule enregistré.')).toBeOnTheScreen();
+    expect(await screen.findByText('Aucun véhicule pour le moment.')).toBeOnTheScreen();
   });
 
   it('offers to try again when Palier cannot be reached, and loads the vehicles on retry', async () => {

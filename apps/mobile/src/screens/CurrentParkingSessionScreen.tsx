@@ -150,9 +150,10 @@ function UpdatedAt({ readAt }: { readonly readAt: Date }) {
 // After the spot, the amount is what the driver came for: the largest figure, with the cap it never exceeds.
 function SessionAmount({ session }: { readonly session: CurrentParkingSession }) {
   const language = currentLanguage();
+  const colors = useColors();
   return (
-    <View style={styles.group}>
-      <Figure lead={i18n.t('session.amountLead')} value={formatMoney(session.amountCents, language)} leadStyle={typography.bodyStrong} valueStyle={typography.countNumber} />
+    <View style={[styles.group, { backgroundColor: colors.surface }]}>
+      <Figure lead={i18n.t('session.amountLead')} value={formatMoney(session.amountCents, language)} leadStyle={typography.bodyStrong} valueStyle={typography.sessionAmount} />
       <Figure lead={i18n.t('session.capLead')} value={formatMoney(session.dailyCapCents, language)} />
       {session.elapsedMinutes > MINUTES_PER_DAY ? <OverDayNotice /> : null}
     </View>
@@ -197,7 +198,7 @@ function FigureRow({ lead, value }: Pick<FigureProps, 'lead' | 'value'>) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { flexGrow: 1, gap: spacing.large, paddingHorizontal: spacing.medium, paddingBottom: spacing.large },
-  group: { gap: spacing.small },
+  content: { flexGrow: 1, gap: spacing.large, paddingHorizontal: spacing.screenEdge, paddingBottom: spacing.large },
+  group: { gap: spacing.small, padding: 20, borderRadius: 20 },
   row: { paddingVertical: spacing.small, borderBottomWidth: StyleSheet.hairlineWidth },
 });

@@ -67,7 +67,7 @@ function NoticeText() {
   return (
     <>
       <Text maxFontSizeMultiplier={BODY_TEXT_MAX_FONT_SCALE} style={[typography.body, { color: colors.ink }]}>{i18n.t('notice.intro')}</Text>
-      <View style={styles.list}>
+      <View style={[styles.list, { backgroundColor: colors.surface }]}>
         {(['plates', 'times', 'spot', 'payment'] as const).map((item) => (
           <Text key={item} maxFontSizeMultiplier={BODY_TEXT_MAX_FONT_SCALE} style={[typography.body, { color: colors.ink }]}>
             {`• ${i18n.t(`notice.${item}`)}`}
@@ -128,7 +128,7 @@ function useNoticeDecision(onAccept: () => Promise<void>) {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: spacing.small },
+  list: { gap: 12, padding: 20, borderRadius: 20 },
   refused: { gap: spacing.small, paddingTop: spacing.small },
   refuse: { alignItems: 'flex-start' },
 });

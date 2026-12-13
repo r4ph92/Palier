@@ -51,18 +51,19 @@ function Actions({ isPrompting, onContinue, onContinueWithout }: LocationExplana
 function ExplanationText() {
   const colors = useColors();
   return (
-    <>
+    <View style={[styles.explanation, { backgroundColor: colors.surface }]}>
       {(['awake', 'indicator', 'refusal'] as const).map((paragraph) => (
         <Text key={paragraph} maxFontSizeMultiplier={BODY_TEXT_MAX_FONT_SCALE} style={[typography.body, { color: colors.ink }]}>
           {i18n.t(`locationExplanation.${paragraph}`)}
         </Text>
       ))}
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { flexGrow: 1, gap: spacing.medium, paddingHorizontal: spacing.medium, paddingBottom: spacing.large },
+  content: { flexGrow: 1, gap: spacing.medium, paddingHorizontal: spacing.screenEdge, paddingBottom: spacing.large },
+  explanation: { padding: 20, gap: 16, borderRadius: 20 },
   without: { alignItems: 'flex-start' },
 });

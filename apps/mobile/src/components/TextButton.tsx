@@ -6,6 +6,7 @@ import { typography } from '../theme/typography';
 
 export interface TextButtonProps {
   readonly label: string;
+  readonly destructive?: boolean;
   readonly busyLabel?: string;
   readonly onPress: () => void;
   readonly isBusy?: boolean;
@@ -19,7 +20,7 @@ export interface TextButtonProps {
 
 const BUSY_OPACITY = 0.6;
 
-export function TextButton({ label, busyLabel = label, onPress, isBusy = false, accessibilityLabel, align = 'end', focusRef }: TextButtonProps) {
+export function TextButton({ destructive = false, label, busyLabel = label, onPress, isBusy = false, accessibilityLabel, align = 'end', focusRef }: TextButtonProps) {
   const shownLabel = isBusy ? busyLabel : label;
   const longerLabel = busyLabel.length > label.length ? busyLabel : label;
   return (
@@ -32,19 +33,19 @@ export function TextButton({ label, busyLabel = label, onPress, isBusy = false, 
       onPress={onPress}
       style={({ pressed }) => [styles.button, align === 'start' && styles.start, { opacity: isBusy || pressed ? BUSY_OPACITY : 1 }]}
     >
-      <ButtonLabel shown={shownLabel} longest={longerLabel} align={align} />
+      <ButtonLabel destructive={destructive} shown={shownLabel} longest={longerLabel} align={align} />
     </Pressable>
   );
 }
 
-function ButtonLabel({ shown, longest, align }: { readonly shown: string; readonly longest: string; readonly align: 'start' | 'end' }) {
+function ButtonLabel({ destructive, shown, longest, align }: { readonly destructive: boolean; readonly shown: string; readonly longest: string; readonly align: 'start' | 'end' }) {
   const colors = useColors();
   return (
     <View>
       <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[typography.textButton, styles.widthKeeper]}>
         {longest}
       </Text>
-      <Text style={[typography.textButton, styles.shownLabel, align === 'start' ? styles.labelStart : styles.labelEnd, { color: colors.accent }]}>{shown}</Text>
+      <Text style={[typography.textButton, styles.shownLabel, align === 'start' ? styles.labelStart : styles.labelEnd, { color: destructive ? colors.danger : colors.accent }]}>{shown}</Text>
     </View>
   );
 }

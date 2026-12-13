@@ -52,3 +52,12 @@ describe('the vehicles page of the account tab', () => {
     expect(screen.getByText('ABC 123 · QC')).toBeOnTheScreen();
   });
 });
+
+it('returns directly from vehicles to the account overview', async () => {
+  await renderSignedInJulie(new FakeVehicleClient([abc123]));
+  const user = userEvent.setup();
+  await user.press(await screen.findByRole('tab', { name: 'Compte' }));
+  await user.press(screen.getByRole('button', { name: 'Mes véhicules' }));
+  await user.press(await screen.findByRole('button', { name: 'Retour' }));
+  expect(await screen.findByRole('button', { name: 'Mes véhicules' })).toBeOnTheScreen();
+});
