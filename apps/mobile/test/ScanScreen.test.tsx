@@ -78,7 +78,7 @@ describe('ScanScreen before a QR is pasted', () => {
     await openScanner();
 
     expect(screen.getByLabelText('Contenu du QR')).not.toHaveProp('accessibilityHint');
-    expect(screen.getByText('Collez le contenu du QR de la borne d’entrée.')).toBeOnTheScreen();
+    expect(screen.getByText('Collez ici le code QR de la borne d’entrée.')).toBeOnTheScreen();
   });
 
   it('keeps Scanner disabled while the field is empty or blank, and sends nothing', async () => {

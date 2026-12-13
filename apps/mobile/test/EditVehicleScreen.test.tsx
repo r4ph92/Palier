@@ -137,7 +137,7 @@ describe('EditVehicleScreen', () => {
   it('names the need list as a heading', async () => {
     await renderEditVehicleScreen(new FakeVehicleClient([eva001]));
 
-    expect(screen.getByRole('header', { name: 'Besoins du véhicule' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Préférences de stationnement' })).toBeOnTheScreen();
   });
 
   it('reads in English when the device is English', async () => {

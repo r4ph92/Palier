@@ -1,5 +1,8 @@
 export const accountFr = {
   title: 'Compte',
+  profile: 'Profil Palier',
+  vehiclesHint: 'Plaques et préférences de stationnement',
+  receiptsHint: 'Historique des paiements',
   signOut: 'Se déconnecter',
   signingOut: 'Déconnexion…',
   paymentMethod: 'Moyen de paiement',
@@ -14,7 +17,7 @@ export const receiptsFr = {
   back: 'Retour',
   loading: 'Chargement des reçus',
   empty: 'Aucun reçu pour le moment.',
-  emptyHint: 'Vos sorties payées apparaîtront ici.',
+  emptyHint: 'Vous trouverez votre reçu ici après chaque paiement.',
   entry: 'Entrée',
   exit: 'Sortie',
   duration: 'Durée',

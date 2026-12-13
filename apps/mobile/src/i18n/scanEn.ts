@@ -4,7 +4,7 @@ export const scanEn = {
   eyebrow: 'Entry',
   title: 'Scan',
   qrLabel: 'QR content',
-  qrHint: 'Paste the content of the entry terminal’s QR.',
+  qrHint: 'Paste the QR code from the entrance gate here.',
   submit: 'Scan',
   submitting: 'Checking…',
   tariff: '%{price} per %{minutes}\u00A0min, daily cap %{cap}',

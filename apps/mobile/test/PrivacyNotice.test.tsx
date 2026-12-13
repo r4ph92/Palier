@@ -82,7 +82,7 @@ describe('PalierApp privacy notice', () => {
     expect(screen.getByRole('button', { name: 'I accept' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Decline' })).toBeOnTheScreen();
     expect(screen.getByText(/We use this to find your spot/)).toBeOnTheScreen();
-    expect(screen.getByText(/kept 90 days after your visit/)).toBeOnTheScreen();
+    expect(screen.getByText(/90 days after your visit, then anonymize it/)).toBeOnTheScreen();
     expect(screen.queryByText('Vos renseignements')).not.toBeOnTheScreen();
     expect(screen.queryByText(/Pour stationner/)).not.toBeOnTheScreen();
   });
