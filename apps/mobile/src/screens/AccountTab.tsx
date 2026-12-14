@@ -34,15 +34,15 @@ export function AccountTab({ firstName, page, clients, developerEntry, onPageCha
   const { goTo, editedVehicle, editVehicle } = useAccountNavigation(onPageChange);
   switch (page) {
     case 'account':
-      return <AccountScreen cardState={cardState} onOpenVehicles={goTo('vehicles')} onOpenPaymentMethod={goTo('payment')} onOpenReceipts={goTo('receipts')} onSignOut={onSignOut} {...developerLinkFor(developerEntry, goTo('developer'))} />;
+      return <AccountScreen firstName={firstName} cardState={cardState} onOpenVehicles={goTo('vehicles')} onOpenPaymentMethod={goTo('payment')} onOpenReceipts={goTo('receipts')} onSignOut={onSignOut} {...developerLinkFor(developerEntry, goTo('developer'))} />;
     case 'vehicles':
-      return <VehiclesScreen firstName={firstName} client={clients.vehicles} onAddVehicle={goTo('addVehicle')} onEditVehicle={editVehicle} />;
+      return <VehiclesScreen onBack={goTo('account')} firstName={firstName} client={clients.vehicles} onAddVehicle={goTo('addVehicle')} onEditVehicle={editVehicle} />;
     case 'addVehicle':
       return <AddVehicleScreen client={clients.vehicles} onCancel={goTo('vehicles')} onSaved={goTo('vehicles')} />;
     case 'editVehicle':
       return editedVehicle && <EditVehicleScreen client={clients.vehicles} vehicle={editedVehicle} onCancel={goTo('vehicles')} onSaved={goTo('vehicles')} />;
     case 'payment':
-      return <PaymentMethodScreen client={clients.payment} onSaved={setCard} onBack={goTo('account')} />;
+      return <PaymentMethodScreen cardState={cardState} client={clients.payment} onSaved={setCard} onBack={goTo('account')} />;
     case 'receipts':
       return <ReceiptPages client={clients.receipts} onBack={goTo('account')} />;
     case 'developer':

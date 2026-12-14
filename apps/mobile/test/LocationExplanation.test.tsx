@@ -13,9 +13,9 @@ describe('the « Always » explanation before the first scan', () => {
     const { user, location, store } = await signInAndOpenScanner();
 
     expect(await screen.findByText(TITLE_FR)).toBeOnTheScreen();
-    expect(screen.getByText(/2 à 3 minutes après votre scan/)).toBeOnTheScreen();
+    expect(screen.getByText(/2 à 3 minutes après le scan/)).toBeOnTheScreen();
     expect(screen.getByText(/indicateur bleu/)).toBeOnTheScreen();
-    expect(screen.getByText(/l’entrée, la sortie et la facturation fonctionnent quand même/)).toBeOnTheScreen();
+    expect(screen.getByText(/vous pouvez entrer, sortir et payer/)).toBeOnTheScreen();
     expect(location.alwaysRequests).toBe(0);
 
     await user.press(screen.getByRole('button', { name: 'Continuer' }));
@@ -91,9 +91,9 @@ describe('the « Always » explanation before the first scan', () => {
 
     expect(await screen.findByText('Why “Always”?')).toBeOnTheScreen();
     expect(screen.getByText('Location')).toBeOnTheScreen();
-    expect(screen.getByText(/stays awake for 2 to 3 minutes/)).toBeOnTheScreen();
+    expect(screen.getByText(/uses your location for 2 to 3 minutes/)).toBeOnTheScreen();
     expect(screen.getByText(/blue location indicator/)).toBeOnTheScreen();
-    expect(screen.getByText(/entry, exit and billing still work/)).toBeOnTheScreen();
+    expect(screen.getByText(/still enter, leave and pay/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Continue' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Continue without “Always”' })).toBeOnTheScreen();
     const shown = renderedStrings(screen.toJSON());

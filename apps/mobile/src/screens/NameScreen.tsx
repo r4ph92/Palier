@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { FormInput } from '../components/FormInput';
 import { FieldError } from '../components/FieldError';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { ScreenFrame } from '../components/ScreenFrame';
@@ -7,7 +8,7 @@ import { BODY_TEXT_MAX_FONT_SCALE, ScreenHeader } from '../components/ScreenHead
 import { TextButton } from '../components/TextButton';
 import { i18n } from '../i18n/i18n';
 import { useColors } from '../theme/useColors';
-import { MINIMUM_TOUCH_TARGET, spacing } from '../theme/tokens';
+import { spacing } from '../theme/tokens';
 import { typography } from '../theme/typography';
 import { useSingleFlight } from '../useSingleFlight';
 
@@ -70,7 +71,7 @@ function NameField({ label, value, onChange, autoComplete }: NameFieldProps) {
   return (
     <View style={styles.field}>
       <Text maxFontSizeMultiplier={BODY_TEXT_MAX_FONT_SCALE} style={[typography.bodyStrong, { color: colors.ink }]}>{label}</Text>
-      <TextInput
+      <FormInput
         accessibilityLabel={label}
         autoComplete={autoComplete}
         autoCorrect={false}
@@ -78,7 +79,7 @@ function NameField({ label, value, onChange, autoComplete }: NameFieldProps) {
         maxFontSizeMultiplier={BODY_TEXT_MAX_FONT_SCALE}
         value={value}
         onChangeText={onChange}
-        style={[typography.body, styles.input, { color: colors.ink, borderColor: colors.ink }]}
+        style={typography.body}
       />
     </View>
   );
@@ -86,5 +87,4 @@ function NameField({ label, value, onChange, autoComplete }: NameFieldProps) {
 
 const styles = StyleSheet.create({
   field: { gap: spacing.small, paddingTop: spacing.medium },
-  input: { minHeight: MINIMUM_TOUCH_TARGET, paddingHorizontal: spacing.medium, borderWidth: 2 },
 });

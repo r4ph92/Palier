@@ -45,10 +45,10 @@ function ProvinceOption({ province, label, isSelected, onSelect }: ProvinceOptio
       accessibilityRole="radio"
       accessibilityState={{ checked: isSelected }}
       onPress={() => onSelect(province.code)}
-      style={[styles.option, { borderBottomColor: colors.line }]}
+      style={[styles.option, { borderBottomColor: colors.line, backgroundColor: isSelected ? colors.sunken : colors.surface }]}
     >
       <Text style={[typography.body, { color: colors.ink }]}>{label}</Text>
-      {isSelected ? <Text style={[typography.bodyStrong, { color: colors.ink }]}>✓</Text> : null}
+      {isSelected ? <Text style={[typography.bodyStrong, { color: colors.accent }]}>✓</Text> : null}
     </Pressable>
   );
 }

@@ -93,13 +93,13 @@ describe('sign-in with Apple or Google', () => {
 
     await userEvent.setup().press(await screen.findByRole('button', { name: 'Continuer avec Apple' }));
 
-    expect(await screen.findByRole('alert', { name: 'La connexion n’a pas abouti. Réessayez.' })).toBeOnTheScreen();
+    expect(await screen.findByRole('alert', { name: 'Impossible de vous connecter. Réessayez.' })).toBeOnTheScreen();
     expect(setup.tokenStore.token).toBeNull();
   });
 
   it.each([
-    ['fr', 'Continuer avec Google', 'Un compte Palier existe déjà avec ce courriel. Connectez-vous comme lors de sa création.'],
-    ['en', 'Continue with Google', 'A Palier account already uses this email. Sign in the way you created it.'],
+    ['fr', 'Continuer avec Google', 'Ce courriel est déjà associé à un compte Palier. Utilisez la même méthode de connexion que la première fois.'],
+    ['en', 'Continue with Google', 'This email already belongs to a Palier account. Use the same sign-in method as before.'],
   ] as const)('in %s, says to sign in the way the account was created when its email cannot be joined', async (language, button, message) => {
     const setup = setUp({ language });
     setup.authClient.notLinkableIdentityTokens.add('google-identity');
@@ -151,7 +151,7 @@ describe('asking for the name the provider did not give', () => {
     await user.type(await screen.findByLabelText('Prénom'), 'Nadia');
     await user.press(screen.getByRole('button', { name: 'Continuer' }));
 
-    expect(await screen.findByRole('alert', { name: 'Le nom n’a pas été enregistré. Réessayez.' })).toBeOnTheScreen();
+    expect(await screen.findByRole('alert', { name: 'Impossible d’enregistrer votre nom. Réessayez.' })).toBeOnTheScreen();
     expect(screen.getByLabelText('Prénom')).toBeOnTheScreen();
   });
 
@@ -164,7 +164,7 @@ describe('asking for the name the provider did not give', () => {
 
     await closeStartupScanner();
     expect(await screen.findByText('Bonjour Nadia')).toBeOnTheScreen();
-    expect(screen.queryByText('Le nom n’a pas été enregistré. Réessayez.')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Impossible d’enregistrer votre nom. Réessayez.')).not.toBeOnTheScreen();
   });
 
   it('lets the person sign out instead of giving a name', async () => {
@@ -179,7 +179,7 @@ describe('asking for the name the provider did not give', () => {
   it('reads in English on an English device', async () => {
     await acceptNotice('en');
 
-    expect(await screen.findByText('Your name')).toBeOnTheScreen();
+    expect(await screen.findByText('What should we call you?')).toBeOnTheScreen();
     expect(screen.getByLabelText('First name')).toBeOnTheScreen();
   });
 });

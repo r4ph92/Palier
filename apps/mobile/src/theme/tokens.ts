@@ -17,7 +17,7 @@ export interface ColorTokens {
 }
 
 export const lightColors: ColorTokens = {
-  canvas: '#F1F5F5',
+  canvas: '#F2F2F7',
   surface: '#FFFFFF',
   sunken: '#DEE9E9',
   ink: '#142D32',
@@ -32,8 +32,8 @@ export const lightColors: ColorTokens = {
 };
 
 export const darkColors: ColorTokens = {
-  canvas: '#101A1D',
-  surface: '#19272B',
+  canvas: '#000000',
+  surface: '#1C1C1E',
   sunken: '#293B3F',
   ink: '#E7EAE4',
   muted: '#AEB6AE',
@@ -42,7 +42,7 @@ export const darkColors: ColorTokens = {
   danger: '#D9705E',
   low: '#E09A3E',
   onInk: '#121513',
-  accent: '#86DECF',
+  accent: '#53D5CE',
   onAccent: '#103630',
 };
 
@@ -57,6 +57,7 @@ export const spacing = {
   extraSmall: 4,
   small: 8,
   medium: 16,
+  screenEdge: 20,
   large: 24,
   extraLarge: 40,
 } as const;

@@ -77,5 +77,5 @@ function SaveFailedMessage() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   field: { gap: spacing.small },
-  content: { flexGrow: 1, gap: spacing.medium, paddingHorizontal: spacing.medium, paddingBottom: spacing.extraLarge },
+  content: { flexGrow: 1, gap: spacing.medium, paddingHorizontal: spacing.screenEdge, paddingBottom: spacing.extraLarge },
 });

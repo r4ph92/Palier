@@ -82,13 +82,13 @@ export function ReceiptRow({ receipt, onOpen }: { readonly receipt: ReceiptSumma
       accessibilityLabel={`${receipt.lotName}, ${when}, ${i18n.t('receipts.duration')} ${duration}, ${i18n.t('receipts.total')} ${total}`}
       onPress={onOpen}
       testID={`receipt-row-${receipt.sessionId}`}
-      style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.line }]}
+      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.sunken : colors.surface }]}
     >
-      <Text style={[typography.bodyStrong, { color: colors.ink }]}>{receipt.lotName}</Text>
-      <Text style={[typography.body, { color: colors.muted }]}>{when}</Text>
-      <View style={styles.figures}>
-        <Text style={[typography.figure, { color: colors.ink }]}>{duration}</Text>
-        <Text style={[typography.figureStrong, { color: colors.ink }]}>{total}</Text>
+      <Text style={[typography.section, { color: colors.ink }]}>{receipt.lotName}</Text>
+      <Text style={[typography.detail, { color: colors.muted }]}>{when}</Text>
+      <View style={[styles.figures, { borderTopColor: colors.line }]}>
+        <Text style={[typography.body, { color: colors.ink }]}>{duration}</Text>
+        <Text style={[typography.section, { color: colors.accent }]}>{total}</Text>
       </View>
     </Pressable>
   );
@@ -96,8 +96,8 @@ export function ReceiptRow({ receipt, onOpen }: { readonly receipt: ReceiptSumma
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: spacing.medium, paddingBottom: spacing.large },
-  row: { minHeight: MINIMUM_TOUCH_TARGET, gap: spacing.small, padding: spacing.medium, borderRadius: 18, marginVertical: spacing.small, borderWidth: StyleSheet.hairlineWidth },
+  content: { paddingHorizontal: spacing.screenEdge, paddingBottom: spacing.large },
+  row: { minHeight: MINIMUM_TOUCH_TARGET, gap: spacing.small, padding: 20, borderRadius: 20, marginVertical: spacing.small },
   // Wraps under the date at large text sizes instead of cutting the total off.
-  figures: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.small },
+  figures: { alignItems: 'center', marginTop: 6, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.small },
 });

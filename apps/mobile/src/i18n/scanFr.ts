@@ -4,7 +4,7 @@ export const scanFr = {
   eyebrow: 'Entrée',
   title: 'Scanner',
   qrLabel: 'Contenu du QR',
-  qrHint: 'Collez le contenu du QR de la borne d’entrée.',
+  qrHint: 'Collez ici le code QR de la borne d’entrée.',
   submit: 'Scanner',
   submitting: 'Vérification…',
   tariff: '%{price} par %{minutes}\u00A0min, plafond %{cap} par jour',

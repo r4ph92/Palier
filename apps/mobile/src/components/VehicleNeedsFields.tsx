@@ -22,7 +22,7 @@ export function VehicleNeedsFields({ needs, onToggle }: VehicleNeedsFieldsProps)
       <Text accessibilityRole="header" style={[typography.bodyStrong, { color: colors.ink }]}>
         {i18n.t('vehicles.needs')}
       </Text>
-      <View style={[styles.group, { borderColor: colors.line }]}>
+      <View style={[styles.group, { backgroundColor: colors.surface }]}>
         {VEHICLE_NEEDS.map((need) => (
           <NeedOption key={need} need={need} isChecked={needs[need]} onToggle={onToggle} />
         ))}
@@ -59,24 +59,24 @@ function NeedOption({ need, isChecked, onToggle }: NeedOptionProps) {
 function CheckBox({ need, isChecked }: { readonly need: VehicleNeed; readonly isChecked: boolean }) {
   const colors = useColors();
   return (
-    <View testID={`need-box-${need}`} style={[styles.box, { borderColor: colors.ink }]}>
-      {isChecked ? <Text style={[typography.bodyStrong, { color: colors.ink }]}>✓</Text> : null}
+    <View testID={`need-box-${need}`} style={[styles.box, { borderColor: isChecked ? colors.accent : colors.muted, backgroundColor: isChecked ? colors.accent : colors.surface }]}>
+      {isChecked ? <Text style={[typography.bodyStrong, { color: colors.onAccent }]}>✓</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   field: { gap: spacing.small },
-  group: { borderWidth: StyleSheet.hairlineWidth },
+  group: { borderRadius: 18, overflow: 'hidden' },
   option: {
     gap: spacing.medium,
-    minHeight: MINIMUM_TOUCH_TARGET,
+    minHeight: MINIMUM_TOUCH_TARGET + 10,
     paddingHorizontal: spacing.medium,
     paddingVertical: spacing.small,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   sideBySide: { flexDirection: 'row', alignItems: 'center' },
   stacked: { alignItems: 'flex-start' },
-  box: { width: CHECK_BOX_SIZE, height: CHECK_BOX_SIZE, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  box: { borderRadius: 8, width: CHECK_BOX_SIZE, height: CHECK_BOX_SIZE, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   label: { flexShrink: 1 },
 });

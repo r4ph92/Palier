@@ -113,7 +113,7 @@ describe('payment method on the account', () => {
 
     await user.press(await screen.findByRole('button', { name: 'Enregistrer la carte' }));
 
-    expect(await screen.findByText('Complétez les renseignements de la carte.')).toBeTruthy();
+    expect(await screen.findByText('Remplissez tous les champs de la carte.')).toBeTruthy();
     expect(mockConfirmSetupIntent).not.toHaveBeenCalled();
     expect(paymentClient.savedPaymentMethodIds).toEqual([]);
   });
@@ -124,10 +124,17 @@ describe('payment method on the account', () => {
     await renderSignedInApp(paymentClient);
     const user = await openPaymentMethod();
     await user.press(await screen.findByRole('button', { name: 'Enregistrer la carte' }));
-    expect(await screen.findByText('Complétez les renseignements de la carte.')).toBeTruthy();
+    expect(await screen.findByText('Remplissez tous les champs de la carte.')).toBeTruthy();
 
     await act(async () => mockCardState.onCardChange?.({ complete: true }));
 
-    expect(screen.queryByText('Complétez les renseignements de la carte.')).toBeNull();
+    expect(screen.queryByText('Remplissez tous les champs de la carte.')).toBeNull();
   });
+});
+
+it('shows the masked current card before offering a replacement', async () => {
+  await renderSignedInApp(new FakePaymentMethodClient({ brand: 'visa', last4: '4242' }));
+  await openPaymentMethod();
+  expect(await screen.findByText('Remplacer la carte')).toBeOnTheScreen();
+  expect(screen.getByText('Visa •••• 4242')).toBeOnTheScreen();
 });

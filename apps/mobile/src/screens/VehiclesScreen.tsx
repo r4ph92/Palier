@@ -18,12 +18,13 @@ const NO_VEHICLES: readonly Vehicle[] = [];
 
 interface VehiclesScreenProps {
   readonly firstName: string;
+  readonly onBack?: (() => void) | undefined;
   readonly client: VehicleClient;
   readonly onAddVehicle: () => void;
   readonly onEditVehicle: (vehicle: Vehicle) => void;
 }
 
-export function VehiclesScreen({ firstName, client, onAddVehicle, onEditVehicle }: VehiclesScreenProps) {
+export function VehiclesScreen({ firstName, onBack, client, onAddVehicle, onEditVehicle }: VehiclesScreenProps) {
   const controller = useVehicles(client);
   const colors = useColors();
   return (
@@ -32,7 +33,7 @@ export function VehiclesScreen({ firstName, client, onAddVehicle, onEditVehicle 
         data={controller.state.status === 'loaded' ? controller.state.vehicles : NO_VEHICLES}
         keyExtractor={(vehicle) => vehicle.id}
         renderItem={({ item }) => <VehicleRow vehicle={item} controller={controller} onEdit={() => onEditVehicle(item)} />}
-        ListHeaderComponent={<VehiclesHeader firstName={firstName} onAddVehicle={onAddVehicle} actionError={controller.actionError} />}
+        ListHeaderComponent={<VehiclesHeader onBack={onBack} firstName={firstName} onAddVehicle={onAddVehicle} actionError={controller.actionError} />}
         ListEmptyComponent={<VehiclesStateMessage controller={controller} />}
         contentContainerStyle={styles.content}
         testID="vehicle-list"
@@ -41,18 +42,16 @@ export function VehiclesScreen({ firstName, client, onAddVehicle, onEditVehicle 
   );
 }
 
-function VehiclesHeader({
-  firstName,
-  onAddVehicle,
-  actionError,
-}: {
+function VehiclesHeader({ onBack, firstName, onAddVehicle, actionError }: {
   readonly firstName: string;
+  readonly onBack?: (() => void) | undefined;
   readonly onAddVehicle: () => void;
   readonly actionError: VehicleActionError | null;
 }) {
   return (
     <>
-      <ScreenHeader
+      {onBack && <TextButton align="start" label={i18n.t('arrival.back')} onPress={onBack} />}
+      <ScreenHeader compact
         eyebrow={firstName}
         title={i18n.t('vehicles.title')}
         action={<TextButton label={i18n.t('vehicles.add')} onPress={onAddVehicle} />}
@@ -85,16 +84,16 @@ function VehicleRow({ vehicle, controller, onEdit }: VehicleRowProps) {
   const colors = useColors();
   // The label keeps the full width and the actions wrap under it, so nothing is cut off at any text size.
   return (
-    <View testID={`vehicle-row-${vehicle.id}`} style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+    <View testID={`vehicle-row-${vehicle.id}`} style={[styles.row, { backgroundColor: colors.surface }]}>
       <VehicleLabel vehicle={vehicle} />
-      <View testID={`vehicle-actions-${vehicle.id}`} style={styles.actions}>
+      {vehicle.isDefault ? (
+        <Text style={[typography.eyebrow, styles.badge, { color: colors.accent, backgroundColor: colors.sunken }]}>{i18n.t('vehicles.defaultBadge')}</Text>
+      ) : (
+        <TextButton align="start" label={i18n.t('vehicles.useAsDefault')} onPress={() => controller.chooseDefault(vehicle)} />
+      )}
+      <View testID={`vehicle-actions-${vehicle.id}`} style={[styles.actions, { borderTopColor: colors.line }]}>
         <EditButton plate={vehicle.plate} onEdit={onEdit} />
-        {vehicle.isDefault ? (
-          <Text style={[typography.bodyStrong, { color: colors.muted }]}>{i18n.t('vehicles.defaultBadge')}</Text>
-        ) : (
-          <TextButton label={i18n.t('vehicles.useAsDefault')} onPress={() => controller.chooseDefault(vehicle)} />
-        )}
-        <TextButton label={i18n.t('vehicles.delete')} onPress={() => controller.remove(vehicle)} />
+        <TextButton destructive label={i18n.t('vehicles.delete')} onPress={() => controller.remove(vehicle)} />
       </View>
     </View>
   );
@@ -110,7 +109,7 @@ function VehicleLabel({ vehicle }: { readonly vehicle: Vehicle }) {
   const needs = declaredNeeds(vehicle);
   return (
     <>
-      <Text style={[typography.lotName, { color: colors.ink }]}>{`${vehicle.plate}${LIST_SEPARATOR}${vehicle.province}`}</Text>
+      <Text style={[typography.section, { color: colors.ink }]}>{`${vehicle.plate}${LIST_SEPARATOR}${vehicle.province}`}</Text>
       {needs.length > 0 ? <Text style={[typography.body, { color: colors.muted }]}>{needs.join(LIST_SEPARATOR)}</Text> : null}
     </>
   );
@@ -132,8 +131,9 @@ function VehiclesStateMessage({ controller }: { readonly controller: VehiclesCon
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: spacing.medium },
-  row: { gap: spacing.extraSmall, padding: spacing.medium, borderRadius: 18, marginVertical: spacing.small, borderWidth: StyleSheet.hairlineWidth },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.medium },
+  content: { flexGrow: 1, paddingHorizontal: spacing.screenEdge },
+  row: { gap: 10, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8, borderRadius: 20, marginVertical: spacing.small },
+  badge: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, overflow: 'hidden' },
+  actions: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6, justifyContent: 'space-between', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.medium },
   actionError: { paddingBottom: spacing.medium },
 });

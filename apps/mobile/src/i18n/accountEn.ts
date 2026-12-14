@@ -2,6 +2,9 @@ import type { Translations } from './fr';
 
 export const accountEn: Translations['account'] = {
   title: 'Account',
+  profile: 'Palier profile',
+  vehiclesHint: 'Plates and parking preferences',
+  receiptsHint: 'Payment history',
   signOut: 'Sign out',
   signingOut: 'Signing out…',
   paymentMethod: 'Payment method',
@@ -16,7 +19,7 @@ export const receiptsEn: Translations['receipts'] = {
   back: 'Back',
   loading: 'Loading receipts',
   empty: 'No receipts yet.',
-  emptyHint: 'Your paid exits will show up here.',
+  emptyHint: 'You’ll find your receipt here after each payment.',
   entry: 'Entry',
   exit: 'Exit',
   duration: 'Duration',

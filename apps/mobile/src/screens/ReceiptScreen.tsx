@@ -53,11 +53,11 @@ function ReceiptFigures({ receipt }: { readonly receipt: ReceiptDetail }) {
   };
   return (
     <View style={[styles.figures, { backgroundColor: colors.surface }]}>
+      <Figure label={i18n.t('receipts.total')} value={formatMoney(receipt.totalCents, language)} strong />
       <Figure label={i18n.t('receipts.entry')} value={moment(receipt.enteredAt)} />
       <Figure label={i18n.t('receipts.exit')} value={moment(receipt.exitedAt)} />
       <Figure label={i18n.t('receipts.duration')} value={formatReceiptDuration(receipt.durationMinutes)} />
       <PricingFigures receipt={receipt} />
-      <Figure label={i18n.t('receipts.total')} value={formatMoney(receipt.totalCents, language)} strong />
       {receipt.unpaidCents === 0 ? null : <Figure label={i18n.t('session.exit.receipt.unpaid')} value={formatMoney(receipt.unpaidCents, language)} strong />}
       {receipt.cardLast4 === null ? null : <Figure label={i18n.t('receipts.card')} value={i18n.t('receipts.cardEnding', { last4: receipt.cardLast4 })} />}
     </View>
@@ -85,14 +85,14 @@ function Figure({ label, value, strong = false }: { readonly label: string; read
   return (
     <View accessible accessibilityLabel={`${label}, ${value}`} style={[styles.figure, { borderBottomColor: colors.line }]}>
       <Text style={[typography.eyebrow, { color: colors.muted }]}>{label}</Text>
-      <Text style={[strong ? typography.figureStrong : typography.figure, { color: colors.ink }]}>{value}</Text>
+      <Text style={[strong ? typography.countNumber : typography.body, { color: colors.ink }]}>{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { gap: spacing.medium, paddingHorizontal: spacing.medium, paddingBottom: spacing.large },
+  content: { gap: spacing.medium, paddingHorizontal: spacing.screenEdge, paddingBottom: spacing.large },
   figures: { padding: spacing.medium, borderRadius: 20, gap: spacing.small },
   figure: { gap: spacing.small, paddingVertical: spacing.small, borderBottomWidth: StyleSheet.hairlineWidth },
 });
