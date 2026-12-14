@@ -15,7 +15,8 @@
     "test:mobile": "npm run test --workspace @palier/mobile",
     "db:migrate": "npm run db:migrate --workspace @palier/api",
     "gate": "npm run lint && npm run typecheck && npm run test:api && npm run test:mobile && npm run test:dashboard",
-    "test:dashboard": "npm run test --workspace @palier/dashboard"
+    "test:dashboard": "npm run test --workspace @palier/dashboard",
+    "field-test": "bash scripts/field-test.sh"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
