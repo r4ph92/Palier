@@ -24,7 +24,7 @@ describe('seeded entry fixtures', () => {
   it('prints one QR link per gate, each signed with that gate secret', () => {
     const links = seededQrLinks();
 
-    expect(links.map(({ gateName }) => gateName)).toEqual(['Entrée Démo', 'Sortie Démo', 'Entrée Roy', 'Entrée Paliers', 'Sortie Paliers']);
+    expect(links.map(({ gateName }) => gateName)).toEqual(['Entrée Démo', 'Sortie Démo', 'Entrée Roy', 'Entrée Paliers', 'Sortie Paliers', 'Entrée Cégep', 'Sortie Cégep']);
     for (const { gateName, link } of links) {
       const gate = gateFixtures.find(({ name }) => name === gateName);
       const token = readGateToken(link);

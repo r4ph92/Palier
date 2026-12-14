@@ -1,3 +1,4 @@
+import type { LotMap } from './lotMaps.ts';
 import type { ActiveEntrySessionState, AssignedSpot, WalkedAwayState } from './entries.ts';
 
 // The driver's session in progress, priced by the API's clock: the app shows these figures as they are.
@@ -17,6 +18,8 @@ export interface CurrentParkingSession {
   // Two apps reported the exit beacon in the last minute, so nothing opens by itself: the app says "Touchez « Ouvrir » pour sortir".
   readonly exitBeaconFallback: boolean;
   readonly levelPlan: LevelPlan | null;
+  // The spot's level drawn on the earth, for an outdoor lot guided by GPS; null when the operator has not placed it.
+  readonly lotMap: LotMap | null;
   // Where the guide starts until a beacon is heard: the aisle the operator says the entry gate opens onto.
   readonly entryAisleCode: string | null;
   // PARKED_UNCONFIRMED only: the driver walked away in another aisle, and is asked where they parked.

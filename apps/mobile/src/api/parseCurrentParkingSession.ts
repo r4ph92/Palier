@@ -6,11 +6,12 @@ import { isNonNegativeInteger } from './isNonNegativeInteger';
 import { PalierUnreachableError } from './LotsClient';
 import { isSpot } from './parseEntry';
 import { parseBeaconMajor, parseLevelPlan } from './parseLevelPlan';
+import { parseLotMap } from './parseLotMap';
 import { parseParkedQuestion } from './parseParkedQuestion';
 
 const ACTIVE_STATES: readonly unknown[] = ACTIVE_ENTRY_SESSION_STATES;
 
-type GuidanceField = 'beaconMajor' | 'exitBeaconFallback' | 'levelPlan' | 'entryAisleCode' | 'question';
+type GuidanceField = 'beaconMajor' | 'exitBeaconFallback' | 'levelPlan' | 'lotMap' | 'entryAisleCode' | 'question';
 
 // Everything the session needs; the guidance fields are read apart, so an older API or a bad plan still gives the driver their session.
 type SessionCore = Omit<CurrentParkingSession, GuidanceField>;
@@ -29,11 +30,12 @@ export function parseCurrentParkingSession(body: unknown): CurrentParkingSession
 
 // Each field absent from an older API reads as nothing to guide with.
 function guidanceOf(session: SessionCore): Pick<CurrentParkingSession, GuidanceField> {
-  const { beaconMajor, exitBeaconFallback, levelPlan, entryAisleCode, question } = asRecord(session);
+  const { beaconMajor, exitBeaconFallback, levelPlan, lotMap, entryAisleCode, question } = asRecord(session);
   return {
     beaconMajor: parseBeaconMajor(beaconMajor),
     exitBeaconFallback: exitBeaconFallback === true,
     levelPlan: parseLevelPlan(levelPlan),
+    lotMap: parseLotMap(lotMap),
     entryAisleCode: typeof entryAisleCode === 'string' ? entryAisleCode : null,
     question: parseParkedQuestion(question),
   };

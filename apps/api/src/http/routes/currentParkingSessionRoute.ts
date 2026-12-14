@@ -2,6 +2,7 @@ import type { CurrentParkingSession, CurrentParkingSessionResponse } from '@pali
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import type { DriverAccess } from '../../domain/drivers/driverSessions.ts';
 import { levelPlanOf } from '../../domain/lots/levelPlanOf.ts';
+import { lotMapOf } from '../../domain/lots/lotMapOf.ts';
 import type { ActiveParkingSession, CurrentParkingSessionQuery } from '../../domain/parkingSessions/ActiveParkingSession.ts';
 import { priceParkingSessionAt } from '../../domain/pricing/priceParkingSessionAt.ts';
 import type { Clock } from '../../domain/time/Clock.ts';
@@ -42,6 +43,7 @@ function currentParkingSessionAt(session: ActiveParkingSession, now: Date, log: 
     beaconMajor: session.beaconMajor,
     exitBeaconFallback: session.exitBeaconFallback,
     levelPlan: levelPlanWarningOnRejectedShapes(session, log),
+    lotMap: lotMapWarningOnRejectedShapes(session, log),
     entryAisleCode: session.entryAisleCode,
     question: session.question,
   };
@@ -54,4 +56,17 @@ function levelPlanWarningOnRejectedShapes(session: ActiveParkingSession, log: Fa
     log.warn({ sessionId: session.id, levelCode: session.spot.levelCode, aisleCode }, 'Aisle map_polygon is not a usable rectangle');
   }
   return levelPlan;
+}
+
+// Like the level plan: a rejected network serves no map, a rejected spot is left off it, and both are logged at each read.
+function lotMapWarningOnRejectedShapes(session: ActiveParkingSession, log: FastifyBaseLogger): CurrentParkingSession['lotMap'] {
+  const { lotMap, isDriveNetworkRejected, rejectedSpotNumbers } = lotMapOf(session.levelMap);
+  const { levelCode } = session.spot;
+  if (isDriveNetworkRejected) {
+    log.warn({ sessionId: session.id, levelCode }, 'Level drive_network is not a usable drive network');
+  }
+  for (const spotNumber of rejectedSpotNumbers) {
+    log.warn({ sessionId: session.id, levelCode, spotNumber }, 'Spot map_corners are not four positions on the earth');
+  }
+  return lotMap;
 }

@@ -69,6 +69,7 @@ export type {
   PassageReplayRequest,
   PassageReplayResponse,
 } from './gates.ts';
+export type { DriveNetwork, DriveSegment, LotMap, MapSpot } from './lotMaps.ts';
 export type { GeoPosition, LotListResponse, LotSummary, SpotCategory, SpotCountByCategory } from './lots.ts';
 export type {
   AisleRectangle,
