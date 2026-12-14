@@ -1,5 +1,6 @@
 import type { ActiveEntrySessionState, AssignedSpot, ParkedQuestion } from '@palier/shared-types';
 import type { StoredLevelAisle } from '../lots/levelPlanOf.ts';
+import type { StoredLevelMap } from '../lots/lotMapOf.ts';
 import type { PricingPolicy } from '../pricing/PricingPolicy.ts';
 
 export interface ActiveParkingSession {
@@ -17,6 +18,8 @@ export interface ActiveParkingSession {
   readonly entryAisleCode: string | null;
   // Every aisle of the spot's level the driver can drive in, ordered by code; the level plan is drawn from them.
   readonly levelAisles: readonly StoredLevelAisle[];
+  // The spot's level on the earth when it is an outdoor level guided by GPS (decision 064).
+  readonly levelMap: StoredLevelMap;
   readonly question: ParkedQuestion | null;
 }
 

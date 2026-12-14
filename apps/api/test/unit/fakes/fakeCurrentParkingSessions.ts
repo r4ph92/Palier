@@ -1,4 +1,5 @@
 import type { StoredLevelAisle } from '../../../src/domain/lots/levelPlanOf.ts';
+import { NO_LEVEL_MAP } from '../../../src/domain/lots/lotMapOf.ts';
 import { parkingDemoAisles } from '../../../src/seed/fixtures/parkingDemo.ts';
 import type { ActiveParkingSession, CurrentParkingSessionQuery } from '../../../src/domain/parkingSessions/ActiveParkingSession.ts';
 import type { ParkingSessionBackdater } from '../../../src/domain/parkingSessions/ParkingSessionBackdater.ts';
@@ -23,6 +24,7 @@ export function julieAtParkingDemo(enteredAt = new Date(2026, 10, 4, 18, 2)): Ac
     exitBeaconFallback: false,
     entryAisleCode: 'A',
     levelAisles: PARKING_DEMO_P1_AISLES,
+    levelMap: NO_LEVEL_MAP,
     question: null,
   };
 }

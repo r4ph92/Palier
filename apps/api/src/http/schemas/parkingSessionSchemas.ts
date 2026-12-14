@@ -16,6 +16,7 @@ import { ACTIVE_ENTRY_SESSION_STATES, WALKED_AWAY_STATES } from '@palier/shared-
 import { SPOT_NUMBER_MAX_LENGTH } from '@palier/shared-types/spotNumber';
 import type { FromSchema } from 'json-schema-to-ts';
 import { assignedSpotSchema } from './entrySchemas.ts';
+import { sessionLotMapSchema } from './sessionLotMapSchemas.ts';
 import type { AssertTrue, MutuallyAssignable, WithMutableArrays } from './schemaMatchesType.ts';
 
 const aisleRectangleSchema = {
@@ -52,7 +53,7 @@ const parkedQuestionSchema = {
 
 const currentParkingSessionSchema = {
   type: 'object',
-  required: ['sessionId', 'state', 'lotName', 'spot', 'enteredAt', 'elapsedMinutes', 'amountCents', 'dailyCapCents', 'beaconMajor', 'exitBeaconFallback', 'levelPlan', 'entryAisleCode', 'question'],
+  required: ['sessionId', 'state', 'lotName', 'spot', 'enteredAt', 'elapsedMinutes', 'amountCents', 'dailyCapCents', 'beaconMajor', 'exitBeaconFallback', 'levelPlan', 'lotMap', 'entryAisleCode', 'question'],
   additionalProperties: false,
   properties: {
     sessionId: { type: 'string' },
@@ -66,6 +67,7 @@ const currentParkingSessionSchema = {
     beaconMajor: { anyOf: [{ type: 'integer' }, { type: 'null' }] },
     exitBeaconFallback: { type: 'boolean' },
     levelPlan: { anyOf: [levelPlanSchema, { type: 'null' }] },
+    lotMap: { anyOf: [sessionLotMapSchema, { type: 'null' }] },
     entryAisleCode: { type: ['string', 'null'] },
     question: { anyOf: [parkedQuestionSchema, { type: 'null' }] },
   },

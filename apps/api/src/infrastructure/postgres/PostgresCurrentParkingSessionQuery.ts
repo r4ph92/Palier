@@ -6,6 +6,7 @@ import type { ActiveParkingSession, CurrentParkingSessionQuery } from '../../dom
 import { ACTIVE_SESSION } from './activeSessionStates.ts';
 import type { Database } from './database.ts';
 import { LEAVABLE_STATES } from './exitableSessionSql.ts';
+import { readLevelMap } from './levelMapSpots.ts';
 import { liveAisle } from './liveAisle.ts';
 import { isWithinOpeningWindow } from './openingWindowSql.ts';
 import { readParkedQuestion } from './parkedQuestion.ts';
@@ -23,6 +24,7 @@ interface CurrentSessionRow extends Record<string, unknown>, VehicleNeedsRow {
   readonly aisle_code: string;
   readonly level_code: string;
   readonly level_id: string;
+  readonly drive_network: unknown;
   readonly beacon_major: number | null;
   readonly parked_aisle_id: string | null;
   readonly exit_beacon_fallback: boolean | null;
@@ -50,7 +52,7 @@ export class PostgresCurrentParkingSessionQuery implements CurrentParkingSession
   async findCurrentParkingSessionForUser(userId: string): Promise<ActiveParkingSession | null> {
     const rows = await this.#database.execute<CurrentSessionRow>(sql`
       select ps.id, ps.state, ps.entry_scan_at, ps.pricing_increment_cents, ps.pricing_increment_minutes, ps.pricing_daily_cap_cents,
-        ps.parked_aisle_id, lot.name as lot_name, lot.beacon_major, spot.number, aisle.code as aisle_code, level.code as level_code, aisle.level_id,
+        ps.parked_aisle_id, lot.name as lot_name, lot.beacon_major, spot.number, aisle.code as aisle_code, level.code as level_code, aisle.level_id, level.drive_network,
         entry_aisle.code as entry_aisle_code, ${sessionNeedsColumns},
         ${this.#exitBeaconFallbackColumn()}
       from (select * from parking_session where user_id = ${userId} and ${ACTIVE_SESSION}) ps
@@ -64,8 +66,16 @@ export class PostgresCurrentParkingSessionQuery implements CurrentParkingSession
     if (row === undefined) {
       return null;
     }
-    const [levelAisles, question] = await Promise.all([this.#levelAisles(row.level_id), this.#questionOf(row)]);
-    return activeSessionOf(row, { levelAisles, question });
+    return activeSessionOf(row, await this.#surroundingsOf(row));
+  }
+
+  async #surroundingsOf(row: CurrentSessionRow): Promise<SessionSurroundings> {
+    const [levelAisles, levelMap, question] = await Promise.all([
+      this.#levelAisles(row.level_id),
+      readLevelMap(this.#database, row.level_id, row.drive_network),
+      this.#questionOf(row),
+    ]);
+    return { levelAisles, levelMap, question };
   }
 
   // True when this session reported the beacon and another session of its lot did too, both within the window.
@@ -94,9 +104,9 @@ export class PostgresCurrentParkingSessionQuery implements CurrentParkingSession
   }
 }
 
-type SessionSurroundings = Pick<ActiveParkingSession, 'levelAisles' | 'question'>;
+type SessionSurroundings = Pick<ActiveParkingSession, 'levelAisles' | 'levelMap' | 'question'>;
 
-function activeSessionOf(row: CurrentSessionRow, { levelAisles, question }: SessionSurroundings): ActiveParkingSession {
+function activeSessionOf(row: CurrentSessionRow, { levelAisles, levelMap, question }: SessionSurroundings): ActiveParkingSession {
   return {
     id: row.id,
     state: row.state,
@@ -112,6 +122,7 @@ function activeSessionOf(row: CurrentSessionRow, { levelAisles, question }: Sess
     exitBeaconFallback: row.exit_beacon_fallback === true,
     entryAisleCode: row.entry_aisle_code,
     levelAisles,
+    levelMap,
     question,
   };
 }
