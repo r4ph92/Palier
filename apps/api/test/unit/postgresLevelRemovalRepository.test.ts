@@ -10,6 +10,7 @@ const FREE_LEVEL = { in_use: false, is_last_level: false, is_online: true };
 const REMOVAL_LABELS = [
   'delete-level-spots-without-history',
   'retire-level-spots',
+  'clear-level-entry-gates',
   'delete-level-aisles-without-history',
   'retire-level-aisles',
   'move-exit-lane',
@@ -53,6 +54,16 @@ describe('removing a level in Postgres', () => {
     expect(scripted.statement('retire-level-spots')?.text).toMatch(/update spot set retired_at = now\(\), state = 'OUT_OF_SERVICE'[\s\S]*aisle\.level_id = \$1 and aisle\.lot_id = \$2 and spot\.retired_at is null$/);
     expect(scripted.statement('delete-level-aisles-without-history')?.text).toMatch(/and not aisle\.is_exit_lane and not exists \(select 1 from spot where spot\.aisle_id = aisle\.id/);
     expect(scripted.statement('retire-level-aisles')?.text).toBe('update aisle set retired_at = now() where aisle.level_id = $1 and aisle.lot_id = $2 and not aisle.is_exit_lane and aisle.retired_at is null');
+  });
+
+  it('clears the entry gates opening onto an aisle of P2 before its aisles go', async () => {
+    const scripted = lockedDemo();
+
+    await removeWith(scripted);
+
+    expect(scripted.statement('clear-level-entry-gates')?.text).toBe(
+      'update gate set entry_aisle_id = null from aisle where gate.entry_aisle_id = aisle.id and gate.lot_id = aisle.lot_id and aisle.level_id = $1 and aisle.lot_id = $2',
+    );
   });
 
   it('moves the exit lane to the first remaining live level, and deletes it only when none remains', async () => {

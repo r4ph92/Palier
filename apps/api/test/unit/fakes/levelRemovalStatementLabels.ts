@@ -4,6 +4,7 @@ export type LevelRemovalStatementLabel =
   | 'read-level-use'
   | 'delete-level-spots-without-history'
   | 'retire-level-spots'
+  | 'clear-level-entry-gates'
   | 'delete-level-aisles-without-history'
   | 'retire-level-aisles'
   | 'move-exit-lane'
@@ -16,6 +17,7 @@ export const LEVEL_REMOVAL_STATEMENT_PATTERNS: readonly (readonly [LevelRemovalS
   ['read-level-use', /as is_last_level/],
   ['delete-level-spots-without-history', /delete from spot using aisle/],
   ['retire-level-spots', /update spot set retired_at[\s\S]*from aisle/],
+  ['clear-level-entry-gates', /update gate set entry_aisle_id = null from aisle/],
   ['delete-level-aisles-without-history', /delete from aisle where aisle\.level_id[\s\S]*not aisle\.is_exit_lane/],
   ['retire-level-aisles', /update aisle set retired_at = now\(\) where aisle\.level_id/],
   ['move-exit-lane', /update aisle set level_id = first_remaining\.id/],

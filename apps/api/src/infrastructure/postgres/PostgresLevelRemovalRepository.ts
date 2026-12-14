@@ -3,6 +3,7 @@ import type { LevelRemovalRefusal } from '../../domain/dashboard/levelRemovalMes
 import { LOT_MAP_WRITTEN, type LevelPlacement } from '../../domain/dashboard/LotMapRepository.ts';
 import type { Database, Transaction } from './database.ts';
 import {
+  clearLevelEntryGatesStatement,
   deleteExitLaneStatement,
   deleteLevelAislesWithoutHistoryStatement,
   deleteLevelSpotsWithoutHistoryStatement,
@@ -62,6 +63,7 @@ function refusalOf({ in_use, is_last_level, is_online }: LevelUseRow): LevelRemo
 async function removeLevelAisles(tx: Transaction, placement: LevelPlacement): Promise<void> {
   await tx.execute(deleteLevelSpotsWithoutHistoryStatement(placement));
   await tx.execute(retireLevelSpotsStatement(placement));
+  await tx.execute(clearLevelEntryGatesStatement(placement));
   await tx.execute(deleteLevelAislesWithoutHistoryStatement(placement));
   await tx.execute(retireLevelAislesStatement(placement));
 }

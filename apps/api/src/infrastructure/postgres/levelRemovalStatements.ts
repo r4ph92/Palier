@@ -37,6 +37,11 @@ export function retireLevelSpotsStatement(level: LevelPlacement): SQL {
     where aisle.id = spot.aisle_id and aisle.lot_id = spot.lot_id and ${aisleOfLevel(level)} and ${liveSpot()}`;
 }
 
+// Like an aisle's removal (decision 063): the entry gates opening onto the level's aisles lose their starting point.
+export function clearLevelEntryGatesStatement(level: LevelPlacement): SQL {
+  return sql`update gate set entry_aisle_id = null from aisle where gate.entry_aisle_id = aisle.id and gate.lot_id = aisle.lot_id and ${aisleOfLevel(level)}`;
+}
+
 export function deleteLevelAislesWithoutHistoryStatement(level: LevelPlacement): SQL {
   return sql`delete from aisle where ${aisleOfLevel(level)} and not aisle.is_exit_lane and ${AISLE_WITHOUT_HISTORY}`;
 }

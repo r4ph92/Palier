@@ -1,6 +1,7 @@
 import type { AisleRemovalRepository, AisleRemovalWrite } from '../../domain/dashboard/AisleRemovalRepository.ts';
 import { LOT_MAP_WRITTEN, type AislePlacement } from '../../domain/dashboard/LotMapRepository.ts';
 import {
+  clearAisleEntryGatesStatement,
   deleteAisleSpotsWithoutHistoryStatement,
   deleteAisleWithoutHistoryStatement,
   readAisleUseStatement,
@@ -37,6 +38,7 @@ async function removeUnusedAisle(tx: Transaction, operatorId: string, placement:
   }
   await tx.execute(deleteAisleSpotsWithoutHistoryStatement(placement));
   await tx.execute(retireAisleSpotsStatement(placement));
+  await tx.execute(clearAisleEntryGatesStatement(placement));
   await deleteOrRetireAisle(tx, placement);
   return LOT_MAP_WRITTEN;
 }

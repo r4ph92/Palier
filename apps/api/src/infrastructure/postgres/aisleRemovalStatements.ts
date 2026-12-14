@@ -25,6 +25,11 @@ export function retireAisleSpotsStatement({ lotId, aisleId }: AislePlacement): S
     where spot.aisle_id = ${aisleId} and spot.lot_id = ${lotId} and ${liveSpot()}`;
 }
 
+// An entry gate opening onto the aisle no longer starts the guide there; its foreign key would also block the delete.
+export function clearAisleEntryGatesStatement({ lotId, aisleId }: AislePlacement): SQL {
+  return sql`update gate set entry_aisle_id = null where gate.entry_aisle_id = ${aisleId} and gate.lot_id = ${lotId}`;
+}
+
 // No spot, retired or not, and no session that was once asked about it points at the aisle.
 export const AISLE_WITHOUT_HISTORY = sql`not exists (select 1 from spot where spot.aisle_id = aisle.id and spot.lot_id = aisle.lot_id)
   and not exists (select 1 from parking_session asked where asked.parked_aisle_id = aisle.id and asked.lot_id = aisle.lot_id)`;
