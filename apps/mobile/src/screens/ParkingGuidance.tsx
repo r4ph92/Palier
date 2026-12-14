@@ -1,4 +1,4 @@
-import type { AssignedSpot, CurrentParkingSession, PlanAisle } from '@palier/shared-types';
+import type { AssignedSpot, CurrentParkingSession, LotMap, MapSpot, PlanAisle } from '@palier/shared-types';
 import { StyleSheet, Text, View } from 'react-native';
 import { SpotNumberText } from '../components/SpotNumberText';
 import { useAnnouncement } from '../components/useAnnouncement';
@@ -8,7 +8,9 @@ import { planGeometryOf } from '../parkingSessions/planGeometry';
 import { useColors } from '../theme/useColors';
 import { spacing } from '../theme/tokens';
 import { typography } from '../theme/typography';
+import { spotOnMap } from '../lotMaps/driveRoute';
 import { LevelPlanDrawing } from './LevelPlanDrawing';
+import { LotMapGuide } from './LotMapGuide';
 
 interface ParkingGuidanceProps {
   readonly session: CurrentParkingSession;
@@ -17,15 +19,28 @@ interface ParkingGuidanceProps {
 
 // The sentence guides without the drawing, so it shows even for a level the operator has not drawn.
 export function ParkingGuidance({ session, currentAisle }: ParkingGuidanceProps) {
-  const sentence = currentAisle === null ? null : aisleSentence(session.spot, currentAisle);
+  const map = mapGuideOf(session);
+  // On the GPS map the aisle comes from the gate or a beacon, not where the dot is: the sentence names only the destination.
+  const sentenceAisle = map === null ? currentAisle : null;
+  const sentence = sentenceAisle === null ? null : aisleSentence(session.spot, sentenceAisle);
   useAnnouncement(sentence);
-  const geometry = planGeometryOf(session.levelPlan?.aisles ?? []);
   return (
     <View style={styles.group}>
-      <GuidanceSentence spot={session.spot} currentAisle={currentAisle} sentence={sentence} />
-      {geometry === null ? null : <LevelPlanDrawing geometry={geometry} spot={session.spot} currentAisle={currentAisle} />}
+      <GuidanceSentence spot={session.spot} currentAisle={sentenceAisle} sentence={sentence} />
+      {map === null ? <LevelPlan session={session} currentAisle={currentAisle} /> : <LotMapGuide lotMap={map.lotMap} spot={map.spot} />}
     </View>
   );
+}
+
+// An outdoor lot drawn on the earth gets the GPS map, when the map draws the assigned spot.
+function mapGuideOf(session: CurrentParkingSession): { readonly lotMap: LotMap; readonly spot: MapSpot } | null {
+  const spot = session.lotMap === null ? null : spotOnMap(session.lotMap, session.spot.number);
+  return session.lotMap === null || spot === null ? null : { lotMap: session.lotMap, spot };
+}
+
+function LevelPlan({ session, currentAisle }: ParkingGuidanceProps) {
+  const geometry = planGeometryOf(session.levelPlan?.aisles ?? []);
+  return geometry === null ? null : <LevelPlanDrawing geometry={geometry} spot={session.spot} currentAisle={currentAisle} />;
 }
 
 interface GuidanceSentenceProps {
