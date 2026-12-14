@@ -3,6 +3,8 @@ import { useState } from 'react';
 import type { Refusal, StaleDataFollowUps } from '../api/followUpRefusal.ts';
 import { useFocusAfterRender } from '../lotMap/useFocusAfterRender.ts';
 import { EditGateForm } from './EditGateForm.tsx';
+import type { EntryAisleChoice } from './entryAisleChoices.ts';
+import { EntryAisleField } from './EntryAisleField.tsx';
 import { editGateButtonId, GateActions } from './GateActions.tsx';
 import { GateFacts } from './GateFacts.tsx';
 import { changeOfGate, refusedNotice, type GateNotice, type ShownNotice } from './gateNotice.ts';
@@ -12,6 +14,7 @@ import { useGateSecrets, type ShownKey } from './useGateSecrets.ts';
 export interface GateItemContext {
   readonly lotId: string;
   readonly lotName: string;
+  readonly entryAisles: readonly EntryAisleChoice[];
   readonly onSaved: (lotGates: DashboardLotGates) => void;
   readonly onKey: (shown: ShownKey) => void;
   readonly onNotice: (notice: GateNotice) => void;
@@ -33,6 +36,7 @@ export function GateItem({ gate, context, notice }: GateItemProps) {
     <li className="row gate-item">
       <GateName gate={gate} />
       <GateFacts gate={gate} />
+      {gate.kind === 'ENTRY' ? <EntryAisleField gate={gate} context={context} /> : null}
       {editing.isOpen ? (
         <EditGateForm lotId={context.lotId} gate={gate} onSaved={editing.saved} onGone={editing.gone} staleData={context.staleData} onCancel={editing.cancel} />
       ) : (

@@ -1,10 +1,10 @@
-import type { DashboardGate, DashboardLotDetails, DashboardLotGates } from '@palier/shared-types';
+import type { DashboardGate, DashboardLotDetails, DashboardLotGates, GateEntryAisleChange } from '@palier/shared-types';
 import { exitIdentificationErrorOf, gateDraftErrors, gateSettingsErrors, MAX_GATES_PER_LOT, type GateDraft, type GateDraftErrors, type GateSettings } from '@palier/shared-types/gateDraft';
 import { type FakeApiState, type FakeResponse, refused } from './fakeDashboardData.ts';
 import { type FakeGate, qrLinkOf } from './fakeGateData.ts';
 
 const LOT_GATES_REQUEST = /^(GET|POST) \/lots\/([^/]+)\/gates$/;
-const GATE_REQUEST = /^(PUT|POST|GET) \/lots\/([^/]+)\/gates\/([^/]+)(\/device-key|\/qr-secret|\/qr-link)?$/;
+const GATE_REQUEST = /^(PUT|POST|GET) \/lots\/([^/]+)\/gates\/([^/]+)(\/device-key|\/qr-secret|\/qr-link|\/entry-aisle)?$/;
 
 let nextId = 0;
 
@@ -26,7 +26,7 @@ interface MemberGate extends MemberLot {
   readonly gate: FakeGate;
 }
 
-// Keeps the API's rules: a member's own lot, the shared gate rule, one exit gate, names taken in the lot.
+// Keeps the API's rules: a member's own lot, the shared gate rule, one exit gate, names taken in the lot, an entry aisle of the lot's plan.
 export function routeGates({ state, lots }: MemberGates, request: string, body: Record<string, unknown>): FakeResponse {
   const [, method, lotId, gateId, action = ''] = LOT_GATES_REQUEST.exec(request) ?? GATE_REQUEST.exec(request) ?? [];
   const lot = lots.find(({ id }) => id === lotId);
@@ -50,7 +50,26 @@ function routeGate(member: MemberGate, action: string, body: Record<string, unkn
     gate.qrSecret = `secret-${newId()}`;
     return { status: 204 };
   }
+  if (action === 'PUT/entry-aisle') {
+    return changeEntryAisle(member, (body as unknown as GateEntryAisleChange).aisleId);
+  }
   return action === 'GET/qr-link' ? { status: 200, body: { link: qrLinkOf(gate) } } : changeGate(member, body as unknown as GateSettings);
+}
+
+function changeEntryAisle(member: MemberGate, aisleId: string | null): FakeResponse {
+  if (member.gate.kind !== 'ENTRY') {
+    return refused(400, 'GATE_ENTRY_AISLE_ON_EXIT');
+  }
+  if (aisleId !== null && !isParkingAisleOf(member, aisleId)) {
+    return refused(404, 'AISLE_NOT_FOUND');
+  }
+  member.gate.entryAisleId = aisleId;
+  return { status: 200, body: lotGatesOf(member) };
+}
+
+function isParkingAisleOf({ state, lot }: MemberLot, aisleId: string): boolean {
+  const levels = state.maps.get(lot.id)?.levels ?? [];
+  return levels.some(({ aisles }) => aisles.some(({ id, isExitLane }) => id === aisleId && !isExitLane));
 }
 
 function addGate(member: MemberLot, draft: GateDraft): FakeResponse {
@@ -58,7 +77,7 @@ function addGate(member: MemberLot, draft: GateDraft): FakeResponse {
   if (refusal !== undefined) {
     return refusal;
   }
-  const gate: FakeGate = { ...draft, id: newId(), qrSecret: `secret-${newId()}` };
+  const gate: FakeGate = { ...draft, id: newId(), entryAisleId: null, qrSecret: `secret-${newId()}` };
   gatesOf(member).push(gate);
   return { status: 201, body: { gateId: gate.id, deviceKey: newDeviceKey(), lotGates: lotGatesOf(member) } };
 }
@@ -108,8 +127,8 @@ function byKindThenName(first: FakeGate, second: FakeGate): number {
   return first.kind.localeCompare(second.kind) || first.name.localeCompare(second.name);
 }
 
-function dashboardGateOf({ id, name, kind, integrationKind, endpoint, reportsLoops, exitIdentification }: FakeGate): DashboardGate {
-  return { id, name, kind, integrationKind, endpoint, reportsLoops, exitIdentification };
+function dashboardGateOf({ id, name, kind, integrationKind, endpoint, reportsLoops, exitIdentification, entryAisleId }: FakeGate): DashboardGate {
+  return { id, name, kind, integrationKind, endpoint, reportsLoops, exitIdentification, entryAisleId };
 }
 
 function newDeviceKey(): string {

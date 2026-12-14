@@ -93,3 +93,7 @@
 .check-field-hint {
   flex-basis: 100%;
 }
+
+.gate-entry-aisle {
+  margin-top: var(--space-small);
+}

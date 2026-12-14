@@ -20,6 +20,7 @@ import type {
   DashboardStaleSessions,
   LotExitShares,
   GateDeviceKey,
+  GateEntryAisleChange,
   GateQrLink,
   LevelDraft,
   LevelOrderRequest,
@@ -192,6 +193,8 @@ export const dashboardClient = {
   addGate: (lotId: string, draft: GateDraft) => dashboardRequest<CreatedGate>(`${lotPathOf(lotId)}/gates`, { method: 'POST', body: draft }),
   changeGate: (lotId: string, gateId: string, settings: GateSettings) =>
     dashboardRequest<DashboardLotGates>(gatePathOf(lotId, gateId), { method: 'PUT', body: settings }),
+  changeGateEntryAisle: (lotId: string, gateId: string, change: GateEntryAisleChange) =>
+    dashboardRequest<DashboardLotGates>(`${gatePathOf(lotId, gateId)}/entry-aisle`, { method: 'PUT', body: change }),
   replaceDeviceKey: (lotId: string, gateId: string) => dashboardRequest<GateDeviceKey>(`${gatePathOf(lotId, gateId)}/device-key`, { method: 'POST' }),
   replaceQrSecret: (lotId: string, gateId: string) => dashboardRequest<undefined>(`${gatePathOf(lotId, gateId)}/qr-secret`, { method: 'POST' }),
   gateQrLink: (lotId: string, gateId: string) => dashboardRequest<GateQrLink>(`${gatePathOf(lotId, gateId)}/qr-link`),

@@ -1,8 +1,9 @@
+import type { DisplayedErrorCode } from '../api/DashboardApiError.ts';
 import type { Refusal, StaleDataFollowUps } from '../api/followUpRefusal.ts';
 
 // A change is said politely in the row of the gate it concerns; a refusal once, under the list's title, with focus.
 export interface GateChange {
-  readonly kind: 'saved' | 'qrReplaced' | 'qrDownloaded';
+  readonly kind: 'saved' | 'entryAisleSaved' | 'qrReplaced' | 'qrDownloaded';
   readonly gateId: string;
   readonly gateName: string;
 }
@@ -23,7 +24,19 @@ export function changeOfGate({ notice }: ShownNotice, gateId: string): GateChang
   return notice !== null && notice.kind !== 'refused' && notice.gateId === gateId ? notice : null;
 }
 
-// A gate that vanished is read again with the whole list, which then shows it gone.
-export function gateStaleData(refresh: () => Promise<boolean>): StaleDataFollowUps {
-  return { refreshOn: (code) => (code === 'GATE_NOT_FOUND' ? refresh() : null), reloadFailedCode: 'GATE_RELOAD_FAILED' };
+export interface GateRefreshes {
+  readonly gates: () => Promise<boolean>;
+  readonly aisles: () => Promise<boolean>;
+}
+
+// A gate that vanished is read again with the whole list, which then shows it gone; a vanished aisle, with the lot's plan.
+export function gateStaleData(refreshes: GateRefreshes): StaleDataFollowUps {
+  return { refreshOn: (code) => refreshOf(refreshes, code), reloadFailedCode: 'GATE_RELOAD_FAILED' };
+}
+
+function refreshOf(refreshes: GateRefreshes, code: DisplayedErrorCode): Promise<boolean> | null {
+  if (code === 'GATE_NOT_FOUND') {
+    return refreshes.gates();
+  }
+  return code === 'AISLE_NOT_FOUND' ? refreshes.aisles() : null;
 }
