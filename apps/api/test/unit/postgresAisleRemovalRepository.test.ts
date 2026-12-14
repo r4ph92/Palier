@@ -21,7 +21,7 @@ describe('removing an aisle in Postgres', () => {
 
     expect(await removeWith(scripted)).toBe('WRITTEN');
 
-    expect(scripted.labels()).toEqual(['limit-lock-wait', 'lock-owned-lot', 'read-aisle-use', 'delete-aisle-spots-without-history', 'retire-aisle-spots', 'delete-aisle-without-history', 'retire-aisle']);
+    expect(scripted.labels()).toEqual(['limit-lock-wait', 'lock-owned-lot', 'read-aisle-use', 'delete-aisle-spots-without-history', 'retire-aisle-spots', 'clear-aisle-entry-gates', 'delete-aisle-without-history', 'retire-aisle']);
     expect(scripted.statement('retire-aisle')?.text).toBe('update aisle set retired_at = now() where aisle.id = $1 and aisle.lot_id = $2 and aisle.retired_at is null');
     expect(scripted.statement('retire-aisle')?.params).toEqual([AISLE_B, PARKING_DEMO]);
   });
@@ -47,6 +47,16 @@ describe('removing an aisle in Postgres', () => {
     expect(deleted?.text).toMatch(/past\.confirmed_spot_id = spot\.id[\s\S]*from spot_hold past[\s\S]*from parking_session_reported_spot past[\s\S]*from spot_service_change past/);
     const retired = scripted.statement('retire-aisle-spots');
     expect(retired?.text).toMatch(/update spot set retired_at = now\(\), state = 'OUT_OF_SERVICE', state_changed_at = now\(\)\s+where spot\.aisle_id = \$1 and spot\.lot_id = \$2 and spot\.retired_at is null/);
+  });
+
+  it('clears the entry gates opening onto B before deleting or retiring it, so no guide starts in a removed aisle', async () => {
+    const scripted = lockedDemo().answer('read-aisle-use', [{ in_use: false }]).answer('delete-aisle-without-history', []);
+
+    await removeWith(scripted);
+
+    const cleared = scripted.statement('clear-aisle-entry-gates');
+    expect(cleared?.text).toBe('update gate set entry_aisle_id = null where gate.entry_aisle_id = $1 and gate.lot_id = $2');
+    expect(cleared?.params).toEqual([AISLE_B, PARKING_DEMO]);
   });
 
   it('reads a live parking aisle of the operator’s lot, in use by #66’s spot rule or by an unanswered question about it', async () => {

@@ -1,7 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, foreignKey, index, integer, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { GATE_KINDS } from '@palier/shared-types/gates';
-import { parkingLot } from './lotSchema.ts';
+import { aisle, parkingLot } from './lotSchema.ts';
+import { sameLotForeignKey } from './sameLotForeignKey.ts';
 
 export const gateKind = pgEnum('gate_kind', GATE_KINDS);
 export const gateIntegrationKind = pgEnum('gate_integration_kind', ['DRY_CONTACT', 'ACCESS_CONTROL_API', 'SIMULATED']);
@@ -26,10 +27,14 @@ export const gate = pgTable(
     lastHeartbeatAt: timestamp('last_heartbeat_at', { withTimezone: true }),
     // The sequence of this gate's last command: raised in the command's own insert, so its row lock orders the commands by commit (docs/decisions/048).
     lastCommandSequence: integer('last_command_sequence').notNull().default(0),
+    // The parking aisle the entry opens onto, where the driver's guide starts until a beacon is heard (decision 063).
+    entryAisleId: uuid('entry_aisle_id'),
   },
   (table) => [
     unique('gate_lot_id_name_unique').on(table.lotId, table.name),
     unique('gate_id_lot_id_unique').on(table.id, table.lotId),
+    sameLotForeignKey('gate_entry_aisle_in_same_lot_fk', [table.entryAisleId, table.lotId], aisle),
+    check('gate_entry_aisle_on_entry_gate_only', sql`${table.kind} = 'ENTRY' or ${table.entryAisleId} is null`),
   ],
 );
 

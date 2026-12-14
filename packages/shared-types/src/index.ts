@@ -32,7 +32,7 @@ export type { ExitShareMethod, LotExitShares } from './exitIdentifications.ts';
 export type { BatteryStatus, BeaconBatteryErrorCode, BeaconBatteryErrors, BeaconBatteryField, BeaconBatteryReading } from './beaconBattery.ts';
 export type { AisleDraft, AisleDraftErrorCode, AisleDraftErrors, AisleDraftField, AisleEdit, AisleRequest } from './aisleDraft.ts';
 export type { AddSpotsRequest, SpotAttributes, SpotDraftErrorCode, SpotDraftErrors, SpotDraftField, SpotRange } from './spotDraft.ts';
-export type { CreatedGate, DashboardGate, DashboardLotGates, GateDeviceKey, GateQrLink } from './dashboardGates.ts';
+export type { CreatedGate, DashboardGate, DashboardLotGates, GateDeviceKey, GateEntryAisleChange, GateQrLink } from './dashboardGates.ts';
 export type { ExitIdentification, GateDraft, GateDraftErrorCode, GateDraftErrors, GateDraftField, GateIntegrationKind, GateSettings } from './gateDraft.ts';
 export type { Attestation, AttestationErrorCode, AttestationKind, AttestationErrors, AttestationField, LotOnlineRequest, LotPublication, MissingPrerequisite, MissingPrerequisiteCode, PublicationGate } from './publication.ts';
 export type { LevelDraft, LevelDraftErrorCode, LevelDraftErrors, LevelDraftField } from './levelDraft.ts';

@@ -1,4 +1,4 @@
-import type { CreatedGate, DashboardLotGates } from '@palier/shared-types';
+import type { CreatedGate, DashboardLotGates, GateEntryAisleChange } from '@palier/shared-types';
 import { canonicalNameOf } from '@palier/shared-types/displayText';
 import { firstFieldError } from '@palier/shared-types/fieldErrors';
 import { endpointOf, gateDraftErrors, gateSettingsErrors, type GateDraft, type GateDraftErrors, type GateSettings } from '@palier/shared-types/gateDraft';
@@ -35,6 +35,12 @@ export async function changeGateOfMember(sources: LotGateSources, gate: MemberGa
   const settings = validatedSettings(request);
   const operatorId = await operatorIdOfMember(sources.operators, gate);
   writtenGateIdOf(await sources.gates.changeGate(operatorId, gatePlaceOf(gate), settings));
+  return readOwnedLotGates(sources.gates, operatorId, gate.lotId);
+}
+
+export async function changeEntryAisleOfMember(sources: LotGateSources, gate: MemberGate, { aisleId }: GateEntryAisleChange): Promise<DashboardLotGates> {
+  const operatorId = await operatorIdOfMember(sources.operators, gate);
+  writtenGateIdOf(await sources.gates.changeEntryAisle(operatorId, gatePlaceOf(gate), aisleId));
   return readOwnedLotGates(sources.gates, operatorId, gate.lotId);
 }
 

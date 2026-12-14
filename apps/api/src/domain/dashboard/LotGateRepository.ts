@@ -3,7 +3,15 @@ import type { GateDraft, GateSettings } from '@palier/shared-types/gateDraft';
 
 export type LotGateRefusal = Extract<
   DashboardErrorCode,
-  'LOT_NOT_FOUND' | 'LOT_BUSY' | 'GATE_NOT_FOUND' | 'GATE_NAME_TAKEN' | 'GATE_EXIT_LIMIT' | 'GATE_LIMIT_REACHED' | 'GATE_EXIT_ID_ON_ENTRY'
+  | 'LOT_NOT_FOUND'
+  | 'LOT_BUSY'
+  | 'GATE_NOT_FOUND'
+  | 'GATE_NAME_TAKEN'
+  | 'GATE_EXIT_LIMIT'
+  | 'GATE_LIMIT_REACHED'
+  | 'GATE_EXIT_ID_ON_ENTRY'
+  | 'GATE_ENTRY_AISLE_ON_EXIT'
+  | 'AISLE_NOT_FOUND'
 >;
 
 // written: the gate added or changed, committed; refused: nothing was saved.
@@ -38,4 +46,6 @@ export interface LotGateRepository {
   addGate(operatorId: string, lotId: string, gate: NewGate): Promise<GateWrite>;
   // An entry gate's exit identification stays NONE: anything else is GATE_EXIT_ID_ON_ENTRY.
   changeGate(operatorId: string, gate: GatePlace, settings: GateSettings): Promise<GateWrite>;
+  // Entry gates only (GATE_ENTRY_AISLE_ON_EXIT); the aisle is a live parking aisle of the gate's lot, else AISLE_NOT_FOUND. Null clears it.
+  changeEntryAisle(operatorId: string, gate: GatePlace, aisleId: string | null): Promise<GateWrite>;
 }

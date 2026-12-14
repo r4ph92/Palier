@@ -34,6 +34,7 @@ export function lotGateRoutesOf(server: FastifyInstance, lotId = GARAGE_ROY_ID) 
     readGates: (cookies: Cookies) => server.inject({ method: 'GET', url: gatesPath, cookies }),
     addGate: (cookies: Cookies, payload: object) => write(cookies, { method: 'POST', url: gatesPath, payload }),
     changeGate: (cookies: Cookies, gateId: string, payload: object) => write(cookies, { method: 'PUT', url: `${gatesPath}/${gateId}`, payload }),
+    changeEntryAisle: (cookies: Cookies, gateId: string, payload: object) => write(cookies, { method: 'PUT', url: `${gatesPath}/${gateId}/entry-aisle`, payload }),
     replaceDeviceKey: (cookies: Cookies, gateId: string) => write(cookies, { method: 'POST', url: `${gatesPath}/${gateId}/device-key` }),
     replaceQrSecret: (cookies: Cookies, gateId: string) => write(cookies, { method: 'POST', url: `${gatesPath}/${gateId}/qr-secret` }),
     readQrLink: (cookies: Cookies, gateId: string) => server.inject({ method: 'GET', url: `${gatesPath}/${gateId}/qr-link`, cookies }),

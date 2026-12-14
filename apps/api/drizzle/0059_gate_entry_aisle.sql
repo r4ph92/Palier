@@ -1,0 +1,3 @@
+ALTER TABLE "gate" ADD COLUMN "entry_aisle_id" uuid;--> statement-breakpoint
+ALTER TABLE "gate" ADD CONSTRAINT "gate_entry_aisle_in_same_lot_fk" FOREIGN KEY ("entry_aisle_id","lot_id") REFERENCES "public"."aisle"("id","lot_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "gate" ADD CONSTRAINT "gate_entry_aisle_on_entry_gate_only" CHECK ("gate"."kind" = 'ENTRY' or "gate"."entry_aisle_id" is null);

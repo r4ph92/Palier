@@ -2,7 +2,7 @@ import { gateQrLink } from '../../domain/entries/gateToken.ts';
 import { hashDeviceKey } from '../../domain/gates/hashDeviceKey.ts';
 import type { gate, gateDeviceKey } from '../../infrastructure/postgres/schema.ts';
 import { GARAGE_ROY_ID } from './garageRoy.ts';
-import { PARKING_DEMO_ID } from './parkingDemo.ts';
+import { AISLE_A_ID, PARKING_DEMO_ID } from './parkingDemo.ts';
 import { PARKING_TEST_PALIERS_ID } from './parkingTestPaliers.ts';
 
 export const ENTREE_DEMO_ID = '00000000-0000-4000-8000-000000000701';
@@ -39,6 +39,8 @@ export const gateFixtures: (typeof gate.$inferInsert)[] = [
     hasLoops: true,
     qrSecret: ENTREE_DEMO_QR_SECRET,
     verifiedAt: VERIFIED_AT,
+    // The demo's entry opens onto aisle A, so the guide shows where the driver is before any beacon is heard.
+    entryAisleId: AISLE_A_ID,
   },
   {
     id: SORTIE_DEMO_ID,

@@ -11,6 +11,7 @@ export interface GateSettingsRow extends Record<string, unknown> {
   readonly endpoint: string | null;
   readonly has_loops: boolean | null;
   readonly exit_id_kind: ExitIdKind | null;
+  readonly entry_aisle_id: string | null;
 }
 
 type GateRow = GateSettingsRow & {
@@ -44,5 +45,6 @@ function dashboardGateOf(row: GateRow): DashboardGate {
     endpoint: row.endpoint,
     reportsLoops: row.has_loops,
     exitIdentification: EXIT_IDENTIFICATION_OF[row.exit_id_kind],
+    entryAisleId: row.entry_aisle_id,
   };
 }

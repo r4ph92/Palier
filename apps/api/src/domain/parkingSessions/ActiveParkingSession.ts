@@ -13,6 +13,8 @@ export interface ActiveParkingSession {
   readonly beaconMajor: number | null;
   // This session and another one of its lot both reported the exit beacon within the window (decision 029).
   readonly exitBeaconFallback: boolean;
+  // The code of the live aisle the entry gate opens onto, where the guide starts until a beacon is heard.
+  readonly entryAisleCode: string | null;
   // Every aisle of the spot's level the driver can drive in, ordered by code; the level plan is drawn from them.
   readonly levelAisles: readonly StoredLevelAisle[];
   readonly question: ParkedQuestion | null;

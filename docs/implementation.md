@@ -392,3 +392,10 @@ Sans limite : les routes de barrière (`/v1/gates`, décision 031 ; la clé d'ap
 - La question d'arrivée s'affiche depuis la feuille, parce qu'iOS ne présente pas une deuxième modale à côté de celle qui est déjà ouverte.
 - Se ferme avec « Fermer », avec le geste retour ou quand la session passe à garé (présumé, non confirmé ou confirmé).
 - Code : `screens/EntryGuidanceSheet.tsx`, `screens/useParkingGuidance.tsx` (`overlay`), `SignedInTabs.tsx`. Tests : `EntryGuidanceSheet.test.tsx`.
+
+## Allée d'entrée de la borne
+
+- Règles et choix : `docs/decisions/063`. Migration 0059 (`gate.entry_aisle_id`).
+- API : `changeEntryAisle` de `LotGateRepository` et `PostgresLotGateRepository` (`changeEntryAisleStatement`), `changeEntryAisleOfMember` de `domain/dashboard/lotGates.ts`, route `PUT /v1/dashboard/lots/:id/gates/:gateId/entry-aisle` dans `dashboardLotGateRoutes.ts`. Les retraits d'allée et de niveau effacent le lien. `PostgresCurrentParkingSessionQuery` lit `entryAisleCode` par la borne d'entrée de la session.
+- Tableau de bord : `gates/EntryAisleField.tsx`, `useEntryAisleChange.ts`, `entryAisleChoices.ts`, et `useGatesPage.ts`, qui lit les bornes et le plan ensemble. Tests : `dashboardGateEntryAisleRoutes.test.ts`, `postgresGateEntryAisle.test.ts`, `postgresCurrentParkingSessionQuery.test.ts` (API), `gatesEntryAisle.test.tsx` (tableau de bord).
+- Pour essayer : réensemencer, ouvrir les bornes de Parking Démo : Entrée Démo donne sur l'allée A. Une session ouverte par Entrée Démo lit `entryAisleCode: "A"`.

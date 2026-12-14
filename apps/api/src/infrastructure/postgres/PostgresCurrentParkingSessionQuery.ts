@@ -26,6 +26,7 @@ interface CurrentSessionRow extends Record<string, unknown>, VehicleNeedsRow {
   readonly beacon_major: number | null;
   readonly parked_aisle_id: string | null;
   readonly exit_beacon_fallback: boolean | null;
+  readonly entry_aisle_code: string | null;
 }
 
 interface LevelAisleRow extends Record<string, unknown> {
@@ -45,18 +46,20 @@ export class PostgresCurrentParkingSessionQuery implements CurrentParkingSession
   }
 
   // The inner select keeps the index predicate's exact text, so the per-driver partial unique index serves it.
-  // The spot is the one the driver answered, once they did.
+  // The spot is the one the driver answered, once they did. The entry gate's aisle starts the guide; a retired one starts nothing.
   async findCurrentParkingSessionForUser(userId: string): Promise<ActiveParkingSession | null> {
     const rows = await this.#database.execute<CurrentSessionRow>(sql`
       select ps.id, ps.state, ps.entry_scan_at, ps.pricing_increment_cents, ps.pricing_increment_minutes, ps.pricing_daily_cap_cents,
         ps.parked_aisle_id, lot.name as lot_name, lot.beacon_major, spot.number, aisle.code as aisle_code, level.code as level_code, aisle.level_id,
-        ${sessionNeedsColumns},
+        entry_aisle.code as entry_aisle_code, ${sessionNeedsColumns},
         ${this.#exitBeaconFallbackColumn()}
       from (select * from parking_session where user_id = ${userId} and ${ACTIVE_SESSION}) ps
       join parking_lot lot on lot.id = ps.lot_id
       join spot on spot.id = coalesce(ps.confirmed_spot_id, ps.assigned_spot_id)
       join aisle on aisle.id = spot.aisle_id
-      join level on level.id = aisle.level_id`);
+      join level on level.id = aisle.level_id
+      join gate entry_gate on entry_gate.id = ps.entry_gate_id
+      left join aisle entry_aisle on entry_aisle.id = entry_gate.entry_aisle_id and ${liveAisle('entry_aisle')}`);
     const row = rows[0];
     if (row === undefined) {
       return null;
@@ -107,6 +110,7 @@ function activeSessionOf(row: CurrentSessionRow, { levelAisles, question }: Sess
     },
     beaconMajor: row.beacon_major,
     exitBeaconFallback: row.exit_beacon_fallback === true,
+    entryAisleCode: row.entry_aisle_code,
     levelAisles,
     question,
   };

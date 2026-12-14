@@ -1,9 +1,16 @@
-import type { DashboardLotGates } from '@palier/shared-types';
+import type { DashboardLotGates, GateEntryAisleChange } from '@palier/shared-types';
 import type { GateDraft, GateSettings } from '@palier/shared-types/gateDraft';
 import type { FastifyInstance, FastifyReply, FastifyRequest, onRequestAsyncHookHandler } from 'fastify';
-import { addGateOfMember, changeGateOfMember, readLotGatesOfMember, type LotGateSources } from '../../domain/dashboard/lotGates.ts';
+import { addGateOfMember, changeEntryAisleOfMember, changeGateOfMember, readLotGatesOfMember, type LotGateSources } from '../../domain/dashboard/lotGates.ts';
 import { lotIdParametersSchema } from '../schemas/dashboardSchemas.ts';
-import { createdGateSchema, dashboardLotGatesSchema, gateDraftBodySchema, gateSettingsBodySchema, lotGateParametersSchema } from '../schemas/lotGateSchemas.ts';
+import {
+  createdGateSchema,
+  dashboardLotGatesSchema,
+  gateDraftBodySchema,
+  gateEntryAisleBodySchema,
+  gateSettingsBodySchema,
+  lotGateParametersSchema,
+} from '../schemas/lotGateSchemas.ts';
 import type { DashboardRouteDependencies } from './DashboardRouteDependencies.ts';
 import { keptNowhere, memberGateOf, type GateParams } from './gateRequest.ts';
 import { memberLotOf, refuseMalformedRequest, type LotParams } from './memberRequest.ts';
@@ -19,12 +26,14 @@ interface GateRoutesContext {
 const CREATED = 201;
 const LOT_GATES_ROUTE = '/v1/dashboard/lots/:id/gates';
 const GATE_ROUTE = '/v1/dashboard/lots/:id/gates/:gateId';
+const ENTRY_AISLE_ROUTE = `${GATE_ROUTE}/entry-aisle`;
 
 export function registerDashboardLotGateRoutes(scope: FastifyInstance, { access, operators, gates }: DashboardRouteDependencies): void {
   const context: GateRoutesContext = { scope, sources: { operators, gates }, onRequest: requireDashboardUser(access.sessions) };
   registerReadGatesRoute(context);
   registerAddGateRoute(context);
   registerChangeGateRoute(context);
+  registerChangeEntryAisleRoute(context);
 }
 
 function registerReadGatesRoute({ scope, sources, onRequest }: GateRoutesContext): void {
@@ -51,5 +60,15 @@ function registerChangeGateRoute({ scope, sources, onRequest }: GateRoutesContex
   scope.put<{ readonly Params: GateParams; readonly Body: GateSettings }>(GATE_ROUTE, { onRequest, attachValidation: true, schema }, (request): Promise<DashboardLotGates> => {
     refuseMalformedRequest(request);
     return changeGateOfMember(sources, memberGateOf(request), request.body);
+  });
+}
+
+// Apart from the settings: the aisle is checked against the lot's map, and saving it never asks the gate to pass its test again.
+function registerChangeEntryAisleRoute({ scope, sources, onRequest }: GateRoutesContext): void {
+  const schema = { params: lotGateParametersSchema, body: gateEntryAisleBodySchema, response: { 200: dashboardLotGatesSchema } };
+  type ChangeEntryAisle = { readonly Params: GateParams; readonly Body: GateEntryAisleChange };
+  scope.put<ChangeEntryAisle>(ENTRY_AISLE_ROUTE, { onRequest, attachValidation: true, schema }, (request): Promise<DashboardLotGates> => {
+    refuseMalformedRequest(request);
+    return changeEntryAisleOfMember(sources, memberGateOf(request), request.body);
   });
 }

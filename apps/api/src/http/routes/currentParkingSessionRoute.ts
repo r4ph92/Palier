@@ -42,6 +42,7 @@ function currentParkingSessionAt(session: ActiveParkingSession, now: Date, log: 
     beaconMajor: session.beaconMajor,
     exitBeaconFallback: session.exitBeaconFallback,
     levelPlan: levelPlanWarningOnRejectedShapes(session, log),
+    entryAisleCode: session.entryAisleCode,
     question: session.question,
   };
 }

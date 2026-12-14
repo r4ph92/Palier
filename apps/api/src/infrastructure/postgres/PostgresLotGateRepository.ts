@@ -4,6 +4,7 @@ import { gateRefused, gateWritten, type GatePlace, type GateWrite, type LotGateR
 import type { Database, Transaction } from './database.ts';
 import { lotGatesOf, type GateSettingsRow } from './lotGateRows.ts';
 import {
+  changeEntryAisleStatement,
   changeGateStatement,
   countLotGatesStatement,
   GATE_NAME_UNIQUE,
@@ -40,6 +41,10 @@ export class PostgresLotGateRepository implements LotGateRepository {
 
   changeGate(operatorId: string, gate: GatePlace, settings: GateSettings): Promise<GateWrite> {
     return this.#write(operatorId, gate.lotId, (tx) => changeOwnedGate(tx, gate, settings));
+  }
+
+  changeEntryAisle(operatorId: string, gate: GatePlace, aisleId: string | null): Promise<GateWrite> {
+    return this.#write(operatorId, gate.lotId, (tx) => changeOwnedEntryAisle(tx, gate, aisleId));
   }
 
   // The unique name rolls the transaction back: the refusal is answered once nothing was saved.
@@ -93,4 +98,16 @@ async function changeOwnedGate(tx: Executor, gate: GatePlace, settings: GateSett
   }
   await tx.execute(changeGateStatement(gate, settings));
   return gateWritten(gate.gateId);
+}
+
+async function changeOwnedEntryAisle(tx: Executor, gate: GatePlace, aisleId: string | null): Promise<GateWrite> {
+  const [owned] = await tx.execute<OwnedGateKindRow>(readOwnedGateKindStatement(gate));
+  if (owned === undefined) {
+    return gateRefused('GATE_NOT_FOUND');
+  }
+  if (owned.kind !== 'ENTRY') {
+    return gateRefused('GATE_ENTRY_AISLE_ON_EXIT');
+  }
+  const changed = await tx.execute(changeEntryAisleStatement(gate, aisleId));
+  return changed.length === 0 ? gateRefused('AISLE_NOT_FOUND') : gateWritten(gate.gateId);
 }

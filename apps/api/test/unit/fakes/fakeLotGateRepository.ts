@@ -7,11 +7,13 @@ import { isUsableQrSecret } from '../../../src/domain/entries/gateToken.ts';
 import { EXIT_ID_KIND_OF, EXIT_IDENTIFICATION_OF } from '../../../src/domain/gates/AuthenticatedGate.ts';
 import type { DeviceKeyRecord, GateDeviceKeyRepository } from '../../../src/domain/gates/GateDeviceKeyRepository.ts';
 import { gateDeviceKeyFixtures, gateFixtures } from '../../../src/seed/fixtures/gates.ts';
+import type { FakeLotMapRepository } from './fakeLotMapRepository.ts';
 import type { FakeLotStore } from './fakeLotSetupRepository.ts';
 
 export interface FakeGate extends DashboardGate {
   readonly lotId: string;
   qrSecret: string | null;
+  entryAisleId: string | null;
 }
 
 interface FakeDeviceKey {
@@ -21,8 +23,8 @@ interface FakeDeviceKey {
 }
 
 function seededGates(): FakeGate[] {
-  return gateFixtures.map(({ id = '', lotId, name, kind, integrationKind, endpoint = null, hasLoops = false, exitIdKind = 'NONE', qrSecret = null }) => ({
-    ...{ id, lotId, name, kind, integrationKind, endpoint, qrSecret },
+  return gateFixtures.map(({ id = '', lotId, name, kind, integrationKind, endpoint = null, hasLoops = false, exitIdKind = 'NONE', qrSecret = null, entryAisleId = null }) => ({
+    ...{ id, lotId, name, kind, integrationKind, endpoint, qrSecret, entryAisleId },
     ...{ reportsLoops: hasLoops, exitIdentification: EXIT_IDENTIFICATION_OF[exitIdKind] },
   }));
 }
@@ -31,7 +33,8 @@ function seededKeys(): FakeDeviceKey[] {
   return gateDeviceKeyFixtures.map(({ gateId, keyHash, revokedAt = null }) => ({ gateId, keyHash, revokedAt }));
 }
 
-// Keeps the rules the SQL keeps: the operator's lot, a gate of that lot, the limits counted under the lock, names unique per lot.
+// Keeps the rules the SQL keeps: the operator's lot, a gate of that lot, the limits counted under the lock, names unique per lot,
+// an entry aisle that is a parking aisle of the lot map fake.
 // Device authentication reads the same keys, so a rotated key is refused at the next heartbeat.
 export class FakeLotGateRepository implements LotGateRepository, GateSecretRepository, GateDeviceKeyRepository {
   readonly gates: FakeGate[] = seededGates();
@@ -40,9 +43,11 @@ export class FakeLotGateRepository implements LotGateRepository, GateSecretRepos
   // Set, every list read fails, as a lost connection would.
   readFailure: Error | null = null;
   readonly #lots: FakeLotStore;
+  readonly #lotMaps: FakeLotMapRepository;
 
-  constructor(lots: FakeLotStore) {
+  constructor(lots: FakeLotStore, lotMaps: FakeLotMapRepository) {
     this.#lots = lots;
+    this.#lotMaps = lotMaps;
   }
 
   readLotGates(operatorId: string, lotId: string): Promise<DashboardLotGates | null> {
@@ -70,7 +75,7 @@ export class FakeLotGateRepository implements LotGateRepository, GateSecretRepos
         return gateRefused('GATE_NAME_TAKEN');
       }
       const id = randomUUID();
-      this.gates.push({ ...draft, id, lotId, qrSecret });
+      this.gates.push({ ...draft, id, lotId, qrSecret, entryAisleId: null });
       this.deviceKeys.push({ gateId: id, keyHash: deviceKeyHash, revokedAt: null });
       return gateWritten(id);
     });
@@ -86,6 +91,19 @@ export class FakeLotGateRepository implements LotGateRepository, GateSecretRepos
         return gateRefused('GATE_NAME_TAKEN');
       }
       Object.assign(gate, settings);
+      return gateWritten(gate.id);
+    });
+  }
+
+  changeEntryAisle(operatorId: string, place: GatePlace, aisleId: string | null): Promise<GateWrite> {
+    return this.#writeGate(operatorId, place, (gate) => {
+      if (gate.kind !== 'ENTRY') {
+        return gateRefused('GATE_ENTRY_AISLE_ON_EXIT');
+      }
+      if (aisleId !== null && !this.#isParkingAisleOf(place.lotId, aisleId)) {
+        return gateRefused('AISLE_NOT_FOUND');
+      }
+      gate.entryAisleId = aisleId;
       return gateWritten(gate.id);
     });
   }
@@ -144,13 +162,18 @@ export class FakeLotGateRepository implements LotGateRepository, GateSecretRepos
     return this.gates.filter((gate) => gate.lotId === lotId);
   }
 
+  // The lot map fake drops a removed aisle, so a retired aisle is not found either.
+  #isParkingAisleOf(lotId: string, aisleId: string): boolean {
+    return this.#lotMaps.levels.some((level) => level.lotId === lotId && level.aisles.some(({ id, isExitLane }) => id === aisleId && !isExitLane));
+  }
+
   #gateOf({ lotId, gateId }: GatePlace): FakeGate | undefined {
     return this.#gatesOf(lotId).find(({ id }) => id === gateId);
   }
 }
 
-function dashboardGateOf({ id, name, kind, integrationKind, endpoint, reportsLoops, exitIdentification }: FakeGate): DashboardGate {
-  return { id, name, kind, integrationKind, endpoint, reportsLoops, exitIdentification };
+function dashboardGateOf({ id, name, kind, integrationKind, endpoint, reportsLoops, exitIdentification, entryAisleId }: FakeGate): DashboardGate {
+  return { id, name, kind, integrationKind, endpoint, reportsLoops, exitIdentification, entryAisleId };
 }
 
 function inListOrder(left: FakeGate, right: FakeGate): number {

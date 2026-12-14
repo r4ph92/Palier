@@ -39,7 +39,7 @@ describe('dashboard gate routes', () => {
       expect(added.statusCode).toBe(201);
       const listed = (await routes.readGates(cookies)).json<DashboardLotGates>();
       expect(listed.lotName).toBe('Garage Roy');
-      expect(gateNamed(listed, 'Entrée principale')).toEqual({ id: added.json<CreatedGate>().gateId, ...entreePrincipale });
+      expect(gateNamed(listed, 'Entrée principale')).toEqual({ id: added.json<CreatedGate>().gateId, ...entreePrincipale, entryAisleId: null });
     });
 
     it('stores the name as it reads: accents composed and every run of spaces one plain space', async () => {
@@ -100,7 +100,7 @@ describe('dashboard gate routes', () => {
     it(`refuses a gate past ${MAX_GATES_PER_LOT} in one lot with 409 GATE_LIMIT_REACHED`, async () => {
       const cookies = await pierreOnGarageRoy();
       for (let index = 1; index < MAX_GATES_PER_LOT; index += 1) {
-        gates.gates.push({ ...entreePrincipale, id: `gate-${index}`, name: `Entrée ${index}`, lotId: GARAGE_ROY_ID, qrSecret: null });
+        gates.gates.push({ ...entreePrincipale, id: `gate-${index}`, name: `Entrée ${index}`, lotId: GARAGE_ROY_ID, qrSecret: null, entryAisleId: null });
       }
 
       const refused = await routes.addGate(cookies, entreePrincipale);

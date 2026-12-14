@@ -1,7 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { bigint, check, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { SESSION_EVENT_KINDS } from '../../domain/sessionEvents/SessionEvent.ts';
-import { parkingSession, sameLotForeignKey } from './entrySchema.ts';
+import { parkingSession } from './entrySchema.ts';
+import { sameLotForeignKey } from './sameLotForeignKey.ts';
 
 const KIND_LIST = SESSION_EVENT_KINDS.map((kind) => `'${kind}'`).join(', ');
 
