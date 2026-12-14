@@ -87,6 +87,8 @@ export const level = pgTable(
       .references(() => parkingLot.id),
     code: text('code').notNull(),
     displayOrder: integer('display_order').notNull(),
+    // An outdoor level's lanes on the earth, read by domain/lots/DriveNetworkShape.ts (decision 064).
+    driveNetwork: jsonb('drive_network'),
     // Set when an operator removes a level whose retired aisles past visits still point at (decision 053).
     retiredAt: timestamp('retired_at', { withTimezone: true }),
   },
@@ -173,6 +175,8 @@ export const spot = pgTable(
     isAccessible: boolean('is_accessible').notNull().default(false),
     isOversize: boolean('is_oversize').notNull().default(false),
     distanceToExit: integer('distance_to_exit').notNull(),
+    // Four positions on the earth for an outdoor level, driving side first (decision 064).
+    mapCorners: jsonb('map_corners'),
     needsCheck: boolean('needs_check').notNull().default(false),
     // When and why the spot was flagged; null together with needs_check false. A flag from before reasons were recorded, or set by the seed:spot-state script, has no reason.
     needsCheckSince: timestamp('needs_check_since', { withTimezone: true }),
