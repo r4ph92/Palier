@@ -1,10 +1,13 @@
-import type { CurrentParkingSession, PlanAisle } from '@palier/shared-types';
+import type { CurrentParkingSession, GeoPosition, PlanAisle } from '@palier/shared-types';
 import { act, render, screen } from '@testing-library/react-native';
+import { watchDriverPosition } from '../src/deviceLocation/watchDriverPosition';
 import { applyLanguage, type SupportedLanguage } from '../src/i18n/i18n';
 import { ParkingGuidance } from '../src/screens/ParkingGuidance';
 import { julieAtParkingDemo } from './fakeParkingSessionClient';
 import { geoAt, U_LOT } from './lotMapFixture';
 import { asSeen, visibleText } from './visibleText';
+
+jest.mock('../src/deviceLocation/watchDriverPosition', () => ({ watchDriverPosition: jest.fn(() => () => undefined) }));
 
 const atCegepB1 = (overrides: Partial<CurrentParkingSession> = {}) =>
   julieAtParkingDemo({ lotName: 'Cégep de Sorel-Tracy', spot: { number: 'B-1', levelCode: 'EXT', aisleCode: 'B' }, lotMap: U_LOT, levelPlan: null, beaconMajor: null, ...overrides });
@@ -17,33 +20,42 @@ async function showGuidance(session: CurrentParkingSession, language: SupportedL
 }
 
 async function driverMovesTo(x: number, y: number) {
-  const coordinate = { ...geoAt(x, y), altitude: 0, timestamp: 0, accuracy: 5, speed: 0, heading: 0 };
-  await act(() => screen.getByTestId('LotMap').props.onUserLocationChange({ nativeEvent: { coordinate } }));
+  const onPosition = jest.mocked(watchDriverPosition).mock.lastCall?.[0] as (position: GeoPosition) => void;
+  await act(() => onPosition(geoAt(x, y)));
 }
 
 describe('LotMapGuide', () => {
   afterEach(() => applyLanguage('fr'));
 
-  it('shows the satellite map with every spot and the route from the entrance before the phone has a position', async () => {
+  it('draws a flat plan with every spot and the route from the entrance before the phone has a position', async () => {
     await showGuidance(atCegepB1());
 
-    const map = screen.getByTestId('LotMap');
-    expect(map.props.mapType).toBe('satellite');
-    expect(map.props.showsUserLocation).toBe(true);
-    expect(asSeen(map.props.accessibilityLabel)).toBe('Carte du stationnement : place B-1 en surbrillance, trajet tracé jusqu’à elle');
+    expect(asSeen(screen.getByTestId('LotMap').props.accessibilityLabel)).toBe('Plan du stationnement : place B-1 en surbrillance, trajet tracé jusqu’à elle');
     expect(screen.getAllByTestId(/^MapSpot-/)).toHaveLength(2);
-    expect(screen.getByTestId('MapSpot-B-1').props.fillColor).toBe('#006C70');
-    expect(screen.getByTestId('DriveRoute').props.coordinates[0]).toEqual(U_LOT.lanes.points[0]);
+    expect(screen.getByTestId('MapSpot-B-1')).toHaveStyle({ backgroundColor: '#006C70' });
+    expect(screen.getByTestId('DriveRoute')).toBeOnTheScreen();
+    expect(screen.queryByTestId('DriverDot')).toBeNull();
     expect(screen.getByText('Trajet depuis l’entrée : 120 m', visibleText)).toBeOnTheScreen();
     expect(screen.getByText('Rendez-vous allée B, place B-1', visibleText)).toBeOnTheScreen();
   });
 
-  it('redraws the route from the driver once the phone places them in the lot', async () => {
+  it('places the driver on the plan and redraws the route from them once the phone is in the lot', async () => {
     await showGuidance(atCegepB1());
 
     await driverMovesTo(2, 20);
 
+    expect(screen.getByTestId('DriverDot')).toBeOnTheScreen();
     expect(screen.getByText('Trajet : 100 m', visibleText)).toBeOnTheScreen();
+  });
+
+  it('says how far the driver is from the lot when the phone is elsewhere', async () => {
+    await showGuidance(atCegepB1());
+
+    await driverMovesTo(-200, 20);
+
+    expect(screen.queryByTestId('DriverDot')).toBeNull();
+    expect(screen.getByText('Vous êtes à 200 m du stationnement', visibleText)).toBeOnTheScreen();
+    expect(screen.getByText('Trajet depuis l’entrée : 120 m', visibleText)).toBeOnTheScreen();
   });
 
   it('says the route in English on an English phone', async () => {
@@ -52,7 +64,7 @@ describe('LotMapGuide', () => {
     expect(screen.getByText('Route from the entrance: 120 m', visibleText)).toBeOnTheScreen();
   });
 
-  it('names only the destination on the map, since the entry aisle is not where the dot is', async () => {
+  it('names only the destination on the plan, since the entry aisle is not where the dot is', async () => {
     await showGuidance(atCegepB1(), 'fr', aisleA);
 
     expect(screen.getByText('Rendez-vous allée B, place B-1', visibleText)).toBeOnTheScreen();

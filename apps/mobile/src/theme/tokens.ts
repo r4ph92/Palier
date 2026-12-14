@@ -14,6 +14,8 @@ export interface ColorTokens {
   // Used for primary actions, links and the assigned parking spot.
   readonly accent: string;
   readonly onAccent: string;
+  // The driver's own position on a lot plan, the blue every map app uses for « you are here ».
+  readonly here: string;
 }
 
 export const lightColors: ColorTokens = {
@@ -29,6 +31,7 @@ export const lightColors: ColorTokens = {
   onInk: '#F8F9F6',
   accent: '#006C70',
   onAccent: '#FFFFFF',
+  here: '#0A7AFF',
 };
 
 export const darkColors: ColorTokens = {
@@ -44,6 +47,7 @@ export const darkColors: ColorTokens = {
   onInk: '#121513',
   accent: '#53D5CE',
   onAccent: '#103630',
+  here: '#0A84FF',
 };
 
 export const fontFamilies = {
