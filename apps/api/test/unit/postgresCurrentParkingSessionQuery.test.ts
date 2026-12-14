@@ -22,6 +22,7 @@ function sessionRow(state: ActiveEntrySessionState, parkedAisleId: string | null
     aisle_code: 'A',
     level_code: 'P1',
     level_id: 'level-p1',
+    entry_aisle_code: null,
     is_electric: false,
     has_accessible_permit: false,
     is_oversize: false,
@@ -37,6 +38,19 @@ function readWith(sql: ScriptedSql) {
 }
 
 describe('PostgresCurrentParkingSessionQuery, the spot and the question (story #21)', () => {
+  it('starts the guide at the aisle Entrée Démo opens onto, A, read through the session’s entry gate', async () => {
+    const sql = new ScriptedSql().answer('read-current-session', [{ ...sessionRow('ENTRY_CONFIRMED'), entry_aisle_code: 'A' }]);
+
+    expect((await readWith(sql))?.entryAisleCode).toBe('A');
+    expect(sql.statements[0]?.text).toMatch(/join gate entry_gate on entry_gate\.id = ps\.entry_gate_id\s+left join aisle entry_aisle on entry_aisle\.id = entry_gate\.entry_aisle_id and entry_aisle\.retired_at is null$/);
+  });
+
+  it('starts no guide when the entry gate names no aisle, or names one since retired', async () => {
+    const sql = new ScriptedSql().answer('read-current-session', [sessionRow('ENTRY_CONFIRMED')]);
+
+    expect((await readWith(sql))?.entryAisleCode).toBeNull();
+  });
+
   it('reads the spot the driver answered, and the assigned one until then', async () => {
     const sql = new ScriptedSql().answer('read-current-session', [sessionRow('PARKED_CONFIRMED')]);
 

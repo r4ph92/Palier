@@ -17,6 +17,8 @@ export interface CurrentParkingSession {
   // Two apps reported the exit beacon in the last minute, so nothing opens by itself: the app says "Touchez « Ouvrir » pour sortir".
   readonly exitBeaconFallback: boolean;
   readonly levelPlan: LevelPlan | null;
+  // Where the guide starts until a beacon is heard: the aisle the operator says the entry gate opens onto.
+  readonly entryAisleCode: string | null;
   // PARKED_UNCONFIRMED only: the driver walked away in another aisle, and is asked where they parked.
   readonly question: ParkedQuestion | null;
 }

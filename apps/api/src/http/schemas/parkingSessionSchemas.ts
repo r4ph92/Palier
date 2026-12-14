@@ -52,7 +52,7 @@ const parkedQuestionSchema = {
 
 const currentParkingSessionSchema = {
   type: 'object',
-  required: ['sessionId', 'state', 'lotName', 'spot', 'enteredAt', 'elapsedMinutes', 'amountCents', 'dailyCapCents', 'beaconMajor', 'exitBeaconFallback', 'levelPlan', 'question'],
+  required: ['sessionId', 'state', 'lotName', 'spot', 'enteredAt', 'elapsedMinutes', 'amountCents', 'dailyCapCents', 'beaconMajor', 'exitBeaconFallback', 'levelPlan', 'entryAisleCode', 'question'],
   additionalProperties: false,
   properties: {
     sessionId: { type: 'string' },
@@ -66,6 +66,7 @@ const currentParkingSessionSchema = {
     beaconMajor: { anyOf: [{ type: 'integer' }, { type: 'null' }] },
     exitBeaconFallback: { type: 'boolean' },
     levelPlan: { anyOf: [levelPlanSchema, { type: 'null' }] },
+    entryAisleCode: { type: ['string', 'null'] },
     question: { anyOf: [parkedQuestionSchema, { type: 'null' }] },
   },
 } as const;
