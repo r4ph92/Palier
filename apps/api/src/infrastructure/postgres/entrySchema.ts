@@ -23,17 +23,8 @@ import { ACTIVE_SESSION } from './activeSessionStates.ts';
 import { appUser, vehicle } from './driverSchema.ts';
 import { gate } from './gateSchema.ts';
 import { aisle, parkingLot, spot } from './lotSchema.ts';
+import { sameLotForeignKey } from './sameLotForeignKey.ts';
 import { spotHold } from './spotHoldSchema.ts';
-
-interface SameLotTarget {
-  readonly id: AnyPgColumn;
-  readonly lotId: AnyPgColumn;
-}
-
-// The referenced row must belong to the session's own lot, which a plain foreign key on the id alone would not check.
-export function sameLotForeignKey(name: string, columns: [AnyPgColumn, AnyPgColumn], target: SameLotTarget) {
-  return foreignKey({ name, columns, foreignColumns: [target.id, target.lotId] });
-}
 
 export const parkingSessionState = pgEnum('parking_session_state', ENTRY_SESSION_STATES);
 // How the vehicle was identified at the exit: the tap in the app, the gate's plate or transponder reader, or the exit beacon seen by
