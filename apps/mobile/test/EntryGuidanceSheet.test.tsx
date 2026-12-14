@@ -92,6 +92,37 @@ describe('the guidance sheet once the barrier opens', () => {
     expect(screen.queryByTestId(SHEET)).toBeNull();
   });
 
+  it('starts at the aisle the entry gate opens onto, before any beacon', async () => {
+    await enterAtEntreeDemo({ ...NEW_SESSION, entryAisleCode: 'B' });
+
+    const sheet = await screen.findByTestId(SHEET);
+    expect(within(sheet).getByText(/^Vous êtes dans l’allée B.*votre place est dans l’allée A$/, visibleText)).toBeOnTheScreen();
+    expect(within(sheet).getByLabelText(/vous êtes ici : allée B, direction allée A$/)).toBeOnTheScreen();
+  });
+
+  it('follows the first beacon heard instead of the entry aisle', async () => {
+    const { enterAisle } = await enterAtEntreeDemo({ ...NEW_SESSION, entryAisleCode: 'B' });
+    const sheet = await screen.findByTestId(SHEET);
+
+    await enterAisle(AISLE_A);
+
+    expect(within(sheet).getByText(/^Vous êtes dans la bonne allée/, visibleText)).toBeOnTheScreen();
+  });
+
+  it('never asks the arrival question from the entry aisle alone', async () => {
+    await enterAtEntreeDemo(julieAtParkingDemo({ elapsedMinutes: 0, amountCents: 75, entryAisleCode: 'A' }));
+
+    const sheet = await screen.findByTestId(SHEET);
+    expect(within(sheet).getByText(/^Vous êtes dans la bonne allée/, visibleText)).toBeOnTheScreen();
+    expect(screen.queryByTestId(ARRIVAL_QUESTION)).toBeNull();
+  });
+
+  it('gives no starting point for an entry aisle on another level', async () => {
+    await enterAtEntreeDemo({ ...NEW_SESSION, entryAisleCode: 'Z' });
+
+    expect(within(await screen.findByTestId(SHEET)).getByText(GO_TO_A1, visibleText)).toBeOnTheScreen();
+  });
+
   it('does not open for a session already running when the app opens', async () => {
     await julieWith(julieAtParkingDemo());
 

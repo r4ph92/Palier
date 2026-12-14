@@ -10,8 +10,10 @@ import { parseParkedQuestion } from './parseParkedQuestion';
 
 const ACTIVE_STATES: readonly unknown[] = ACTIVE_ENTRY_SESSION_STATES;
 
-// Everything the session needs; beaconMajor, levelPlan and question are read apart, so an older API or a bad plan still gives the driver their session.
-type SessionCore = Omit<CurrentParkingSession, 'beaconMajor' | 'exitBeaconFallback' | 'levelPlan' | 'question'>;
+type GuidanceField = 'beaconMajor' | 'exitBeaconFallback' | 'levelPlan' | 'entryAisleCode' | 'question';
+
+// Everything the session needs; the guidance fields are read apart, so an older API or a bad plan still gives the driver their session.
+type SessionCore = Omit<CurrentParkingSession, GuidanceField>;
 
 export function parseCurrentParkingSession(body: unknown): CurrentParkingSession | null {
   const session = typeof body === 'object' && body !== null ? (body as Record<string, unknown>)['session'] : undefined;
@@ -22,10 +24,19 @@ export function parseCurrentParkingSession(body: unknown): CurrentParkingSession
     throw new PalierUnreachableError('unexpected response body');
   }
   const { sessionId, state, lotName, spot, enteredAt, elapsedMinutes, amountCents, dailyCapCents } = session;
-  const { beaconMajor, exitBeaconFallback, levelPlan, question } = asRecord(session);
-  // Absent from an older API: no fallback to show.
-  const guidance = { beaconMajor: parseBeaconMajor(beaconMajor), exitBeaconFallback: exitBeaconFallback === true, levelPlan: parseLevelPlan(levelPlan), question: parseParkedQuestion(question) };
-  return { sessionId, state, lotName, spot, enteredAt, elapsedMinutes, amountCents, dailyCapCents, ...guidance };
+  return { sessionId, state, lotName, spot, enteredAt, elapsedMinutes, amountCents, dailyCapCents, ...guidanceOf(session) };
+}
+
+// Each field absent from an older API reads as nothing to guide with.
+function guidanceOf(session: SessionCore): Pick<CurrentParkingSession, GuidanceField> {
+  const { beaconMajor, exitBeaconFallback, levelPlan, entryAisleCode, question } = asRecord(session);
+  return {
+    beaconMajor: parseBeaconMajor(beaconMajor),
+    exitBeaconFallback: exitBeaconFallback === true,
+    levelPlan: parseLevelPlan(levelPlan),
+    entryAisleCode: typeof entryAisleCode === 'string' ? entryAisleCode : null,
+    question: parseParkedQuestion(question),
+  };
 }
 
 function isSessionCore(candidate: unknown): candidate is SessionCore {

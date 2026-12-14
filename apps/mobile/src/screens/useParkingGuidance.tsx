@@ -5,6 +5,7 @@ import type { PositioningCore } from '../positioning/PositioningCore';
 import { isWalkedAwayState } from '@palier/shared-types/entries';
 import { useAisleMonitoring } from '../positioning/useAisleMonitoring';
 import { useCurrentAisle } from '../positioning/useCurrentAisle';
+import { entryAisleOf } from '../parkingSessions/parkingGuidance';
 import { ArrivalQuestion } from './ArrivalQuestion';
 import { EntryGuidanceSheet } from './EntryGuidanceSheet';
 import { ParkingGuidance } from './ParkingGuidance';
@@ -46,8 +47,9 @@ export function useParkingGuidance(
   if (!entryGuidance.isOpen) {
     return { guidance: <ParkingGuidance session={session} currentAisle={currentAisle} />, overlay: arrivalQuestion };
   }
-  // The guidance shows in the sheet only, so VoiceOver announces the sentence once.
-  const sheet = <EntryGuidanceSheet session={session} currentAisle={currentAisle} onClose={entryGuidance.close}>{arrivalQuestion}</EntryGuidanceSheet>;
+  // The guidance shows in the sheet only, so VoiceOver announces the sentence once. The entry aisle never asks the arrival question: only a beacon does.
+  const startingAisle = currentAisle ?? entryAisleOf(session);
+  const sheet = <EntryGuidanceSheet session={session} currentAisle={startingAisle} onClose={entryGuidance.close}>{arrivalQuestion}</EntryGuidanceSheet>;
   return { guidance: null, overlay: sheet };
 }
 

@@ -28,6 +28,7 @@ export function julieAtParkingDemo(overrides: Partial<CurrentParkingSession> = {
     beaconMajor: 1,
     exitBeaconFallback: false,
     levelPlan: parkingDemoP1Plan,
+    entryAisleCode: null,
     question: null,
     ...overrides,
   };
