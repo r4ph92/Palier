@@ -14,6 +14,7 @@ import {
   userConsent,
   vehicle,
 } from '../infrastructure/postgres/schema.ts';
+import { cegepSorelTracyAisles, cegepSorelTracyLevels, cegepSorelTracyLot, cegepSorelTracySpots } from './fixtures/cegepSorelTracy.ts';
 import { garageRoyLot } from './fixtures/garageRoy.ts';
 import { gateDeviceKeyFixtures, gateFixtures } from './fixtures/gates.ts';
 import { operatorMemberFixtures, operatorUserFixtures } from './fixtures/operatorUsers.ts';
@@ -29,7 +30,7 @@ import { seededDriverPersonas, seededVehicles } from './fixtures/seededDrivers.t
 import type { StripeIds } from './stripeTestCustomers.ts';
 
 // Every lot the seed inserts, so the seed tests check the same list.
-export const seededLots = [parkingDemoLot, garageRoyLot, parkingTestPaliersLot];
+export const seededLots = [parkingDemoLot, garageRoyLot, parkingTestPaliersLot, cegepSorelTracyLot];
 
 export interface SeedStripeIds {
   readonly drivers?: ReadonlyMap<string, StripeIds> | undefined;
@@ -54,9 +55,9 @@ async function insertLots(transaction: Transaction, demoOperatorAccountId: strin
     await transaction.update(operator).set({ stripeAccountId: demoOperatorAccountId }).where(eq(operator.id, LAVOIE_OPERATOR_ID));
   }
   await transaction.insert(parkingLot).values(seededLots);
-  await transaction.insert(level).values([...parkingDemoLevels, ...parkingTestPaliersLevels]);
-  await transaction.insert(aisle).values([...parkingDemoAisles, ...parkingTestPaliersAisles]);
-  await transaction.insert(spot).values([...parkingDemoSpots, ...parkingTestPaliersSpots]);
+  await transaction.insert(level).values([...parkingDemoLevels, ...parkingTestPaliersLevels, ...cegepSorelTracyLevels]);
+  await transaction.insert(aisle).values([...parkingDemoAisles, ...parkingTestPaliersAisles, ...cegepSorelTracyAisles]);
+  await transaction.insert(spot).values([...parkingDemoSpots, ...parkingTestPaliersSpots, ...cegepSorelTracySpots]);
   await transaction.insert(gate).values(gateFixtures);
   await transaction.insert(gateDeviceKey).values(gateDeviceKeyFixtures);
 }
