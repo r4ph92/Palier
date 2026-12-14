@@ -129,6 +129,7 @@ export const DASHBOARD_PROTECTED = [
   'GET /v1/dashboard/lots/:id/gates',
   'POST /v1/dashboard/lots/:id/gates',
   'PUT /v1/dashboard/lots/:id/gates/:gateId',
+  'PUT /v1/dashboard/lots/:id/gates/:gateId/entry-aisle',
   'POST /v1/dashboard/lots/:id/gates/:gateId/device-key',
   'POST /v1/dashboard/lots/:id/gates/:gateId/qr-secret',
   'GET /v1/dashboard/lots/:id/gates/:gateId/qr-link',

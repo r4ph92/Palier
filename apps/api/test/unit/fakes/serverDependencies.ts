@@ -64,7 +64,7 @@ export function fakeRepositories({
 }: FakeRepositoryChoices = {}): ServerDependencies['repositories'] {
   const lotMaps = new FakeLotMapRepository(operatorRepository.lots);
   const lotSpots = new FakeLotSpotRepository(operatorRepository.lots, lotMaps);
-  const lotGates = new FakeLotGateRepository(operatorRepository.lots);
+  const lotGates = new FakeLotGateRepository(operatorRepository.lots, lotMaps);
   return {
     lotAvailabilityRepository,
     driverRepository,

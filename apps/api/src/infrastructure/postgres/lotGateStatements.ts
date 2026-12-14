@@ -3,6 +3,7 @@ import type { GateKind } from '@palier/shared-types';
 import type { GateSettings } from '@palier/shared-types/gateDraft';
 import type { GatePlace, NewGate } from '../../domain/dashboard/LotGateRepository.ts';
 import { EXIT_ID_KIND_OF } from '../../domain/gates/AuthenticatedGate.ts';
+import { liveAisle } from './liveAisle.ts';
 
 export const GATE_NAME_UNIQUE = 'gate_lot_id_name_unique';
 
@@ -10,7 +11,7 @@ export const GATE_NAME_UNIQUE = 'gate_lot_id_name_unique';
 export function readGateSettingsStatement(operatorId: string, lotId: string): SQL {
   return sql`
     select parking_lot.name as lot_name, gate.id as gate_id, gate.name as gate_name, gate.kind as gate_kind,
-      gate.integration_kind, gate.endpoint, gate.has_loops, gate.exit_id_kind
+      gate.integration_kind, gate.endpoint, gate.has_loops, gate.exit_id_kind, gate.entry_aisle_id
     from parking_lot
     left join gate on gate.lot_id = parking_lot.id
     where parking_lot.id = ${lotId} and parking_lot.operator_id = ${operatorId}
@@ -63,6 +64,12 @@ export function changeGateStatement({ lotId, gateId }: GatePlace, settings: Gate
         else verified_at
       end
     where gate.id = ${gateId} and gate.lot_id = ${lotId}`;
+}
+
+// No row when the aisle is not a live parking aisle of the gate's lot: the exit lane and a retired aisle never start a guide.
+export function changeEntryAisleStatement({ lotId, gateId }: GatePlace, aisleId: string | null): SQL {
+  const usableAisle = aisleId === null ? sql`` : sql` and exists (select 1 from aisle where aisle.id = ${aisleId} and aisle.lot_id = gate.lot_id and not aisle.is_exit_lane and ${liveAisle()})`;
+  return sql`update gate set entry_aisle_id = ${aisleId} where gate.id = ${gateId} and gate.lot_id = ${lotId}${usableAisle} returning gate.id`;
 }
 
 // A new device key means a new controller: it has neither sent a heartbeat nor passed the test passage yet.

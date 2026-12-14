@@ -1,4 +1,4 @@
-import type { CreatedGate, DashboardLotGates, GateDeviceKey, GateQrLink } from '@palier/shared-types';
+import type { CreatedGate, DashboardLotGates, GateDeviceKey, GateEntryAisleChange, GateQrLink } from '@palier/shared-types';
 import { EXIT_IDENTIFICATIONS, GATE_INTEGRATION_KINDS, type GateDraft, type GateSettings } from '@palier/shared-types/gateDraft';
 import { GATE_KINDS } from '@palier/shared-types/gates';
 import type { FromSchema } from 'json-schema-to-ts';
@@ -40,9 +40,23 @@ export const gateDraftBodySchema = {
 
 const dashboardGateSchema = {
   type: 'object',
-  required: ['id', 'kind', ...GATE_SETTINGS_KEYS],
+  required: ['id', 'kind', ...GATE_SETTINGS_KEYS, 'entryAisleId'],
   additionalProperties: false,
-  properties: { ...gateSettingsProperties, id: { type: 'string' }, name: { type: 'string' }, kind: { type: 'string', enum: GATE_KINDS }, endpoint: { type: ['string', 'null'] } },
+  properties: {
+    ...gateSettingsProperties,
+    id: { type: 'string' },
+    name: { type: 'string' },
+    kind: { type: 'string', enum: GATE_KINDS },
+    endpoint: { type: ['string', 'null'] },
+    entryAisleId: { type: ['string', 'null'] },
+  },
+} as const;
+
+export const gateEntryAisleBodySchema = {
+  type: 'object',
+  required: ['aisleId'],
+  additionalProperties: false,
+  properties: { aisleId: { anyOf: [uuidSchema, { type: 'null' }] } },
 } as const;
 
 export const dashboardLotGatesSchema = {
@@ -77,5 +91,6 @@ export type GateSettingsSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema
 export type GateDraftSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof gateDraftBodySchema>, GateDraft>>;
 export type LotGatesSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof dashboardLotGatesSchema>, WithMutableArrays<DashboardLotGates>>>;
 export type CreatedGateSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof createdGateSchema>, WithMutableArrays<CreatedGate>>>;
+export type GateEntryAisleSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof gateEntryAisleBodySchema>, GateEntryAisleChange>>;
 export type GateDeviceKeySchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof gateDeviceKeySchema>, GateDeviceKey>>;
 export type GateQrLinkSchemaMatches = AssertTrue<MutuallyAssignable<FromSchema<typeof gateQrLinkSchema>, GateQrLink>>;

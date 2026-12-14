@@ -41,7 +41,7 @@ export function startDashboardServer(settings: ServerSettings = { testSignInEnab
   const spotChecks = new FakeSpotCheckRepository(operatorRepository.lots, lotMaps, lotSpots);
   const sessionTimelines = new FakeSessionTimelineRepository(operatorRepository.lots);
   const staleSessionReviews = new FakeStaleSessionReviewRepository(operatorRepository.lots);
-  const lotGates = new FakeLotGateRepository(operatorRepository.lots);
+  const lotGates = new FakeLotGateRepository(operatorRepository.lots, lotMaps);
   const lotPublication = new FakeLotPublicationRepository(operatorRepository.lots);
   const cardHolds = new FakeCardHoldCanceller();
   const { testClock } = composeClock(settings.testSignInEnabled === true);

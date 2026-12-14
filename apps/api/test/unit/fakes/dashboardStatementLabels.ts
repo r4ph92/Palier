@@ -11,6 +11,7 @@ export type DashboardStatementLabel =
   | 'read-owned-gate-qr-secret'
   | 'read-qr-secret-of-operator-gate'
   | 'change-gate'
+  | 'change-entry-aisle'
   | 'revoke-device-keys'
   | 'replace-qr-secret'
   | 'forget-gate-controller'
@@ -42,6 +43,7 @@ export const DASHBOARD_STATEMENT_PATTERNS: readonly (readonly [DashboardStatemen
   ['read-qr-secret-of-operator-gate', /select gate\.qr_secret from gate join parking_lot/],
   ['read-owned-gate-qr-secret', /select gate\.qr_secret from gate where/],
   ['change-gate', /update gate set name =/],
+  ['change-entry-aisle', /update gate set entry_aisle_id = \$\d+ where gate\.id/],
   ['revoke-device-keys', /update gate_device_key set revoked_at/],
   ['replace-qr-secret', /update gate set qr_secret/],
   ['forget-gate-controller', /update gate set verified_at = null/],
