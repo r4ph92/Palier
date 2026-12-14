@@ -48,7 +48,7 @@ Un agent peut suivre ce fichier tel quel : les commandes partent de la racine du
 
 ## 3. Sur place
 
-1. Activer le partage de connexion d'un téléphone et y brancher le Mac **et** l'iPhone de démo. Il faut des données cellulaires : la carte satellite vient d'Apple Plans.
+1. Activer le partage de connexion d'un téléphone et y brancher le Mac **et** l'iPhone de démo. Le plan est dessiné par l'app : aucune donnée cellulaire n'est nécessaire.
 2. Sur le Mac, à la racine du dépôt :
    ```bash
    npm run field-test
@@ -74,7 +74,7 @@ Un agent peut suivre ce fichier tel quel : les commandes partent de la racine du
 1. Dans Palier, onglet « Scanner », scanner le QR imprimé. Ne pas utiliser l'app Appareil photo : elle ouvrirait palier.app sur Internet, qui ne connaît pas cette borne.
 2. Appuyer sur « Entrer ».
 3. Dans les 60 s, sur la console du Mac : appuyer sur « Véhicule sur la boucle d'armement », puis sur « Boucle d'entrée fermée ». Sans cela, l'entrée est annulée.
-4. L'app montre la place attribuée et la carte GPS depuis l'entrée sud. Les 18 places libres sont toutes près d'une balise : B-1 à B-6, C-1 à C-6, D-3 à D-8. Les numéros partent du bout sud de chaque rangée.
+4. L'app montre la place attribuée sur un plan du stationnement, avec un point bleu à la position GPS et le trajet depuis l'entrée sud-ouest. Les 18 places libres sont toutes près d'une balise : B-1 à B-6, C-1 à C-6, D-3 à D-8. Les numéros partent du bout sud de chaque rangée.
 5. Se garer, **app ouverte à l'écran**. Quand l'iPhone voit la balise de l'allée de la place, l'app demande « Êtes-vous bien en B-5 ? » (avec le numéro de la place). « Oui » marque la visite comme garée. Téléphone verrouillé, rien ne s'affiche ; le conducteur reçoit plutôt « Garé en … » en s'éloignant de la voiture.
 6. Sortie : passer devant la balise nord-ouest (minor 0). Le Mac doit être à portée du partage pour recevoir la sortie. Sinon, l'app l'envoie en revenant à portée.
 
