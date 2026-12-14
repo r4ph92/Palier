@@ -10,6 +10,8 @@ export interface DriveRoute {
   readonly path: readonly GeoPosition[];
   readonly meters: number;
   readonly startsAtEntrance: boolean;
+  // Set when the phone has a position away from the lot: how far it is from the nearest lane.
+  readonly offLotMeters: number | null;
 }
 
 interface PlaneLanes {
@@ -34,7 +36,8 @@ export function driveRouteTo(map: LotMap, spot: MapSpot, driver: GeoPosition | n
   }
   const drivenFrom = startsAtEntrance || driver === null ? [] : [projection.toPlane(driver)];
   const planePath = withoutRepeats([...drivenFrom, ...lanePath, front, midpointOf(front, back)]);
-  return { path: planePath.map(projection.toGeo), meters: lengthOf(planePath), startsAtEntrance };
+  const offLotMeters = startsAtEntrance && driverOnLane !== null ? driverOnLane.offLaneMeters : null;
+  return { path: planePath.map(projection.toGeo), meters: lengthOf(planePath), startsAtEntrance, offLotMeters };
 }
 
 // The front is the side a car drives in from: corners 0 and 1; the back is corners 2 and 3.

@@ -17,7 +17,7 @@ const ROWS: readonly StallRow[] = [
   { aisleCode: 'D', numbering: 'even', drivingAcross: 61.5, backAcross: 61.5 - STALL_DEPTH, topAlong: 88, slotCount: 26 },
 ];
 
-// [across, along] in metres; cars come in from the south road and leave by the north-west opening.
+// [across, along] in metres; cars come in by the south-west corner and leave by the north-west opening.
 const LANE_POINTS: readonly (readonly [number, number])[] = [
   [9.5, 108],
   [9.5, 102],
@@ -31,12 +31,12 @@ const LANE_POINTS: readonly (readonly [number, number])[] = [
   [47, 12],
   [65, 92],
   [65, 12],
-  [56, -20],
+  [5, 20],
 ];
 
 const LANE_SEGMENTS: readonly DriveSegment[] = [
   [0, 1], [1, 2], [1, 3], [3, 4], [4, 5], [5, 6], [2, 5], [4, 7],
-  [7, 8], [8, 9], [6, 8], [7, 10], [10, 11], [9, 11], [9, 12], [11, 12],
+  [7, 8], [8, 9], [6, 8], [7, 10], [10, 11], [9, 11], [2, 12],
 ];
 
 export const CEGEP_SOREL_TRACY_LAYOUT: OutdoorLotLayout = {

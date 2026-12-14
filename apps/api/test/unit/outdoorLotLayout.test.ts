@@ -59,10 +59,10 @@ describe('the Cégep de Sorel-Tracy laid out from its frame (decision 064)', () 
   it('draws only corners and lanes the session read accepts', () => {
     expect(spots.every(({ corners }) => mapCornersOf(corners).kind === 'drawn')).toBe(true);
     expect(driveNetworkOf(lanes)).toEqual({ kind: 'drawn', shape: lanes });
-    expect([lanes.points.length, lanes.segments.length, lanes.entrancePoint]).toEqual([13, 16, 12]);
+    expect([lanes.points.length, lanes.segments.length, lanes.entrancePoint]).toEqual([13, 15, 12]);
   });
 
-  it('starts the route at the south entrance', () => {
-    expect(lanes.points[lanes.entrancePoint]).toEqual(geoPositionOf(frame, { across: 56, along: -20 }));
+  it('starts the route at the south-west entrance', () => {
+    expect(lanes.points[lanes.entrancePoint]).toEqual(geoPositionOf(frame, { across: 5, along: 20 }));
   });
 });

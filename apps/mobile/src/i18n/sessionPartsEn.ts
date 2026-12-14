@@ -8,10 +8,12 @@ const spotPanelEn: Translations['session']['spotPanel'] = { eyebrow: 'Your spot'
 const entryGuidanceEn: Translations['session']['entryGuidance'] = { title: 'Where to go', level: 'Level\u00A0%{level}', close: 'Close' };
 
 const lotMapEn: Translations['session']['lotMap'] = {
-  label: 'Parking map: spot %{spot} highlighted, route drawn to it',
+  label: 'Parking plan: spot %{spot} highlighted, route drawn to it',
   route: 'Route: %{distance}',
   routeFromEntrance: 'Route from the entrance: %{distance}',
   noRoute: 'No route drawn to spot %{spot}',
+  offLot: 'You are %{distance} from the lot',
+  entrance: 'Entrance',
 };
 
 export const sessionPartsEn: Pick<Translations['session'], 'whereParked' | 'spotTaken' | 'exit' | 'spotPanel' | 'entryGuidance' | 'lotMap'> = {

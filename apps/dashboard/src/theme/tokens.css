@@ -12,6 +12,7 @@
   --low: #b45f06;
   --accent: #006c70;
   --on-accent: #ffffff;
+  --here: #0a7aff;
   --font-text: 'Archivo', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --space-extra-small: 4px;
@@ -38,6 +39,7 @@
     --low: #e09a3e;
     --accent: #53d5ce;
     --on-accent: #103630;
+    --here: #0a84ff;
     color-scheme: dark;
   }
 }
