@@ -384,3 +384,11 @@ Sans limite : les routes de barrière (`/v1/gates`, décision 031 ; la clé d'ap
 - API : port `domain/messages/EmailSender.ts` et `CapturedEmailSender` ; `domain/webEntries/VisitorContacts.ts` (lu chez Stripe par `StripeWalletPayments.contactOf`), `VisitorEmails.ts`, `visitorEmailText.ts`, `WebReceiptOnPaidCapture.ts` (crochet `paidCaptures` de `retryCaptures`) ; `http/web/afterResponse.ts` ; `WebSessionFinder.findById`.
 - Page : `stripeCheckout.js` (`WALLET_DETAILS`, `confirmParamsOf`), champ `#card-email` d'`entry.html`. Tests : `webSessionLinkEmail.test.ts`, `webReceiptEmail.test.ts`, `visitorEmailText.test.ts`, `webEntryEmailPage.test.ts`.
 - Pour essayer : `MESSAGE_DELIVERY=captured`, `WEB_ORIGIN=http://127.0.0.1:3000` et `PAYMENTS_SIMULATION=success`, entrer par `/q/<jeton>` : `/demo/messages` montre le courriel à `visiteur@palier.test` ; sortir par le QR de Sortie Démo : le reçu suit.
+
+## Guidage plein écran à l'ouverture de la barrière
+
+- S'ouvre au-dessus des onglets pour la session dont la barrière s'est ouverte pendant cette exécution de l'app (`pendingEntry.followed`, retenu dans `useEntryGuidance`). Une session déjà en cours au lancement ne l'ouvre pas.
+- Montre le palier, la phrase de guidage et le plan du niveau (`ParkingGuidance`). Pendant qu'il est ouvert, le guidage n'est pas affiché dans l'onglet Session, pour que VoiceOver ne l'annonce qu'une fois.
+- La question d'arrivée s'affiche depuis la feuille, parce qu'iOS ne présente pas une deuxième modale à côté de celle qui est déjà ouverte.
+- Se ferme avec « Fermer », avec le geste retour ou quand la session passe à garé (présumé, non confirmé ou confirmé).
+- Code : `screens/EntryGuidanceSheet.tsx`, `screens/useParkingGuidance.tsx` (`overlay`), `SignedInTabs.tsx`. Tests : `EntryGuidanceSheet.test.tsx`.
