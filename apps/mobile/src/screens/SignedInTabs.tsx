@@ -7,7 +7,7 @@ import { Animated, Pressable, Text, StyleSheet, View } from 'react-native';
 import type { SignedInClients } from '../api/SignedInClients';
 import { rememberingAnswer } from '../deviceLocation/LocationExplanationStore';
 import { TabBar, type Tab } from '../components/TabBar';
-import { usePendingEntryWatch } from '../entries/usePendingEntryWatch';
+import { usePendingEntryWatch, type PendingEntryWatch } from '../entries/usePendingEntryWatch';
 import { useTabs, type TabsController } from '../navigation/useTabs';
 import { useCurrentParkingSession, type CurrentParkingSessionController } from '../parkingSessions/useCurrentParkingSession';
 import { useExitByBeacon, type ExitByBeacon } from '../parkingSessions/useExitByBeacon';
@@ -38,7 +38,7 @@ type ScanTabActions = Pick<ComponentProps<typeof ScanTab>, 'entryClient' | 'park
 interface TabScreensWithSession {
   readonly currentSession: ReturnType<typeof useCurrentParkingSession>;
   readonly screens: TabScreens;
-  readonly arrivalQuestion: ReactNode;
+  readonly overlay: ReactNode;
 }
 
 interface TabScreens {
@@ -51,7 +51,7 @@ interface TabScreens {
 // the lot list reads the hold again with every list.
 export function SignedInTabs(props: SignedInTabsProps) {
   const tabs = useTabs();
-  const { currentSession, screens, arrivalQuestion } = useTabScreens(props, tabs);
+  const { currentSession, screens, overlay } = useTabScreens(props, tabs);
   const colors = useColors();
   const scanner = tabs.tab === 'scan' && currentSession.state.status !== 'current';
   const progress = useTabTransition(tabs.tab);
@@ -62,7 +62,7 @@ export function SignedInTabs(props: SignedInTabsProps) {
         <TabContent tab={tabs.tab} {...screens} />
       </Animated.View>
       <TabBar selected={tabs.tab} onSelect={tabs.selectTab} labels={scanTabLabels(currentSession.state)} />
-      {arrivalQuestion}
+      {overlay}
     </View>
   );
 }
@@ -96,7 +96,7 @@ function useTabScreens({ firstName, clients, device, onSignOut }: SignedInTabsPr
   const spotHold = useSpotHold(clients.spotHold);
   const pendingEntry = usePendingEntryAndHold(clients, currentSession, spotHold);
   const gateScanner = useScannerGate(clients);
-  const { beaconExit, arrivalQuestion, ...sessionAside } = useSessionGuidance({ device, clients }, currentSession, () => tabs.selectTab('scan'));
+  const { beaconExit, overlay, ...sessionAside } = useSessionGuidance({ device, clients }, { currentSession, pendingEntry }, () => tabs.selectTab('scan'));
   const screens: TabScreens = {
     home: { firstName, receipts: clients.receipts, lotsClient: clients.lots, locationClient: clients.location, spotHold },
     scan: {
@@ -109,7 +109,7 @@ function useTabScreens({ firstName, clients, device, onSignOut }: SignedInTabsPr
     },
     account: { firstName, page: tabs.accountPage, clients, developerEntry: device.developerEntry, onPageChange: tabs.setAccountPage, onSignOut: () => signOutForgettingWalks(device, onSignOut) },
   };
-  return { currentSession, screens, arrivalQuestion };
+  return { currentSession, screens, overlay };
 }
 
 // A cancelled entry gives the driver her hold back, so the hold is read again when an entry settles, not only when a scan ends.
@@ -123,15 +123,21 @@ function usePendingEntryAndHold(clients: SignedInClients, currentSession: Curren
 
 interface SessionGuidance {
   readonly guidance: ReactNode;
-  readonly arrivalQuestion: ReactNode;
+  readonly overlay: ReactNode;
   readonly beaconExit: ExitByBeacon;
   readonly correctionRequest: CorrectionRequest | null;
+}
+
+interface SessionEntry {
+  readonly currentSession: CurrentParkingSessionController;
+  // Names the session whose barrier opened in this run of the app, if any.
+  readonly pendingEntry: Pick<PendingEntryWatch, 'followed'>;
 }
 
 // The aisle, the walk away, the arrival question and a tapped notification are followed above the tabs too, so a driver on another tab never misses them.
 function useSessionGuidance(
   { device, clients }: Pick<SignedInTabsProps, 'device' | 'clients'>,
-  currentSession: CurrentParkingSessionController,
+  { currentSession, pendingEntry }: SessionEntry,
   openSession: () => void,
 ): SessionGuidance {
   const { state, refresh } = currentSession;
@@ -139,10 +145,10 @@ function useSessionGuidance(
   const aisles = useAisleFollower(device.positioning, session);
   const confirmParked = useParkedPresumption({ positioning: device.positioning, client: clients.parkingSession, aisles, queue: device.parkedSignals, notifications: clients.notifications }, session, refresh);
   const banner = useParkedSignalBanner(device.parkedSignals, device.positioning.connectivity);
-  const { guidance, arrivalQuestion } = useParkingGuidance({ positioning: device.positioning, aisles, confirmParked }, session);
+  const { guidance, overlay } = useParkingGuidance({ positioning: device.positioning, aisles, confirmParked }, session, pendingEntry.followed?.sessionId ?? null);
   const beaconExit = useExitByBeacon({ positioning: device.positioning, sessions: clients.parkingSession, receipts: clients.receipts }, currentSession);
   const correctionRequest = useNotificationCorrection(clients.notifications, openSession);
-  return { guidance: <GuidanceWithNotice banner={banner} guidance={guidance} />, arrivalQuestion, beaconExit, correctionRequest };
+  return { guidance: <GuidanceWithNotice banner={banner} guidance={guidance} />, overlay, beaconExit, correctionRequest };
 }
 
 function GuidanceWithNotice({ banner, guidance }: { readonly banner: ComponentProps<typeof ParkedSignalNotice>['banner']; readonly guidance: ReactNode }) {

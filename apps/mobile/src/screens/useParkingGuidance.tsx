@@ -6,6 +6,7 @@ import { isWalkedAwayState } from '@palier/shared-types/entries';
 import { useAisleMonitoring } from '../positioning/useAisleMonitoring';
 import { useCurrentAisle } from '../positioning/useCurrentAisle';
 import { ArrivalQuestion } from './ArrivalQuestion';
+import { EntryGuidanceSheet } from './EntryGuidanceSheet';
 import { ParkingGuidance } from './ParkingGuidance';
 
 export interface ParkingGuidanceTools {
@@ -18,20 +19,48 @@ export interface ParkingGuidanceTools {
 export interface ParkingGuidanceNodes {
   // Shown inside the Session screen.
   readonly guidance: ReactNode;
-  // Shown over every tab.
-  readonly arrivalQuestion: ReactNode;
+  // Shown over every tab: the entry guidance sheet, or the arrival question alone.
+  readonly overlay: ReactNode;
+}
+
+interface EntryGuidance {
+  readonly isOpen: boolean;
+  readonly close: () => void;
 }
 
 // Runs above the tabs: beacons are monitored and the last aisle kept while the driver looks at another tab.
 // Once the driver walked away the guidance is gone: « Rendez-vous allée A » would contradict « Garé en A-1 » or the question.
-export function useParkingGuidance({ positioning, aisles, confirmParked }: ParkingGuidanceTools, session: CurrentParkingSession | null): ParkingGuidanceNodes {
+// barrierOpenedFor is the session whose barrier opened in this run of the app: only that entry opens the guidance sheet.
+export function useParkingGuidance(
+  { positioning, aisles, confirmParked }: ParkingGuidanceTools,
+  session: CurrentParkingSession | null,
+  barrierOpenedFor: string | null,
+): ParkingGuidanceNodes {
   useAisleMonitoring(positioning, session);
   const currentAisle = useCurrentAisle(aisles, session?.sessionId ?? null);
   const arrivalQuestion = useArrivalQuestion(session, currentAisle, confirmParked);
+  const entryGuidance = useEntryGuidance(session, barrierOpenedFor);
   if (session === null || isWalkedAwayState(session.state)) {
-    return { guidance: null, arrivalQuestion: null };
+    return { guidance: null, overlay: null };
   }
-  return { guidance: <ParkingGuidance session={session} currentAisle={currentAisle} />, arrivalQuestion };
+  if (!entryGuidance.isOpen) {
+    return { guidance: <ParkingGuidance session={session} currentAisle={currentAisle} />, overlay: arrivalQuestion };
+  }
+  // The guidance shows in the sheet only, so VoiceOver announces the sentence once.
+  const sheet = <EntryGuidanceSheet session={session} currentAisle={currentAisle} onClose={entryGuidance.close}>{arrivalQuestion}</EntryGuidanceSheet>;
+  return { guidance: null, overlay: sheet };
+}
+
+// The scan clears the followed entry when the driver leaves its result, so the session the barrier opened for is kept here.
+function useEntryGuidance(session: CurrentParkingSession | null, barrierOpenedFor: string | null): EntryGuidance {
+  const [enteredSessionId, setEnteredSessionId] = useState<string | null>(null);
+  const [closedFor, setClosedFor] = useState<string | null>(null);
+  if (barrierOpenedFor !== null && barrierOpenedFor !== enteredSessionId) {
+    setEnteredSessionId(barrierOpenedFor);
+  }
+  const sessionId = session?.sessionId ?? null;
+  const isOpen = sessionId !== null && sessionId === (barrierOpenedFor ?? enteredSessionId) && sessionId !== closedFor;
+  return { isOpen, close: () => setClosedFor(sessionId) };
 }
 
 // Asked once a beacon places the driver in the assigned aisle, then kept until answered, even after she leaves it (real test, 8 December).
