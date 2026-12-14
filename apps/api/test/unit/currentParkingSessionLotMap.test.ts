@@ -8,7 +8,7 @@ import { julieAtParkingDemo } from './fakes/fakeCurrentParkingSessions.ts';
 
 const STATES = ['OCCUPIED', 'AVAILABLE', 'AVAILABLE'] as const;
 
-// Level EXT of the Cégep as the seed draws it, its first three spots read in order: A-1 taken, A-3 and A-5 free.
+// Level EXT of the Cégep as the seed draws it, its first three spots read in order: A-1 taken, A-2 and A-3 free.
 const CEGEP_EXT_MAP: StoredLevelMap = {
   driveNetwork: cegepSorelTracyLevels[0]?.driveNetwork,
   spots: cegepSorelTracySpots.slice(0, 3).map(({ number, mapCorners }, index) => ({ number, aisleCode: 'A', state: STATES[index] ?? 'AVAILABLE', mapCorners })),
@@ -34,14 +34,14 @@ describe('GET /v1/me/session GPS map of an outdoor lot (decision 064)', () => {
     return { body: response.json(), warn };
   }
 
-  it('gives Julie at A-3 the lanes of level EXT and its spots, taken A-1 and free A-3 and A-5', async () => {
+  it('gives Julie at A-3 the lanes of level EXT and its spots, taken A-1 and free A-2 and A-3', async () => {
     const { body, warn } = await readJulieSessionOn(CEGEP_EXT_MAP);
 
     expect(body.session.lotMap).toEqual({
       spots: [
         { number: 'A-1', aisleCode: 'A', corners: cegepSorelTracySpots[0]?.mapCorners, isFree: false },
-        { number: 'A-3', aisleCode: 'A', corners: cegepSorelTracySpots[1]?.mapCorners, isFree: true },
-        { number: 'A-5', aisleCode: 'A', corners: cegepSorelTracySpots[2]?.mapCorners, isFree: true },
+        { number: 'A-2', aisleCode: 'A', corners: cegepSorelTracySpots[1]?.mapCorners, isFree: true },
+        { number: 'A-3', aisleCode: 'A', corners: cegepSorelTracySpots[2]?.mapCorners, isFree: true },
       ],
       lanes: cegepSorelTracyLevels[0]?.driveNetwork,
     });
@@ -68,7 +68,7 @@ describe('GET /v1/me/session GPS map of an outdoor lot (decision 064)', () => {
 
     const { body, warn } = await readJulieSessionOn({ ...CEGEP_EXT_MAP, spots });
 
-    expect(body.session.lotMap.spots.map(({ number }: { number: string }) => number)).toEqual(['A-3', 'A-5']);
+    expect(body.session.lotMap.spots.map(({ number }: { number: string }) => number)).toEqual(['A-2', 'A-3']);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(expect.objectContaining({ levelCode: 'EXT', spotNumber: 'A-1' }), expect.any(String));
   });

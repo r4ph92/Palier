@@ -5,18 +5,19 @@ import type { OutdoorLotLayout, StallRow } from '../outdoorLotLayout.ts';
 // The east parking of the Cégep (OSM way 481677054), estimated from OSM and an aerial photo: to calibrate on site (decision 064).
 const STALL_DEPTH = 5.5;
 
+// An aisle is a block of rows, the west single row then three double rows, so each double row's beacon names one aisle.
 // Each row runs from its north end; its open end is on the lane, its back STALL_DEPTH away from it.
 const ROWS: readonly StallRow[] = [
-  { laneCode: 'A', drivingAcross: STALL_DEPTH, backAcross: 0, topAlong: 104, slotCount: 26 },
-  { laneCode: 'A', drivingAcross: 13.5, backAcross: 13.5 + STALL_DEPTH, topAlong: 99, slotCount: 25 },
-  { laneCode: 'B', drivingAcross: 24.5, backAcross: 24.5 - STALL_DEPTH, topAlong: 99, slotCount: 25 },
-  { laneCode: 'B', drivingAcross: 32.5, backAcross: 32.5 + STALL_DEPTH, topAlong: 86, slotCount: 23, skippedSlots: [16, 17] },
-  { laneCode: 'C', drivingAcross: 43.5, backAcross: 43.5 - STALL_DEPTH, topAlong: 86, slotCount: 23 },
-  { laneCode: 'C', drivingAcross: 50.5, backAcross: 50.5 + STALL_DEPTH, topAlong: 88, slotCount: 26 },
-  { laneCode: 'D', drivingAcross: 61.5, backAcross: 61.5 - STALL_DEPTH, topAlong: 88, slotCount: 26 },
+  { aisleCode: 'A', numbering: 'all', drivingAcross: STALL_DEPTH, backAcross: 0, topAlong: 104, slotCount: 26 },
+  { aisleCode: 'B', numbering: 'odd', drivingAcross: 13.5, backAcross: 13.5 + STALL_DEPTH, topAlong: 99, slotCount: 25 },
+  { aisleCode: 'B', numbering: 'even', drivingAcross: 24.5, backAcross: 24.5 - STALL_DEPTH, topAlong: 99, slotCount: 25 },
+  { aisleCode: 'C', numbering: 'odd', drivingAcross: 32.5, backAcross: 32.5 + STALL_DEPTH, topAlong: 86, slotCount: 23, skippedSlots: [16, 17] },
+  { aisleCode: 'C', numbering: 'even', drivingAcross: 43.5, backAcross: 43.5 - STALL_DEPTH, topAlong: 86, slotCount: 23 },
+  { aisleCode: 'D', numbering: 'odd', drivingAcross: 50.5, backAcross: 50.5 + STALL_DEPTH, topAlong: 88, slotCount: 26 },
+  { aisleCode: 'D', numbering: 'even', drivingAcross: 61.5, backAcross: 61.5 - STALL_DEPTH, topAlong: 88, slotCount: 26 },
 ];
 
-// [across, along] in metres; the entrance is the first point, the exit the last.
+// [across, along] in metres; cars come in from the south road and leave by the north-west opening.
 const LANE_POINTS: readonly (readonly [number, number])[] = [
   [9.5, 108],
   [9.5, 102],
@@ -42,10 +43,11 @@ export const CEGEP_SOREL_TRACY_LAYOUT: OutdoorLotLayout = {
   frame: { origin: { latitude: 46.0145656, longitude: -73.1483492 }, bearingDegrees: 15.2 },
   stallWidth: 2.7,
   rows: ROWS,
+  numberedFrom: 'south',
   lanePoints: LANE_POINTS.map(([across, along]): FramePoint => ({ across, along })),
   laneSegments: LANE_SEGMENTS,
-  entrancePoint: 0,
-  exitPoint: LANE_POINTS.length - 1,
+  entrancePoint: LANE_POINTS.length - 1,
+  exitPoint: 0,
 };
 
 // Where the lot list pins the Cégep: the middle of the parking.

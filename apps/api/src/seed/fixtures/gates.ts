@@ -1,7 +1,7 @@
 import { gateQrLink } from '../../domain/entries/gateToken.ts';
 import { hashDeviceKey } from '../../domain/gates/hashDeviceKey.ts';
 import type { gate, gateDeviceKey } from '../../infrastructure/postgres/schema.ts';
-import { CEGEP_AISLE_A_ID, CEGEP_SOREL_TRACY_ID } from './cegepSorelTracy.ts';
+import { CEGEP_SOREL_TRACY_ID } from './cegepSorelTracy.ts';
 import { GARAGE_ROY_ID } from './garageRoy.ts';
 import { AISLE_A_ID, PARKING_DEMO_ID } from './parkingDemo.ts';
 import { PARKING_TEST_PALIERS_ID } from './parkingTestPaliers.ts';
@@ -99,7 +99,6 @@ export const gateFixtures: (typeof gate.$inferInsert)[] = [
     hasLoops: true,
     qrSecret: ENTREE_CEGEP_QR_SECRET,
     verifiedAt: VERIFIED_AT,
-    entryAisleId: CEGEP_AISLE_A_ID,
   },
   {
     id: SORTIE_CEGEP_ID,

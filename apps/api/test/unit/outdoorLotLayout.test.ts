@@ -26,43 +26,43 @@ describe('the Cégep de Sorel-Tracy laid out from its frame (decision 064)', () 
     expect(new Set(spots.map(({ number }) => number)).size).toBe(172);
   });
 
-  it('numbers each lane’s west side odd and its east side even, north to south', () => {
-    expect(numbersOf('A')).toEqual([...numbered('A', 1, 51), ...numbered('A', 2, 50)]);
-    expect(numbersOf('B')).toEqual([...numbered('B', 1, 49), ...numbered('B', 2, 42)]);
-    expect(numbersOf('C')).toEqual([...numbered('C', 1, 45), ...numbered('C', 2, 52)]);
-    expect(numbersOf('D')).toEqual(numbered('D', 1, 51));
+  it('numbers the west row of a double row odd and its east row even, from the south; the single row A 1, 2, 3…', () => {
+    expect(numbersOf('A')).toEqual(Array.from({ length: 26 }, (_, index) => `A-${index + 1}`));
+    expect(numbersOf('B')).toEqual([...numbered('B', 1, 49), ...numbered('B', 2, 50)]);
+    expect(numbersOf('C')).toEqual([...numbered('C', 1, 41), ...numbered('C', 2, 46)]);
+    expect(numbersOf('D')).toEqual([...numbered('D', 1, 51), ...numbered('D', 2, 52)]);
   });
 
-  it('places A-1’s north corner on the lane at 46.0154542, -73.1479278', () => {
-    expect(spotNamed('A-1')?.corners[0]?.latitude).toBeCloseTo(46.0154542, 7);
-    expect(spotNamed('A-1')?.corners[0]?.longitude).toBeCloseTo(-73.1479278, 7);
+  it('places A-1, the south end of the west row, at 46.0148691, -73.1481568', () => {
+    expect(spotNamed('A-1')?.corners[0]?.latitude).toBeCloseTo(46.0148691, 7);
+    expect(spotNamed('A-1')?.corners[0]?.longitude).toBeCloseTo(-73.1481568, 7);
   });
 
   it('gives each spot its driving side first, north then south, then its back, south then north', () => {
-    expect(spotNamed('A-2')?.corners).toEqual([
-      geoPositionOf(frame, { across: 13.5, along: 99 }),
-      geoPositionOf(frame, { across: 13.5, along: 96.3 }),
-      geoPositionOf(frame, { across: 19, along: 96.3 }),
-      geoPositionOf(frame, { across: 19, along: 99 }),
+    expect(spotNamed('B-1')?.corners).toEqual([
+      geoPositionOf(frame, { across: 13.5, along: 99 - 24 * 2.7 }),
+      geoPositionOf(frame, { across: 13.5, along: 99 - 25 * 2.7 }),
+      geoPositionOf(frame, { across: 19, along: 99 - 25 * 2.7 }),
+      geoPositionOf(frame, { across: 19, along: 99 - 24 * 2.7 }),
     ]);
   });
 
-  it('skips the tree island of the B east row: B-32 starts at the 18th slot', () => {
-    expect(spotNamed('B-30')?.corners[0]).toEqual(geoPositionOf(frame, { across: 32.5, along: 86 - 14 * 2.7 }));
-    expect(spotNamed('B-32')?.corners[0]).toEqual(geoPositionOf(frame, { across: 32.5, along: 86 - 17 * 2.7 }));
+  it('skips the tree island of the C west row: C-11 and C-13 sit on each side of it', () => {
+    expect(spotNamed('C-11')?.corners[0]).toEqual(geoPositionOf(frame, { across: 32.5, along: 86 - 17 * 2.7 }));
+    expect(spotNamed('C-13')?.corners[0]).toEqual(geoPositionOf(frame, { across: 32.5, along: 86 - 14 * 2.7 }));
   });
 
-  it('measures each spot’s distance to the exit from the middle of its open end', () => {
-    expect(spotNamed('A-1')?.distanceToExit).toBe(133);
+  it('measures each spot’s distance to the north-west exit from the middle of its open end', () => {
+    expect(spotNamed('A-1')?.distanceToExit).toBe(73);
   });
 
   it('draws only corners and lanes the session read accepts', () => {
     expect(spots.every(({ corners }) => mapCornersOf(corners).kind === 'drawn')).toBe(true);
     expect(driveNetworkOf(lanes)).toEqual({ kind: 'drawn', shape: lanes });
-    expect([lanes.points.length, lanes.segments.length, lanes.entrancePoint]).toEqual([13, 16, 0]);
+    expect([lanes.points.length, lanes.segments.length, lanes.entrancePoint]).toEqual([13, 16, 12]);
   });
 
-  it('starts the lanes at the entrance, north of lane A', () => {
-    expect(lanes.points[0]).toEqual(geoPositionOf(frame, { across: 9.5, along: 108 }));
+  it('starts the route at the south entrance', () => {
+    expect(lanes.points[lanes.entrancePoint]).toEqual(geoPositionOf(frame, { across: 56, along: -20 }));
   });
 });

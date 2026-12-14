@@ -3,7 +3,9 @@ import { geoPositionOf, metresBetween, type FramePoint, type LotFrame } from './
 
 // One row of stalls side by side, run from its north end southward.
 export interface StallRow {
-  readonly laneCode: string;
+  readonly aisleCode: string;
+  // How the row counts within its aisle: the two halves of a double row share it, one odd and one even.
+  readonly numbering: 'odd' | 'even' | 'all';
   // The across coordinate of the stalls' open end, on the lane, and of their back.
   readonly drivingAcross: number;
   readonly backAcross: number;
@@ -19,6 +21,8 @@ export interface OutdoorLotLayout {
   // Each stall's width, measured along the row.
   readonly stallWidth: number;
   readonly rows: readonly StallRow[];
+  // The end each row counts its stalls from, so the first numbers sit where drivers arrive.
+  readonly numberedFrom: 'north' | 'south';
   readonly lanePoints: readonly FramePoint[];
   readonly laneSegments: readonly DriveSegment[];
   readonly entrancePoint: number;
@@ -52,11 +56,12 @@ function lanesOf({ frame, lanePoints, laneSegments, entrancePoint }: OutdoorLotL
   return { points: lanePoints.map((point) => geoPositionOf(frame, point)), segments: laneSegments, entrancePoint };
 }
 
-function placedStallsOf({ rows, stallWidth }: OutdoorLotLayout): PlacedStall[] {
+function placedStallsOf({ rows, stallWidth, numberedFrom }: OutdoorLotLayout): PlacedStall[] {
   const stallCountBySide = new Map<string, number>();
-  return rows.flatMap((row) =>
-    realSlotsOf(row).map((slot) => ({ row, northAlong: row.topAlong - slot * stallWidth, number: nextNumber(stallCountBySide, row) })),
-  );
+  return rows.flatMap((row) => {
+    const slots = numberedFrom === 'south' ? realSlotsOf(row).reverse() : realSlotsOf(row);
+    return slots.map((slot) => ({ row, northAlong: row.topAlong - slot * stallWidth, number: nextNumber(stallCountBySide, row) }));
+  });
 }
 
 // 0-based from the north, skipped slots left out.
@@ -64,18 +69,19 @@ function realSlotsOf({ slotCount, skippedSlots = [] }: StallRow): number[] {
   return Array.from({ length: slotCount }, (_, slot) => slot).filter((slot) => !skippedSlots.includes(slot + 1));
 }
 
-// Each lane counts its west side 1, 3, 5… and its east side 2, 4, 6…, north to south, real stalls only.
+// Real stalls only: an odd row counts 1, 3, 5…, an even row 2, 4, 6…, a row alone in its aisle 1, 2, 3….
 function nextNumber(stallCountBySide: Map<string, number>, row: StallRow): string {
-  const isWestSide = isWestOfLane(row);
-  const side = `${row.laneCode}:${isWestSide ? 'west' : 'east'}`;
+  const side = `${row.aisleCode}:${row.numbering}`;
   const count = (stallCountBySide.get(side) ?? 0) + 1;
   stallCountBySide.set(side, count);
-  return `${row.laneCode}-${isWestSide ? 2 * count - 1 : 2 * count}`;
+  return `${row.aisleCode}-${numberAt(count, row.numbering)}`;
 }
 
-// A row whose open end has the larger across coordinate faces east, onto a lane east of it.
-function isWestOfLane({ drivingAcross, backAcross }: StallRow): boolean {
-  return drivingAcross > backAcross;
+function numberAt(count: number, numbering: StallRow['numbering']): number {
+  if (numbering === 'all') {
+    return count;
+  }
+  return numbering === 'odd' ? 2 * count - 1 : 2 * count;
 }
 
 function laidOutSpotOf(layout: OutdoorLotLayout, { row, northAlong, number }: PlacedStall): LaidOutSpot {
@@ -90,7 +96,7 @@ function laidOutSpotOf(layout: OutdoorLotLayout, { row, northAlong, number }: Pl
   const openEndMiddle = { across: drivingAcross, along: (northAlong + southAlong) / 2 };
   return {
     number,
-    aisleCode: row.laneCode,
+    aisleCode: row.aisleCode,
     corners: cornerPoints.map((point) => geoPositionOf(layout.frame, point)),
     distanceToExit: Math.round(metresBetween(openEndMiddle, exitPointOf(layout))),
   };
